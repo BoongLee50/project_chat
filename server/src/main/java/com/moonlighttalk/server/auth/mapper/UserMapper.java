@@ -24,6 +24,13 @@ public interface UserMapper {
 
     int countByNickname(@Param("nickname") String nickname);
 
+    /** 약관 동의(V34). 필수 둘은 동의 시각, 선택(광고성 정보 수신)은 여부와 시각. */
+    void updateConsents(@Param("id") String id,
+                        @Param("termsAgreedAt") java.time.LocalDateTime termsAgreedAt,
+                        @Param("privacyAgreedAt") java.time.LocalDateTime privacyAgreedAt,
+                        @Param("marketingAgreed") boolean marketingAgreed,
+                        @Param("marketingAgreedAt") java.time.LocalDateTime marketingAgreedAt);
+
     /** 마지막 접속 시각(V16). 하트비트마다가 아니라 눌러서 쓴다 — {@code LastSeenService}. */
     void touchLastSeen(@Param("id") String id, @Param("at") java.time.LocalDateTime at);
 }

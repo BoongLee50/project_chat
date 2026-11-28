@@ -37,6 +37,13 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updateConsents">
+        UPDATE users
+        SET terms_agreed_at = #{termsAgreedAt}, privacy_agreed_at = #{privacyAgreedAt},
+            marketing_agreed = #{marketingAgreed}, marketing_agreed_at = #{marketingAgreedAt}
+        WHERE id = #{id}
+    </update>
+
     <select id="countByNickname" resultType="int">
         SELECT COUNT(*) FROM users WHERE nickname = #{nickname}
     </select>

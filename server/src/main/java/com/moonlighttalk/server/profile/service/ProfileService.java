@@ -74,6 +74,17 @@ public class ProfileService {
 
         userMapper.updateProfile(userId, request.nickname(), birthYear, birthDate, request.gender(), request.country());
 
+        // 약관 동의(V34) — 앱이 보낸 칸만 남긴다(옛 앱은 null이라 건드리지 않는다).
+        if (request.termsAgreed() != null || request.privacyAgreed() != null || request.marketingAgreed() != null) {
+            java.time.LocalDateTime now = java.time.LocalDateTime.now(KST);
+            boolean marketing = Boolean.TRUE.equals(request.marketingAgreed());
+            userMapper.updateConsents(userId,
+                    Boolean.TRUE.equals(request.termsAgreed()) ? now : null,
+                    Boolean.TRUE.equals(request.privacyAgreed()) ? now : null,
+                    marketing,
+                    marketing ? now : null);
+        }
+
         if (profileMapper.selectByUserId(userId) == null) {
             profileMapper.insertProfile(userId);
         }
