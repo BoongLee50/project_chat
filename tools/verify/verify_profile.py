@@ -86,10 +86,10 @@ check('301자 → 400', st == 400, st)
 call('PUT', '/me/intro', ta, {'intro': ''})
 
 print('\n== 4. 활동 지역 1곳 ==')
-check('1곳 저장', call('PUT', '/me/regions', ta, {'codes': ['KR_SEOUL']})[0] == 200)
-st, _ = call('PUT', '/me/regions', ta, {'codes': ['KR_SEOUL', 'KR_BUSAN']})
+check('1곳 저장', call('PUT', '/me/regions', ta, {'codes': ['KR01']})[0] == 200)
+st, _ = call('PUT', '/me/regions', ta, {'codes': ['KR01', 'KR04']})
 check('2곳 → 400', st == 400, st)
-check('  → 1곳 그대로', call('GET', '/me', ta)[1]['regions'] == ['KR_SEOUL'])
+check('  → 1곳 그대로', call('GET', '/me', ta)[1]['regions'] == ['KR01'])
 
 print('\n== 5. 관심사 3개 ==')
 check('3개 저장', call('PUT', '/me/interests', ta, {'codes': ['MOVIE', 'MUSIC', 'TRAVEL']})[0] == 200)

@@ -81,7 +81,10 @@ class L10nKo extends L10n {
   String get onboardingResidencePick => '선택해 주세요';
 
   @override
-  String get onboardingResidenceDetailSoon => '세부 지역은 준비 중이에요';
+  String get onboardingResidenceRegionFirst => '거주 지역을 먼저 선택해 주세요';
+
+  @override
+  String get onboardingResidenceDetailRequired => '세부 지역을 선택해 주세요';
 
   @override
   String onboardingInterestQuestion(int max) {
@@ -1428,66 +1431,6 @@ class L10nKo extends L10n {
 
   @override
   String get interestCycling => '자전거';
-
-  @override
-  String get cityKrSeoul => '서울';
-
-  @override
-  String get cityKrBusan => '부산';
-
-  @override
-  String get cityKrDaegu => '대구';
-
-  @override
-  String get cityKrIncheon => '인천';
-
-  @override
-  String get cityKrGwangju => '광주';
-
-  @override
-  String get cityKrDaejeon => '대전';
-
-  @override
-  String get cityKrUlsan => '울산';
-
-  @override
-  String get cityKrSejong => '세종';
-
-  @override
-  String get cityKrSuwon => '수원';
-
-  @override
-  String get cityKrGoyang => '고양';
-
-  @override
-  String get cityKrSeongnam => '성남';
-
-  @override
-  String get cityJpTokyo => '도쿄';
-
-  @override
-  String get cityJpOsaka => '오사카';
-
-  @override
-  String get cityJpKyoto => '교토';
-
-  @override
-  String get cityJpNagoya => '나고야';
-
-  @override
-  String get cityJpYokohama => '요코하마';
-
-  @override
-  String get cityJpFukuoka => '후쿠오카';
-
-  @override
-  String get cityJpSapporo => '삿포로';
-
-  @override
-  String get cityJpKobe => '고베';
-
-  @override
-  String get cityJpSendai => '센다이';
 
   @override
   String get errorUserNotFound => '사용자를 찾을 수 없어요.';

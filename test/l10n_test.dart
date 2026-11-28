@@ -64,8 +64,15 @@ void main() {
     expect(ProfileCatalog.interestLabel(ja, 'TRAVEL'), '旅行');
 
     // "한국, 서울" / "韓国、ソウル" — 구분자까지 언어를 탄다.
-    expect(ProfileCatalog.regionLabel(ko, 'KR_SEOUL'), '한국, 서울');
-    expect(ProfileCatalog.regionLabel(ja, 'KR_SEOUL'), '韓国、ソウル');
+    // 3단계 코드(2026-11-28): 나라 + 지역(2단계). 옛 코드(KR_SEOUL)도 새 코드로 읽힌다.
+    expect(ProfileCatalog.regionLabel(ko, 'KR01-01'), '한국, 서울특별시');
+    expect(ProfileCatalog.regionLabel(ja, 'KR01-01'), '韓国、ソウル特別市');
+    expect(ProfileCatalog.regionLabel(ko, 'KR_SEOUL'), '한국, 서울특별시');
+    expect(ProfileCatalog.fullLabel(ko, 'KR01-01'), '서울특별시 강남');
+    expect(ProfileCatalog.fullLabel(ja, 'JP13-01'), '東京都 23区');
+    expect(ProfileCatalog.cityLabel(ko, 'JP27-01'), '오사카시');
+    expect(ProfileCatalog.cityLabel(ko, 'JP_OSAKA'), '오사카시');
+    expect(ProfileCatalog.countryOf('JP13-02'), 'JP');
   });
 
   test('카탈로그에 없는 코드는 코드 그대로 보여준다', () {
@@ -85,13 +92,18 @@ void main() {
         );
       }
     }
-    for (final items in ProfileCatalog.regionsByCountry.values) {
-      for (final item in items) {
-        expect(
-          ProfileCatalog.cityLabel(ja, item.code),
-          isNot(item.code),
-          reason: '${item.code}의 일본어 라벨이 없다',
-        );
+    // 지역(3단계, 2026-11-28) — 한·일 이름이 표에서 온다. 모든 지역·세부 지역에 두 언어 이름이 있어야 한다.
+    for (final country in ProfileCatalog.countries) {
+      for (final area in ProfileCatalog.areasOf(country)) {
+        expect(ProfileCatalog.areaLabel(ja, area.code), isNot(area.code));
+        for (final place in area.places) {
+          expect(
+            ProfileCatalog.cityLabel(ja, place.code),
+            isNot(place.code),
+            reason: '${place.code}의 일본어 이름이 없다',
+          );
+          expect(ProfileCatalog.cityLabel(ko, place.code), isNot(place.code));
+        }
       }
     }
   });
@@ -164,7 +176,7 @@ Map<String, String> _samples(L10n l) => {
   'navPost': l.navPost,
   'interestKpop': l.interestKpop,
   'interestTravel': l.interestTravel,
-  'cityJpTokyo': l.cityJpTokyo,
+  'countryJapan': l.countryJapan,
 };
 
 /// 서버 `ErrorCode` enum의 값들. 서버 파일을 직접 읽어 비교하므로

@@ -36,7 +36,7 @@ INSERT INTO user_profiles (user_id, photo_key, intro, updated_at) VALUES
  ('demo-u4', NULL, NULL, NOW()),          -- 사진 없는 셀(빈 칸)이 어떻게 보이는지
  ('demo-u5', 'seed/p3.jpg', NULL, NOW());
 
-INSERT INTO user_regions (user_id, code) VALUES ('demo-u3', 'JP_TOKYO'), ('demo-u1', 'KR_SEOUL');
+INSERT INTO user_regions (user_id, code) VALUES ('demo-u3', 'JP13'), ('demo-u1', 'KR01');
 
 -- ── 대화 목록 ──
 INSERT INTO chat_rooms (id, user_a, user_b, status, type, active_pair_key, created_at) VALUES

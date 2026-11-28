@@ -241,11 +241,17 @@ abstract class L10n {
   /// **'선택해 주세요'**
   String get onboardingResidencePick;
 
-  /// No description provided for @onboardingResidenceDetailSoon.
+  /// No description provided for @onboardingResidenceRegionFirst.
   ///
   /// In ko, this message translates to:
-  /// **'세부 지역은 준비 중이에요'**
-  String get onboardingResidenceDetailSoon;
+  /// **'거주 지역을 먼저 선택해 주세요'**
+  String get onboardingResidenceRegionFirst;
+
+  /// No description provided for @onboardingResidenceDetailRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'세부 지역을 선택해 주세요'**
+  String get onboardingResidenceDetailRequired;
 
   /// No description provided for @onboardingInterestQuestion.
   ///
@@ -2658,126 +2664,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'자전거'**
   String get interestCycling;
-
-  /// No description provided for @cityKrSeoul.
-  ///
-  /// In ko, this message translates to:
-  /// **'서울'**
-  String get cityKrSeoul;
-
-  /// No description provided for @cityKrBusan.
-  ///
-  /// In ko, this message translates to:
-  /// **'부산'**
-  String get cityKrBusan;
-
-  /// No description provided for @cityKrDaegu.
-  ///
-  /// In ko, this message translates to:
-  /// **'대구'**
-  String get cityKrDaegu;
-
-  /// No description provided for @cityKrIncheon.
-  ///
-  /// In ko, this message translates to:
-  /// **'인천'**
-  String get cityKrIncheon;
-
-  /// No description provided for @cityKrGwangju.
-  ///
-  /// In ko, this message translates to:
-  /// **'광주'**
-  String get cityKrGwangju;
-
-  /// No description provided for @cityKrDaejeon.
-  ///
-  /// In ko, this message translates to:
-  /// **'대전'**
-  String get cityKrDaejeon;
-
-  /// No description provided for @cityKrUlsan.
-  ///
-  /// In ko, this message translates to:
-  /// **'울산'**
-  String get cityKrUlsan;
-
-  /// No description provided for @cityKrSejong.
-  ///
-  /// In ko, this message translates to:
-  /// **'세종'**
-  String get cityKrSejong;
-
-  /// No description provided for @cityKrSuwon.
-  ///
-  /// In ko, this message translates to:
-  /// **'수원'**
-  String get cityKrSuwon;
-
-  /// No description provided for @cityKrGoyang.
-  ///
-  /// In ko, this message translates to:
-  /// **'고양'**
-  String get cityKrGoyang;
-
-  /// No description provided for @cityKrSeongnam.
-  ///
-  /// In ko, this message translates to:
-  /// **'성남'**
-  String get cityKrSeongnam;
-
-  /// No description provided for @cityJpTokyo.
-  ///
-  /// In ko, this message translates to:
-  /// **'도쿄'**
-  String get cityJpTokyo;
-
-  /// No description provided for @cityJpOsaka.
-  ///
-  /// In ko, this message translates to:
-  /// **'오사카'**
-  String get cityJpOsaka;
-
-  /// No description provided for @cityJpKyoto.
-  ///
-  /// In ko, this message translates to:
-  /// **'교토'**
-  String get cityJpKyoto;
-
-  /// No description provided for @cityJpNagoya.
-  ///
-  /// In ko, this message translates to:
-  /// **'나고야'**
-  String get cityJpNagoya;
-
-  /// No description provided for @cityJpYokohama.
-  ///
-  /// In ko, this message translates to:
-  /// **'요코하마'**
-  String get cityJpYokohama;
-
-  /// No description provided for @cityJpFukuoka.
-  ///
-  /// In ko, this message translates to:
-  /// **'후쿠오카'**
-  String get cityJpFukuoka;
-
-  /// No description provided for @cityJpSapporo.
-  ///
-  /// In ko, this message translates to:
-  /// **'삿포로'**
-  String get cityJpSapporo;
-
-  /// No description provided for @cityJpKobe.
-  ///
-  /// In ko, this message translates to:
-  /// **'고베'**
-  String get cityJpKobe;
-
-  /// No description provided for @cityJpSendai.
-  ///
-  /// In ko, this message translates to:
-  /// **'센다이'**
-  String get cityJpSendai;
 
   /// No description provided for @errorUserNotFound.
   ///

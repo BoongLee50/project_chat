@@ -48,8 +48,8 @@ INSERT INTO user_profiles (user_id, photo_key, intro, updated_at) VALUES
  ('demo-f7', 'seed/p2.jpg', NULL, NOW());
 
 INSERT INTO user_regions (user_id, code) VALUES
- ('demo-f1', 'KR_SEOUL'), ('demo-f2', 'JP_TOKYO'), ('demo-f3', 'KR_BUSAN'), ('demo-f5', 'JP_OSAKA'),
- ('demo-f6', 'KR_SEOUL'), ('demo-f7', 'JP_TOKYO');
+ ('demo-f1', 'KR01'), ('demo-f2', 'JP13'), ('demo-f3', 'KR04'), ('demo-f5', 'JP27-01'),
+ ('demo-f6', 'KR01'), ('demo-f7', 'JP13');
 
 INSERT INTO user_interests (user_id, code) VALUES
  ('demo-f1', 'MOVIE'), ('demo-f1', 'MUSIC'), ('demo-f1', 'CAFE'),

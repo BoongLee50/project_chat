@@ -9,10 +9,11 @@ import '../providers/profile_edit_provider.dart';
 import 'profile_notice_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// 지역 선택. (기획서 화면 24)
+/// 활동 지역 선택. (기획서 화면 24)
 ///
-/// 시안은 국가 하나를 고르고 그 안에서 지역을 고르는 흐름이다.
-/// 저장은 **최대 1곳**(기획서 261002 8-1)이고, 국가 탭은 목록을 바꾸는 역할만 한다.
+/// **3단계**(2026-11-28 — 온보딩 거주 지역과 같은 목록): 국가 탭 → 지역 칩 → 세부 지역 칩.
+/// 저장은 **세부 지역 1곳**(기획서 261002 8-1 · 남이 보는 프로필도 나중에 세부까지 보여 준다).
+/// 국가 탭·지역 칩은 목록을 바꾸는 역할만 한다. 🚧 이 시트는 옛 프로필 화면 것 — 새 프로필 시안이 오면 바뀐다.
 class RegionsEditSheet extends ConsumerStatefulWidget {
   const RegionsEditSheet({super.key, required this.initial, this.homeCountry});
 
@@ -43,6 +44,11 @@ class RegionsEditSheet extends ConsumerStatefulWidget {
 class _RegionsEditSheetState extends ConsumerState<RegionsEditSheet> {
   late final Set<String> _selected = {...widget.initial};
   late String _country = _initialCountry();
+
+  /// 지금 펼친 지역(2단계) — 처음엔 이미 고른 곳의 지역.
+  late String? _area = widget.initial.isEmpty
+      ? null
+      : ProfileCatalog.areaOf(widget.initial.first)?.code;
   bool _busy = false;
 
   /// 이미 고른 지역이 있으면 그 국가를, 없으면 내 국가를 먼저 보여준다.
@@ -94,7 +100,8 @@ class _RegionsEditSheetState extends ConsumerState<RegionsEditSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final regions = ProfileCatalog.regionsByCountry[_country] ?? const [];
+    final areas = ProfileCatalog.areasOf(_country);
+    final area = _area == null ? null : ProfileCatalog.areaOf(_area!);
 
     return SizedBox(
       height: MediaQuery.of(context).size.height * 0.8,
@@ -131,15 +138,18 @@ class _RegionsEditSheetState extends ConsumerState<RegionsEditSheet> {
             padding: const EdgeInsets.symmetric(horizontal: AppDimens.pagePad),
             child: Row(
               children: [
-                for (final code in ProfileCatalog.regionsByCountry.keys) ...[
+                for (final code in ProfileCatalog.countries) ...[
                   Expanded(
                     child: _CountryTab(
                       code: code,
                       selected: _country == code,
-                      onTap: () => setState(() => _country = code),
+                      onTap: () => setState(() {
+                        if (_country != code) _area = null;
+                        _country = code;
+                      }),
                     ),
                   ),
-                  if (code != ProfileCatalog.regionsByCountry.keys.last)
+                  if (code != ProfileCatalog.countries.last)
                     const SizedBox(width: 10),
                 ],
               ],
@@ -179,14 +189,38 @@ class _RegionsEditSheetState extends ConsumerState<RegionsEditSheet> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final region in regions)
+                      for (final a in areas)
                         _RegionChip(
-                          label: ProfileCatalog.cityLabel(l10n, region.code),
-                          selected: _selected.contains(region.code),
-                          onTap: () => _toggle(region.code),
+                          label: ProfileCatalog.areaLabel(l10n, a.code),
+                          selected: _area == a.code,
+                          onTap: () => setState(() => _area = a.code),
                         ),
                     ],
                   ),
+                  if (area != null) ...[
+                    const SizedBox(height: AppDimens.gapLg),
+                    Text(
+                      '${ProfileCatalog.areaLabel(l10n, area.code)} · ${l10n.onboardingResidenceDetail}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppDimens.gapMd),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final place in area.places)
+                          _RegionChip(
+                            label: ProfileCatalog.cityLabel(l10n, place.code),
+                            selected: _selected.contains(place.code),
+                            onTap: () => _toggle(place.code),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -211,7 +245,7 @@ class _RegionsEditSheetState extends ConsumerState<RegionsEditSheet> {
                     _selected.isEmpty
                         ? l10n.commonNone
                         : _selected
-                              .map((c) => ProfileCatalog.regionLabel(l10n, c))
+                              .map((c) => ProfileCatalog.fullLabel(l10n, c))
                               .join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -337,8 +371,8 @@ class _RegionChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppDimens.radiusMd),
       onTap: onTap,
       child: Container(
-        width: 100,
-        padding: const EdgeInsets.symmetric(vertical: 13),
+        constraints: const BoxConstraints(minWidth: 100),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected

@@ -66,10 +66,10 @@ INTERESTS = ["TRAVEL", "PHOTO", "ART", "READING", "MUSIC", "MOVIE", "DRAMA", "GA
              "IT", "FASHION", "BEAUTY", "WELLBEING", "MINIMAL", "SUSTAINABLE", "KPOP", "JPOP",
              "ANIME", "WEBTOON", "MUSICAL", "FESTIVAL", "SOCCER", "BASEBALL", "BASKETBALL",
              "GOLF", "TENNIS", "SWIMMING", "CLIMBING", "CYCLING"]
-KR_REGIONS = ["KR_SEOUL", "KR_SEOUL", "KR_BUSAN", "KR_INCHEON", "KR_DAEGU", "KR_GWANGJU",
-              "KR_DAEJEON", "KR_SUWON", "KR_SEONGNAM", "KR_GOYANG"]
-JP_REGIONS = ["JP_TOKYO", "JP_TOKYO", "JP_OSAKA", "JP_KYOTO", "JP_NAGOYA", "JP_YOKOHAMA",
-              "JP_FUKUOKA", "JP_SAPPORO", "JP_KOBE", "JP_SENDAI"]
+KR_REGIONS = ["KR01", "KR01", "KR04", "KR03", "KR05", "KR07",
+              "KR06", "KR02-01", "KR02-02", "KR02-05"]
+JP_REGIONS = ["JP13", "JP13", "JP27-01", "JP26-01", "JP23-01", "JP14-01",
+              "JP40-01", "JP01-01", "JP28-01", "JP04-01"]
 
 # 묶음별 바탕색 — 목록에서 한눈에 갈리게(한남 파랑 · 한여 분홍 · 일남 청록 · 일여 산호)
 GROUP_TINT = {("KR", "MALE"): (60, 90, 170), ("KR", "FEMALE"): (190, 90, 140),

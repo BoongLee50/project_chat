@@ -22,6 +22,7 @@ class OnboardingForm {
     this.birthDate,
     this.country,
     this.region,
+    this.place,
     this.interests = const [],
     this.nickname,
     this.intro = '',
@@ -43,8 +44,12 @@ class OnboardingForm {
   /// 거주 국가 KR | JP — `users.country`가 된다(앱 언어와는 다른 것).
   final String? country;
 
-  /// 거주 지역 코드(`KR_SEOUL` …) — 프로필의 **활동 지역 1곳**으로 저장한다.
+  /// 거주 지역(2단계) 코드 — `KR01`(서울특별시) · `JP13`(東京都) …
   final String? region;
+
+  /// 세부 지역(3단계) 코드 — `KR01-01`(강남) … 이것이 프로필의 **활동 지역 1곳**으로 저장된다
+  /// (사용자 2026-11-28 — 남이 보는 프로필도 나중에 세부 지역까지 보여 준다).
+  final String? place;
 
   /// 관심사 코드(최대 [ProfileCatalog.maxInterests]개, 고른 순서) — 프로필 관심사로 그대로 저장한다.
   final List<String> interests;
@@ -70,6 +75,8 @@ class OnboardingForm {
     String? country,
     String? region,
     bool clearRegion = false,
+    String? place,
+    bool clearPlace = false,
     List<String>? interests,
     String? nickname,
     String? intro,
@@ -84,6 +91,7 @@ class OnboardingForm {
     birthDate: birthDate ?? this.birthDate,
     country: country ?? this.country,
     region: clearRegion ? null : (region ?? this.region),
+    place: clearPlace ? null : (place ?? this.place),
     interests: interests ?? this.interests,
     nickname: nickname ?? this.nickname,
     intro: intro ?? this.intro,
@@ -110,13 +118,23 @@ class OnboardingController extends Notifier<OnboardingForm> {
 
   void setBirthDate(DateTime date) => state = state.copyWith(birthDate: date);
 
-  /// 나라를 바꾸면 고른 지역은 비운다 — 다른 나라의 지역이 남으면 안 된다.
-  void setCountry(String country) => state = state.copyWith(
-    country: country,
-    clearRegion: country != state.country,
+  /// 나라를 바꾸면 고른 지역·세부 지역은 비운다 — 다른 나라의 지역이 남으면 안 된다.
+  void setCountry(String country) {
+    final changed = country != state.country;
+    state = state.copyWith(
+      country: country,
+      clearRegion: changed,
+      clearPlace: changed,
+    );
+  }
+
+  /// 지역을 바꾸면 세부 지역은 비운다.
+  void setRegion(String region) => state = state.copyWith(
+    region: region,
+    clearPlace: region != state.region,
   );
 
-  void setRegion(String region) => state = state.copyWith(region: region);
+  void setPlace(String place) => state = state.copyWith(place: place);
 
   /// 관심사 한 개를 넣거나 뺀다. 한도는 화면이 먼저 막고 이유를 말한다 — 여기서는 넘치면 무시한다.
   void toggleInterest(String code) {
@@ -185,7 +203,7 @@ class OnboardingController extends Notifier<OnboardingForm> {
         privacyAgreed: form.privacyAgreed,
         marketingAgreed: form.marketingAgreed,
       );
-      if (form.region != null) await api.updateRegions([form.region!]);
+      if (form.place != null) await api.updateRegions([form.place!]);
       if (form.interests.isNotEmpty) await api.updateInterests(form.interests);
       final intro = form.intro.trim();
       if (intro.isNotEmpty) await api.updateIntro(intro);

@@ -16,9 +16,10 @@ import '../widgets/onboarding_frame.dart';
 ///
 /// - 거주 국가는 처음에 **앱 언어의 나라**로 골라 둔다(한국어 → 한국, 그 밖 → 일본). 바꿀 수 있다 —
 ///   이것이 `users.country`가 되고, 앱 언어(타이틀 버튼)와는 다른 것이다.
-/// - 거주 지역은 프로필 **활동 지역**과 같은 목록·코드(`ProfileCatalog.regionsByCountry`)를 쓰고, 그대로 활동 지역 1곳으로 저장된다.
-///   ⚠️ 시안은 `서울특별시`(광역 이름)인데 목록은 `서울`(도시 이름)이다 — 목록을 정하면 맞춘다.
-/// - 🚧 세부 지역은 목록이 아직 없다 — 누르면 준비 중이라고 말하고, 고르지 않아도 넘어간다.
+/// - 지역·세부 지역은 프로필 **활동 지역**과 같은 3단계 목록(`ProfileCatalog.areasOf`, 드라이브 `region_options.xlsx`,
+///   2026-11-28)이고, **세부 지역 코드**가 활동 지역 1곳으로 저장된다(남이 보는 프로필도 나중에 세부까지 보여 준다).
+/// - 순서를 지킨다: 나라를 바꾸면 지역·세부가, 지역을 바꾸면 세부가 비워진다. 지역을 안 고르고 세부를 누르면
+///   막지 않고 먼저 지역을 고르라고 말한다. 세 줄을 다 골라야 넘어간다.
 class ResidenceStepScreen extends ConsumerStatefulWidget {
   const ResidenceStepScreen({super.key});
 
@@ -92,32 +93,42 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
     final notifier = ref.read(onboardingProvider.notifier);
     final country = form.country;
     final region = form.region;
+    final place = form.place;
 
     Future<void> pickCountry() async {
       final code = await _pick([
-        for (final c in ProfileCatalog.regionsByCountry.keys)
+        for (final c in ProfileCatalog.countries)
           (c, ProfileCatalog.countryLabel(l10n, c)),
       ], country);
       if (code != null) notifier.setCountry(code);
     }
 
+    void toast(String message) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+
     Future<void> pickRegion() async {
       if (country == null) return;
       final code = await _pick([
-        for (final r
-            in ProfileCatalog.regionsByCountry[country] ??
-                const <InterestItem>[])
-          (r.code, ProfileCatalog.cityLabel(l10n, r.code)),
+        for (final area in ProfileCatalog.areasOf(country))
+          (area.code, ProfileCatalog.areaLabel(l10n, area.code)),
       ], region);
       if (code != null) notifier.setRegion(code);
     }
 
-    void pickDetail() {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(l10n.onboardingResidenceDetailSoon)),
-        );
+    Future<void> pickDetail() async {
+      final area = region == null ? null : ProfileCatalog.areaOf(region);
+      if (area == null) {
+        toast(l10n.onboardingResidenceRegionFirst);
+        return;
+      }
+      final code = await _pick([
+        for (final p in area.places)
+          (p.code, ProfileCatalog.cityLabel(l10n, p.code)),
+      ], place);
+      if (code != null) notifier.setPlace(code);
     }
 
     return OnboardingFrame(
@@ -142,14 +153,14 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
         _Row(
           top: 1465,
           label: l10n.onboardingResidenceRegion,
-          value: region == null ? null : ProfileCatalog.cityLabel(l10n, region),
+          value: region == null ? null : ProfileCatalog.areaLabel(l10n, region),
           placeholder: l10n.onboardingResidencePick,
           onTap: pickRegion,
         ),
         _Row(
           top: 1685,
           label: l10n.onboardingResidenceDetail,
-          value: null,
+          value: place == null ? null : ProfileCatalog.cityLabel(l10n, place),
           placeholder: l10n.onboardingResidencePick,
           onTap: pickDetail,
         ),
@@ -159,6 +170,7 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
         if (country == null || region == null) {
           return l10n.onboardingResidenceQuestion;
         }
+        if (place == null) return l10n.onboardingResidenceDetailRequired;
         context.go(Routes.onboardingInterest);
         return null;
       },
