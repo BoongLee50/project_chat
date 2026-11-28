@@ -9,7 +9,7 @@ import '../../../../shared/widgets/design_canvas.dart';
 /// [사진 수정하기] — 고른 사진에서 **원하는 부분을 확대·이동해 맞춘 뒤 그 부분만 저장**한다
 /// (`그래픽 소스\로그인 화면\7. 프로필 사진 등록 화면\3. 로그인_사진 편집`, 2026-11-28).
 ///
-/// 흔한 "자르기 틀" 방식(사용자 2026-11-28): 틀(2:3, 격자 그림 `frame_profile_photoediting`)은 가만히 있고
+/// 흔한 "자르기 틀" 방식(사용자 2026-11-28): 틀(2:3, 테두리 그림 `frame_profile_photoediting` + 코드로 그린 3×3 흰 기준선)은 가만히 있고
 /// 사진을 한 손가락으로 끌어 옮기고 두 손가락으로 벌려 키운다. 사진은 언제나 **틀을 빈틈없이 덮는다**
 /// (그보다 작게 줄거나 틀 밖으로 빠지지 않는다). [등록하기]를 누르면 틀 안에 보이는 부분만 잘라
 /// 2:3 PNG(가로 최대 1080)로 돌려준다. `<`는 아무것도 돌려주지 않는다(null).
@@ -352,7 +352,12 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
               ],
             ),
           ),
-          // 틀 그림(둥근 테두리 + 3×3 격자) — 틀 크기에 맞춰 늘인다.
+          // 3×3 기준선 — 틀 그림에는 테두리만 있고 선은 시안 화면에만 있다(2026-11-28 사용자 요청).
+          // 시안 실측: 굵기 2 · 흰색 75%.
+          IgnorePointer(
+            child: CustomPaint(painter: _GridPainter(strokeWidth: 2 * s)),
+          ),
+          // 틀 그림(회색 둥근 테두리) — 틀 크기에 맞춰 늘인다.
           IgnorePointer(
             child: Image.asset(
               '$_dir/frame_profile_photoediting.png',
@@ -368,4 +373,27 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
       ),
     );
   }
+}
+
+/// 자르기 틀의 3×3 기준선(가로 둘 · 세로 둘).
+class _GridPainter extends CustomPainter {
+  const _GridPainter({required this.strokeWidth});
+
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xBFFFFFFF)
+      ..strokeWidth = strokeWidth;
+    for (var i = 1; i < 3; i++) {
+      final x = size.width * i / 3;
+      final y = size.height * i / 3;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.strokeWidth != strokeWidth;
 }
