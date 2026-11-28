@@ -90,15 +90,67 @@ class L10nKo extends L10n {
   String get onboardingResidenceRegionFirst => '거주 지역을 먼저 선택해 주세요';
 
   @override
-  String get onboardingResidenceDetailRequired => '세부 지역을 선택해 주세요';
+  String get onboardingMsgBanned => '이용이 제한된 계정입니다.';
+
+  @override
+  String get onboardingMsgGender => '먼저 성별을 선택해 주세요.';
+
+  @override
+  String get onboardingMsgAge => '만 18세 이상부터 가입할 수 있습니다.';
+
+  @override
+  String get onboardingMsgBirthEmpty => '먼저 생년월일을 입력해 주세요.';
+
+  @override
+  String get onboardingMsgCountry => '거주 국가를 선택해 주세요.';
+
+  @override
+  String get onboardingMsgRegion => '거주 지역을 선택해 주세요.';
+
+  @override
+  String get onboardingMsgDetail => '거주 세부지역을 선택해 주세요.';
+
+  @override
+  String onboardingMsgInterestMax(int max) {
+    return '관심사는 $max개까지만 등록할 수 있습니다.';
+  }
+
+  @override
+  String get onboardingMsgInterestNone => '관심사를 선택하지 않았습니다. 이대로 진행할까요?';
+
+  @override
+  String get onboardingMsgNicknameLength => '닉네임은 2자 이상 10자 이내로 등록할 수 있습니다.';
+
+  @override
+  String get onboardingMsgNicknameFormat => '특수문자를 제외하고, 10자 이내로 입력해 주세요.';
+
+  @override
+  String get onboardingMsgNicknameTaken => '이미 사용중인 닉네임입니다.';
+
+  @override
+  String get onboardingMsgNicknameBanned => '부적절한 단어가 포함되어 있습니다.';
+
+  @override
+  String get onboardingMsgNicknameEmpty => '닉네임을 입력해 주세요.';
+
+  @override
+  String onboardingMsgIntroMax(int max) {
+    return '자기소개는 최대 $max자까지만 등록 가능합니다.';
+  }
+
+  @override
+  String get onboardingMsgIntroNone => '자기소개를 작성하지 않았습니다. 이대로 진행할까요?';
+
+  @override
+  String get onboardingMsgIntroShort => '자기소개는 2자 이상 작성해 주세요.';
+
+  @override
+  String get onboardingMsgPhotoNone => '등록된 프로필 사진이 없습니다. 이대로 진행할까요?';
 
   @override
   String onboardingInterestQuestion(int max) {
     return '관심사를 $max개까지 선택해 주세요';
   }
-
-  @override
-  String get onboardingInterestRequired => '관심사를 1개 이상 선택해 주세요';
 
   @override
   String get onboardingTermsTagline => '하루의 끝,\n사진으로 나누는 작은 일상';

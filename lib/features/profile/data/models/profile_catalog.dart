@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 
+part 'interest_catalog.dart';
 part 'region_catalog.dart';
 
 /// 관심사·지역 선택지.
@@ -10,7 +11,7 @@ part 'region_catalog.dart';
 /// 서버는 코드 값을 검사하지 않는다(개수만 본다).
 ///
 /// - **관심사**(기획서 261128 2-2 STEP4 · 드라이브 `4. 관심사 등록 화면/interest_category_options.xlsx`, 2026-11-28):
-///   8묶음 39종, 코드 `INT001`~`INT039`. 한국어 이름은 표, **일본어 이름은 표에 없어 세션이 임시로 붙였다**(확인 필요).
+///   8묶음 39종, 코드 `INT001`~`INT039`. 한·일 이름 모두 표(생성 파일 `interest_catalog.dart`).
 ///   묶음 아이콘은 그림(`scene_login/step4/icon_interest_*`, 표의 `1단계_이미지 파일`).
 /// - **지역**: 3단계 — 아래 `// ── 지역` 절과 생성 파일 `region_catalog.dart`.
 ///
@@ -103,123 +104,10 @@ abstract final class ProfileCatalog {
     'KR01': '$_artDir/region_seoul.png', // "서울" — 지역 코드(옛 KR_SEOUL)일 때만
   };
 
-  /// 관심사 8묶음 39종 — 표 순서 그대로(`INT001`~). 🚨 코드는 저장값이다 — 순서를 바꾸거나 다시 매기지 말 것.
-  /// 일본어 이름은 세션이 임시로 붙인 것(표에 없다, 2026-11-28) — 확인되면 여기만 고친다.
-  static const interestGroups = <InterestGroup>[
-    InterestGroup(
-      'TRIP',
-      '여행·외출',
-      '旅行・おでかけ',
-      '$_interestArtDir/icon_interest_trip.png',
-      Icons.flight_takeoff,
-      [
-        InterestItem('INT001', '해외여행', '海外旅行'),
-        InterestItem('INT002', '국내여행', '国内旅行'),
-        InterestItem('INT003', '드라이브', 'ドライブ'),
-        InterestItem('INT004', '캠핑', 'キャンプ'),
-        InterestItem('INT005', '산책', '散歩'),
-      ],
-    ),
-    InterestGroup(
-      'ART',
-      '문화·예술',
-      'カルチャー・アート',
-      '$_interestArtDir/icon_interest_art.png',
-      Icons.palette_outlined,
-      [
-        InterestItem('INT006', '영화', '映画'),
-        InterestItem('INT007', '드라마', 'ドラマ'),
-        InterestItem('INT008', '전시회', '展示会'),
-        InterestItem('INT009', '미술', '美術'),
-        InterestItem('INT010', '공연', '舞台・公演'),
-      ],
-    ),
-    InterestGroup(
-      'READING',
-      '독서·학습',
-      '読書・学び',
-      '$_interestArtDir/icon_interest_reading.png',
-      Icons.menu_book_outlined,
-      [
-        InterestItem('INT011', '독서', '読書'),
-        InterestItem('INT012', '소설', '小説'),
-        InterestItem('INT013', '자기계발', '自己啓発'),
-        InterestItem('INT014', '외국어', '外国語'),
-        InterestItem('INT015', '인문학', '人文学'),
-      ],
-    ),
-    InterestGroup(
-      'MUSIC',
-      '음악',
-      '音楽',
-      '$_interestArtDir/icon_interest_music.png',
-      Icons.headphones_outlined,
-      [
-        InterestItem('INT016', '음악 감상', '音楽鑑賞'),
-        InterestItem('INT017', '팝', 'ポップス'),
-        InterestItem('INT018', '재즈', 'ジャズ'),
-        InterestItem('INT019', '클래식', 'クラシック'),
-        InterestItem('INT020', '콘서트', 'コンサート'),
-      ],
-    ),
-    InterestGroup(
-      'CREATION',
-      '사진·창작',
-      '写真・創作',
-      '$_interestArtDir/icon_interest_creation.png',
-      Icons.photo_camera_outlined,
-      [
-        InterestItem('INT021', '사진 촬영', '写真撮影'),
-        InterestItem('INT022', '영상', '映像制作'),
-        InterestItem('INT023', '디자인', 'デザイン'),
-        InterestItem('INT024', '글쓰기', '執筆'),
-      ],
-    ),
-    InterestGroup(
-      'HEALTH',
-      '운동·건강',
-      '運動・健康',
-      '$_interestArtDir/icon_interest_health.png',
-      Icons.fitness_center,
-      [
-        InterestItem('INT025', '헬스', 'ジム'),
-        InterestItem('INT026', '러닝', 'ランニング'),
-        InterestItem('INT027', '요가', 'ヨガ'),
-        InterestItem('INT028', '필라테스', 'ピラティス'),
-        InterestItem('INT029', '등산', '登山'),
-      ],
-    ),
-    InterestGroup(
-      'FOOD',
-      '음식·라이프',
-      'グルメ・ライフ',
-      '$_interestArtDir/icon_interest_food.png',
-      Icons.restaurant_outlined,
-      [
-        InterestItem('INT030', '맛집', 'グルメ巡り'),
-        InterestItem('INT031', '카페', 'カフェ'),
-        InterestItem('INT032', '커피', 'コーヒー'),
-        InterestItem('INT033', '요리', '料理'),
-        InterestItem('INT034', '와인', 'ワイン'),
-      ],
-    ),
-    InterestGroup(
-      'HOBBY',
-      '일상·취미',
-      '日常・趣味',
-      '$_interestArtDir/icon_interest_hobby.png',
-      Icons.sports_esports_outlined,
-      [
-        InterestItem('INT035', '반려동물', 'ペット'),
-        InterestItem('INT036', '게임', 'ゲーム'),
-        InterestItem('INT037', '인테리어', 'インテリア'),
-        InterestItem('INT038', '쇼핑', 'ショッピング'),
-        InterestItem('INT039', '패션', 'ファッション'),
-      ],
-    ),
-  ];
-
-  static const _interestArtDir = 'assets/images/scene_login/step4';
+  /// 관심사 8묶음 39종 — 생성 파일 `interest_catalog.dart`(드라이브 `interest_category_options.xlsx`
+  /// → `tools/spec/gen_interest_catalog.py`). 한·일 이름 모두 표에서 온다(2026-11-28 13:14판).
+  /// 🚨 코드(`INT001`~)는 저장값이다 — 표 순서를 바꾸거나 다시 매기지 말 것.
+  static const interestGroups = _interestGroups;
 
   /// 옛 관심사 코드(2026-11-28 전, 4묶음 37종) → 새 코드. 서버 V36이 DB를 옮기지만 다른 기기의 옛 데이터도 읽히게 둔다.
   /// 새 목록에 마땅한 짝이 없는 것(재테크·IT·축구 …)은 없다 — V36이 지운다.

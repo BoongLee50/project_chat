@@ -6,6 +6,7 @@ import '../../../../core/error/api_exception.dart';
 import '../../../../core/providers.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../profile/data/datasources/profile_api.dart';
+import '../../data/onboarding_draft_store.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 
 /// 온보딩(가입 정보 입력)에서 모은 값 — 그래픽 소스 `로그인 화면`(2026-11-21 · 11-28).
@@ -101,8 +102,48 @@ class OnboardingForm {
 }
 
 class OnboardingController extends Notifier<OnboardingForm> {
+  final _drafts = const OnboardingDraftStore();
+
+  /// 지금 단계(라우트) — 라우터가 [enterStep]으로 알려 준다.
+  String? _route;
+
+  /// 기기에 이어 둔 것을 한 번 읽어 보기 전에는 적지 않는다 — 첫 화면(약관)이 먼저 열리며 덮어쓰지 않게.
+  bool _resumed = false;
+
   @override
-  OnboardingForm build() => const OnboardingForm();
+  OnboardingForm build() {
+    // 값이 바뀔 때마다 기기에 이어 둔다(기획서 261128 2-2 "작성 중인 단계를 출력").
+    listenSelf((_, next) => _persist(next));
+    return const OnboardingForm();
+  }
+
+  void _persist(OnboardingForm form) {
+    final userId = ref.read(sessionProvider).userId;
+    final route = _route;
+    if (!_resumed || userId == null || route == null || form.busy) return;
+    _drafts.save(userId, route, form);
+  }
+
+  /// 단계 화면에 들어왔다(라우터가 부른다).
+  void enterStep(String route) {
+    _route = route;
+    _persist(state);
+  }
+
+  /// 이 계정으로 가입 중이던 것이 기기에 있으면 값을 되살리고 그 단계 라우트를 돌려준다(없으면 null).
+  Future<String?> resume() async {
+    final userId = ref.read(sessionProvider).userId;
+    final draft = userId == null ? null : await _drafts.load(userId);
+    _resumed = true;
+    if (draft == null) {
+      _persist(state);
+      return null;
+    }
+    final (route, form) = draft;
+    _route = route;
+    state = form;
+    return route;
+  }
 
   void setConsents({
     required bool terms,
@@ -155,19 +196,16 @@ class OnboardingController extends Notifier<OnboardingForm> {
       ? state.copyWith(clearPhoto: true)
       : state.copyWith(photo: photo);
 
-  /// 닉네임 검사(서버 판정 — 형식·중복·금지어). 쓸 수 있으면 null, 아니면 그 이유([ApiException]).
-  ///
-  /// 서버가 `available: false`로만 답하면(이미 쓰는 이름) 중복(`NICKNAME_DUPLICATE`)으로 본다.
+  /// 닉네임 검사(서버 판정 — 형식·중복·금지어). 쓸 수 있으면 null, 아니면 그 이유([ApiException.code]가
+  /// `NICKNAME_FORMAT` · `NICKNAME_DUPLICATE` · `NICKNAME_INVALID`, 통신 실패면 그 예외).
   Future<ApiException?> checkNickname(String value) async {
     try {
-      final ok = await ref.read(profileApiProvider).isNicknameAvailable(value);
-      return ok
+      final reason = await ref
+          .read(profileApiProvider)
+          .nicknameUnavailableReason(value);
+      return reason == null
           ? null
-          : const ApiException(
-              statusCode: 409,
-              code: 'NICKNAME_DUPLICATE',
-              message: '',
-            );
+          : ApiException(statusCode: 409, code: reason, message: '');
     } on ApiException catch (e) {
       return e;
     }
@@ -214,6 +252,9 @@ class OnboardingController extends Notifier<OnboardingForm> {
           contentType: 'image/png',
         );
       }
+      await _drafts.clear();
+      _resumed = false;
+      _route = null;
       await ref.read(sessionProvider.notifier).completeOnboarding();
       state = const OnboardingForm();
       return null;

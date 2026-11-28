@@ -7,13 +7,17 @@ class ProfileApi {
 
   final DioClient _client;
 
-  /// 닉네임 사용 가능 여부(특수문자·길이·중복·금지어는 서버가 판정).
-  Future<bool> isNicknameAvailable(String value) async {
-    final data = await _client.get(
-      '/profile/nickname:check',
-      query: {'value': value},
+  /// 닉네임을 못 쓰는 이유(쓸 수 있으면 null) — 특수문자·길이·중복·금지어는 서버가 판정한다.
+  ///
+  /// 서버가 `reason`(ErrorCode 이름: `NICKNAME_FORMAT` · `NICKNAME_DUPLICATE` · `NICKNAME_INVALID`)을 함께 준다(2026-11-28).
+  /// 옛 서버처럼 이유 없이 `available: false`면 중복으로 본다.
+  Future<String?> nicknameUnavailableReason(String value) async {
+    final data = Map<String, dynamic>.from(
+      await _client.get('/profile/nickname:check', query: {'value': value})
+          as Map,
     );
-    return (data as Map)['available'] as bool? ?? false;
+    if (data['available'] as bool? ?? false) return null;
+    return data['reason'] as String? ?? 'NICKNAME_DUPLICATE';
   }
 
   /// 프로필 생성(온보딩 완료).

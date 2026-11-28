@@ -79,7 +79,9 @@ class TitleFrame extends StatelessWidget {
 /// 시안 좌표(1080×2640) → 화면 좌표. 배경이 `cover` + 가운데 정렬로 그려지는 것과 **같은 셈**이다.
 class TitlePlace {
   TitlePlace(this.screen)
-    : scale = (screen.width / DesignCanvas.width) > (screen.height / DesignCanvas.height)
+    : scale =
+          (screen.width / DesignCanvas.width) >
+              (screen.height / DesignCanvas.height)
           ? screen.width / DesignCanvas.width
           : screen.height / DesignCanvas.height;
 
@@ -103,6 +105,11 @@ class TitlePlace {
   }) => Positioned(
     left: x(left),
     top: y(top),
-    child: ArtImage(asset, width: size.width, height: size.height, scale: scale),
+    child: ArtImage(
+      asset,
+      width: size.width,
+      height: size.height,
+      scale: scale,
+    ),
   );
 }

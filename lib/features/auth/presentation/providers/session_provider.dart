@@ -23,15 +23,25 @@ enum SessionStatus {
 }
 
 class SessionState {
+  /// 영구 정지 계정 — [error]에 이 값이 오면 화면이 `onboardingMsgBanned`(기획서 261128 MSG1)로 보여 준다.
+  static const bannedError = 'ACCOUNT_BANNED';
+
   const SessionState({
     required this.status,
     this.profile,
     this.busy = false,
     this.error,
+    this.onboardingUserId,
   });
 
   final SessionStatus status;
   final MeProfile? profile;
+
+  /// 막 로그인해 프로필이 아직 없는 사용자(온보딩)의 id — 가입 중 단계를 기기에 이어 두는 열쇠(2026-11-28).
+  final String? onboardingUserId;
+
+  /// 지금 사용자 id — 프로필이 있으면 그것, 없으면 로그인 응답의 id.
+  String? get userId => profile?.id ?? onboardingUserId;
 
   /// 로그인/프로필 생성 등 처리 중 여부(버튼 로딩 표시용).
   final bool busy;
@@ -49,6 +59,7 @@ class SessionState {
     profile: profile ?? this.profile,
     busy: busy ?? this.busy,
     error: error,
+    onboardingUserId: onboardingUserId,
   );
 }
 
@@ -91,7 +102,8 @@ class SessionController extends Notifier<SessionState> {
       if (result.status == AuthStatus.banned) {
         state = const SessionState(
           status: SessionStatus.unauthenticated,
-          error: '이용이 제한된 계정입니다.',
+          // 화면이 기획서 MSG1 문구(한·일)로 바꾼다 — [SessionState.bannedError].
+          error: SessionState.bannedError,
         );
         return;
       }
@@ -104,7 +116,10 @@ class SessionController extends Notifier<SessionState> {
           );
 
       if (result.status.needsProfile) {
-        state = const SessionState(status: SessionStatus.onboarding);
+        state = SessionState(
+          status: SessionStatus.onboarding,
+          onboardingUserId: result.userId,
+        );
       } else {
         await _loadProfile();
       }

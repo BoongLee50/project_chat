@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/presentation/providers/session_provider.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
+import '../features/onboarding/presentation/providers/onboarding_provider.dart';
 import '../features/onboarding/presentation/screens/birth_date_step_screen.dart';
 import '../features/onboarding/presentation/screens/gender_step_screen.dart';
 import '../features/onboarding/presentation/screens/interest_step_screen.dart';
@@ -41,7 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
   ref.listen(sessionProvider, (_, _) => refresh.value++);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -109,4 +110,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  // 온보딩 단계에 들어올 때마다 알려 준다 — 가입 중 단계를 기기에 이어 두는 데 쓴다(2026-11-28).
+  void onRoute() {
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    if (path.startsWith('/onboarding')) {
+      ref.read(onboardingProvider.notifier).enterStep(path);
+    }
+  }
+
+  router.routerDelegate.addListener(onRoute);
+  ref.onDispose(() => router.routerDelegate.removeListener(onRoute));
+  return router;
 });

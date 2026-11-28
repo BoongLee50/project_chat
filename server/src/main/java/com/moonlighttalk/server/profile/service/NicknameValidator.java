@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 public class NicknameValidator {
 
     private static final Pattern ALLOWED =
-            Pattern.compile("^[\\p{IsHangul}\\p{IsHan}\\p{IsKatakana}\\p{IsHiragana}a-zA-Z0-9]{1,10}$");
+            Pattern.compile("^[\\p{IsHangul}\\p{IsHan}\\p{IsKatakana}\\p{IsHiragana}a-zA-Z0-9]{2,10}$"); // 2~10자(기획서 261128 2-2 STEP5)
 
     private final UserMapper userMapper;
     private final List<String> forbiddenNicknames;
@@ -42,12 +42,21 @@ public class NicknameValidator {
 
     /** @return 사용 가능 여부(예외를 던지지 않고 boolean으로 반환 — 중복 체크 API용) */
     public boolean isAvailable(String nickname) {
+        return unavailableReason(nickname) == null;
+    }
+
+    /**
+     * 못 쓰는 이유(쓸 수 있으면 null) — 중복 체크 API가 함께 내려 준다(2026-11-28).
+     * 앱이 기획서 261128 메시지를 고른다: {@code NICKNAME_FORMAT} → MSG11 · {@code NICKNAME_DUPLICATE} → MSG12 ·
+     * {@code NICKNAME_INVALID}(금지어) → MSG13.
+     */
+    public ErrorCode unavailableReason(String nickname) {
         try {
             validateFormat(nickname);
         } catch (ApiException e) {
-            return false;
+            return e.getCode();
         }
-        return userMapper.countByNickname(nickname) == 0;
+        return userMapper.countByNickname(nickname) == 0 ? null : ErrorCode.NICKNAME_DUPLICATE;
     }
 
     /** 프로필 생성/수정 시 사용 — 실패하면 예외로 중단 */

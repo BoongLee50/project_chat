@@ -1,8 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/config/app_config.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/auth_models.dart';
@@ -26,8 +24,11 @@ class LoginScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // 로그인 실패 메시지를 스낵바로 표시.
     ref.listen(sessionProvider, (previous, next) {
-      final message = next.error;
-      if (message != null && message != previous?.error) {
+      final error = next.error;
+      if (error != null && error != previous?.error) {
+        final message = error == SessionState.bannedError
+            ? L10n.of(context).onboardingMsgBanned
+            : error;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(message)));
@@ -52,7 +53,9 @@ class LoginScreen extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(l10n.loginProviderUnavailable)));
+            ..showSnackBar(
+              SnackBar(content: Text(l10n.loginProviderUnavailable)),
+            );
         }
         return;
       }
@@ -61,16 +64,13 @@ class LoginScreen extends ConsumerWidget {
           .signIn(provider: provider, providerToken: token);
     }
 
-    // 애플은 **아이폰에서만** 보인다(안드로이드는 웹 방식이라 서버 설정이 더 든다 — 사용자 결정 대기, 09 §2-2 F).
-    // 개발(목) 빌드는 어디서든 보여서 안드로이드 에뮬에서도 흐름을 시험할 수 있다.
-    final showApple = defaultTargetPlatform == TargetPlatform.iOS || AppConfig.useMockLogin;
-
-    // 위에서부터 칸을 채운다 — 애플이 빠지면 구글이 둘째 칸으로 올라온다.
+    // 애플은 **한국·일본 모두, 안드로이드에도** 둔다(기획서 261128 2-1 · 사용자 2026-11-28).
+    // 🚧 안드로이드의 진짜 애플 로그인은 웹 방식이라 Services ID + 돌아올 주소(서버)가 더 든다 — SDK 2단계(09 §2-2 F).
     final buttons = <(String, double, SocialProvider)>[
       ja
           ? (TitleArt.buttonLine, 142, SocialProvider.line)
           : (TitleArt.buttonKakao, 137, SocialProvider.kakao),
-      if (showApple) (TitleArt.buttonApple, 136, SocialProvider.apple),
+      (TitleArt.buttonApple, 136, SocialProvider.apple),
       (TitleArt.buttonGoogle, 136, SocialProvider.google),
     ];
 
@@ -107,7 +107,10 @@ class LoginScreen extends ConsumerWidget {
             right: 0,
             top: place
                 .y(TitleArt.noticeTop)
-                .clamp(0.0, place.screen.height - safeBottom - 64 * place.scale),
+                .clamp(
+                  0.0,
+                  place.screen.height - safeBottom - 64 * place.scale,
+                ),
             child: Text(
               l10n.loginChooseMethod,
               textAlign: TextAlign.center,

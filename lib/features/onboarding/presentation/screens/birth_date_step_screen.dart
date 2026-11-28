@@ -206,8 +206,10 @@ class _BirthDateStepScreenState extends ConsumerState<BirthDateStepScreen> {
       // 자판은 `AGE`(1670)부터만 가린다 — 숫자 칸·안내 문구는 늘 보이게(사용자 2026-11-21).
       keyboardLimit: 1650,
       onNext: () async {
+        // 기획서 261128: 빈칸 MSG4 · 18세 미만 MSG3. 없는 날짜·미래는 기획서에 문구가 없어 앱 문구.
+        if (_digits.text.isEmpty) return l10n.onboardingMsgBirthEmpty;
         if (date == null) return l10n.onboardingBirthInvalid;
-        if (age! < _minAge) return l10n.errorAgeRestricted;
+        if (age! < _minAge) return l10n.onboardingMsgAge;
         ref.read(onboardingProvider.notifier).setBirthDate(date);
         if (context.mounted) context.go(Routes.onboardingResidence);
         return null;

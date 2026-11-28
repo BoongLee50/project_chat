@@ -64,5 +64,7 @@ class SdkSocialSignIn implements SocialSignIn {
 
 /// 지금 빌드가 쓸 방식. 개발 빌드는 목, 릴리스 빌드는 실제 SDK(`AppConfig.useMockLogin`).
 final socialSignInProvider = Provider<SocialSignIn>(
-  (ref) => AppConfig.useMockLogin ? const MockSocialSignIn() : const SdkSocialSignIn(),
+  (ref) => AppConfig.useMockLogin
+      ? const MockSocialSignIn()
+      : const SdkSocialSignIn(),
 );

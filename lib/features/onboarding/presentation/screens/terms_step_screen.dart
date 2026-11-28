@@ -20,6 +20,7 @@ import '../providers/onboarding_provider.dart';
 /// - [다음]은 필수 둘이 켜져야 보라(`nextactive_`), 아니면 연보라(`nextdeactive_`). 연보라를 눌러도
 ///   죽이지 않고 이유를 말한다. 동의 값은 가입 마무리 때 서버로 간다(V34).
 /// - 되돌아갈 곳이 없다 — 로그인 직후다(STEP 1처럼 `<`가 없다).
+/// - 가입 중에 껐다 켜면 여기서 기기에 이어 둔 단계로 바로 보낸다([OnboardingController.resume]).
 class TermsStepScreen extends ConsumerStatefulWidget {
   const TermsStepScreen({super.key});
 
@@ -40,6 +41,24 @@ class _TermsStepScreenState extends ConsumerState<TermsStepScreen> {
   late bool _marketing = ref.read(onboardingProvider).marketingAgreed;
 
   bool get _all => _terms && _privacy && _marketing;
+
+  @override
+  void initState() {
+    super.initState();
+    // 가입 중에 껐다 켰으면 하던 단계로(기획서 261128 2-2 — 기기에 이어 둔 것, 계정별).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final route = await ref.read(onboardingProvider.notifier).resume();
+      if (!mounted) return;
+      final form = ref.read(onboardingProvider);
+      setState(() {
+        _terms = form.termsAgreed;
+        _privacy = form.privacyAgreed;
+        _marketing = form.marketingAgreed;
+      });
+      if (route != null && route != Routes.onboardingTerms) context.go(route);
+    });
+  }
+
   bool get _ready => _terms && _privacy;
 
   void _toast(String message) {

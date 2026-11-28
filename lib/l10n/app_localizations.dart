@@ -259,23 +259,119 @@ abstract class L10n {
   /// **'거주 지역을 먼저 선택해 주세요'**
   String get onboardingResidenceRegionFirst;
 
-  /// No description provided for @onboardingResidenceDetailRequired.
+  /// No description provided for @onboardingMsgBanned.
   ///
   /// In ko, this message translates to:
-  /// **'세부 지역을 선택해 주세요'**
-  String get onboardingResidenceDetailRequired;
+  /// **'이용이 제한된 계정입니다.'**
+  String get onboardingMsgBanned;
+
+  /// No description provided for @onboardingMsgGender.
+  ///
+  /// In ko, this message translates to:
+  /// **'먼저 성별을 선택해 주세요.'**
+  String get onboardingMsgGender;
+
+  /// No description provided for @onboardingMsgAge.
+  ///
+  /// In ko, this message translates to:
+  /// **'만 18세 이상부터 가입할 수 있습니다.'**
+  String get onboardingMsgAge;
+
+  /// No description provided for @onboardingMsgBirthEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'먼저 생년월일을 입력해 주세요.'**
+  String get onboardingMsgBirthEmpty;
+
+  /// No description provided for @onboardingMsgCountry.
+  ///
+  /// In ko, this message translates to:
+  /// **'거주 국가를 선택해 주세요.'**
+  String get onboardingMsgCountry;
+
+  /// No description provided for @onboardingMsgRegion.
+  ///
+  /// In ko, this message translates to:
+  /// **'거주 지역을 선택해 주세요.'**
+  String get onboardingMsgRegion;
+
+  /// No description provided for @onboardingMsgDetail.
+  ///
+  /// In ko, this message translates to:
+  /// **'거주 세부지역을 선택해 주세요.'**
+  String get onboardingMsgDetail;
+
+  /// No description provided for @onboardingMsgInterestMax.
+  ///
+  /// In ko, this message translates to:
+  /// **'관심사는 {max}개까지만 등록할 수 있습니다.'**
+  String onboardingMsgInterestMax(int max);
+
+  /// No description provided for @onboardingMsgInterestNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'관심사를 선택하지 않았습니다. 이대로 진행할까요?'**
+  String get onboardingMsgInterestNone;
+
+  /// No description provided for @onboardingMsgNicknameLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'닉네임은 2자 이상 10자 이내로 등록할 수 있습니다.'**
+  String get onboardingMsgNicknameLength;
+
+  /// No description provided for @onboardingMsgNicknameFormat.
+  ///
+  /// In ko, this message translates to:
+  /// **'특수문자를 제외하고, 10자 이내로 입력해 주세요.'**
+  String get onboardingMsgNicknameFormat;
+
+  /// No description provided for @onboardingMsgNicknameTaken.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 사용중인 닉네임입니다.'**
+  String get onboardingMsgNicknameTaken;
+
+  /// No description provided for @onboardingMsgNicknameBanned.
+  ///
+  /// In ko, this message translates to:
+  /// **'부적절한 단어가 포함되어 있습니다.'**
+  String get onboardingMsgNicknameBanned;
+
+  /// No description provided for @onboardingMsgNicknameEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'닉네임을 입력해 주세요.'**
+  String get onboardingMsgNicknameEmpty;
+
+  /// No description provided for @onboardingMsgIntroMax.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기소개는 최대 {max}자까지만 등록 가능합니다.'**
+  String onboardingMsgIntroMax(int max);
+
+  /// No description provided for @onboardingMsgIntroNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기소개를 작성하지 않았습니다. 이대로 진행할까요?'**
+  String get onboardingMsgIntroNone;
+
+  /// No description provided for @onboardingMsgIntroShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기소개는 2자 이상 작성해 주세요.'**
+  String get onboardingMsgIntroShort;
+
+  /// No description provided for @onboardingMsgPhotoNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록된 프로필 사진이 없습니다. 이대로 진행할까요?'**
+  String get onboardingMsgPhotoNone;
 
   /// No description provided for @onboardingInterestQuestion.
   ///
   /// In ko, this message translates to:
   /// **'관심사를 {max}개까지 선택해 주세요'**
   String onboardingInterestQuestion(int max);
-
-  /// No description provided for @onboardingInterestRequired.
-  ///
-  /// In ko, this message translates to:
-  /// **'관심사를 1개 이상 선택해 주세요'**
-  String get onboardingInterestRequired;
 
   /// No description provided for @onboardingTermsTagline.
   ///

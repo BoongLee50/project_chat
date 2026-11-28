@@ -59,14 +59,24 @@ class _NicknameStepScreenState extends ConsumerState<NicknameStepScreen> {
     final l10n = L10n.of(context);
     final value = _text.text.trim();
     final len = value.characters.length;
-    if (len < _min || len > _max) return l10n.onboardingNicknameGuideLength;
+    // 기획서 261128 메시지: 빈칸 MSG14 · 길이 MSG10(2~10자 — "10자 이내"가 맞다, 사용자 2026-11-28) ·
+    // 특수문자 MSG11 · 중복 MSG12 · 금지어 MSG13.
+    if (len == 0) return l10n.onboardingMsgNicknameEmpty;
+    if (len < _min || len > _max) return l10n.onboardingMsgNicknameLength;
     if (_checking) return null;
     _checking = true;
     final error = await ref
         .read(onboardingProvider.notifier)
         .checkNickname(value);
     _checking = false;
-    if (error != null) return errorMessage(l10n, error);
+    if (error != null) {
+      return switch (error.code) {
+        'NICKNAME_FORMAT' => l10n.onboardingMsgNicknameFormat,
+        'NICKNAME_DUPLICATE' => l10n.onboardingMsgNicknameTaken,
+        'NICKNAME_INVALID' => l10n.onboardingMsgNicknameBanned,
+        _ => errorMessage(l10n, error),
+      };
+    }
     ref.read(onboardingProvider.notifier).setNickname(value);
     _focus.unfocus();
     if (mounted) context.go(Routes.onboardingIntro);

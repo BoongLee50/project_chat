@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 import '../providers/onboarding_provider.dart';
@@ -15,7 +16,7 @@ import '../widgets/onboarding_frame.dart';
 /// 큰 상자는 그림(`button_profile_introduction`, 906×621), 안의 글·안내·남은 글자 수는 **글자**다.
 /// 비어 있으면 안내 다섯 줄(제목 한 줄 + 예시 질문 넷)을 보이고, 쓰기 시작하면 그 자리에 쓴 글이 나온다
 /// (상자 안에서만 스크롤). 한도는 프로필과 같은 **300자**(코드포인트, 띄어쓰기 포함 — `ProfileCatalog.maxIntro`).
-/// **비워도 넘어간다**(사용자 2026-11-28 — 바뀔 수 있다).
+/// 비우면 MSG16 확인 팝업([네]면 넘어감), 1자면 막고 이유(기획서 261128 — 최소 2자, 사용자 2026-11-28 "기획서대로").
 class IntroStepScreen extends ConsumerStatefulWidget {
   const IntroStepScreen({super.key});
 
@@ -26,6 +27,9 @@ class IntroStepScreen extends ConsumerStatefulWidget {
 class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
   static const _dir = 'assets/images/scene_login/step6';
   static const _hintInk = Color(0xFF3A3B3D);
+
+  /// 자기소개 최소 글자 수(기획서 261128 2-2 STEP6 — 비우는 것은 MSG16으로 묻고 허용).
+  static const _minIntro = 2;
 
   late final TextEditingController _text = TextEditingController(
     text: ref.read(onboardingProvider).intro,
@@ -63,7 +67,7 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            L10n.of(context).profileIntroLimit(ProfileCatalog.maxIntro),
+            L10n.of(context).onboardingMsgIntroMax(ProfileCatalog.maxIntro),
           ),
         ),
       );
@@ -197,10 +201,19 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
       },
       // 자판이 올라와도 상자 아랫변(1866)까지는 보이게.
       keyboardLimit: 1870,
+      // 기획서 261128 STEP6: 2~300자. 비우면 MSG16 *"작성하지 않았습니다. 이대로 진행할까요?"* — [네]면 넘어간다.
       onNext: () async {
         _save();
         _focus.unfocus();
-        context.go(Routes.onboardingPhoto);
+        final text = _text.text.trim();
+        if (text.isEmpty) {
+          if (!await ConfirmDialog.show(context, l10n.onboardingMsgIntroNone)) {
+            return null;
+          }
+        } else if (text.runes.length < _minIntro) {
+          return l10n.onboardingMsgIntroShort;
+        }
+        if (context.mounted) context.go(Routes.onboardingPhoto);
         return null;
       },
     );

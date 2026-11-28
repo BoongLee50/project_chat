@@ -51,7 +51,7 @@ class GenderStepScreen extends ConsumerWidget {
       // 로그인 직후 첫 단계라 되돌아갈 곳이 없다 — `<` 없음(사용자 2026-11-21).
       onBack: null,
       onNext: () async {
-        if (gender == null) return l10n.onboardingGenderQuestion;
+        if (gender == null) return l10n.onboardingMsgGender; // 기획서 261128 MSG2
         context.go(Routes.onboardingBirth);
         return null;
       },

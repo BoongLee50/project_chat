@@ -35,7 +35,38 @@
   "onboardingResidenceDetail": "세부 지역",
   "onboardingResidencePick": "선택해 주세요",
   "onboardingResidenceRegionFirst": "거주 지역을 먼저 선택해 주세요",
-  "onboardingResidenceDetailRequired": "세부 지역을 선택해 주세요",
+  "onboardingMsgBanned": "이용이 제한된 계정입니다.",
+  "onboardingMsgGender": "먼저 성별을 선택해 주세요.",
+  "onboardingMsgAge": "만 18세 이상부터 가입할 수 있습니다.",
+  "onboardingMsgBirthEmpty": "먼저 생년월일을 입력해 주세요.",
+  "onboardingMsgCountry": "거주 국가를 선택해 주세요.",
+  "onboardingMsgRegion": "거주 지역을 선택해 주세요.",
+  "onboardingMsgDetail": "거주 세부지역을 선택해 주세요.",
+  "onboardingMsgInterestMax": "관심사는 {max}개까지만 등록할 수 있습니다.",
+  "@onboardingMsgInterestMax": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingMsgInterestNone": "관심사를 선택하지 않았습니다. 이대로 진행할까요?",
+  "onboardingMsgNicknameLength": "닉네임은 2자 이상 10자 이내로 등록할 수 있습니다.",
+  "onboardingMsgNicknameFormat": "특수문자를 제외하고, 10자 이내로 입력해 주세요.",
+  "onboardingMsgNicknameTaken": "이미 사용중인 닉네임입니다.",
+  "onboardingMsgNicknameBanned": "부적절한 단어가 포함되어 있습니다.",
+  "onboardingMsgNicknameEmpty": "닉네임을 입력해 주세요.",
+  "onboardingMsgIntroMax": "자기소개는 최대 {max}자까지만 등록 가능합니다.",
+  "@onboardingMsgIntroMax": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingMsgIntroNone": "자기소개를 작성하지 않았습니다. 이대로 진행할까요?",
+  "onboardingMsgIntroShort": "자기소개는 2자 이상 작성해 주세요.",
+  "onboardingMsgPhotoNone": "등록된 프로필 사진이 없습니다. 이대로 진행할까요?",
   "onboardingInterestQuestion": "관심사를 {max}개까지 선택해 주세요",
   "@onboardingInterestQuestion": {
     "placeholders": {
@@ -44,7 +75,6 @@
       }
     }
   },
-  "onboardingInterestRequired": "관심사를 1개 이상 선택해 주세요",
   "onboardingTermsTagline": "하루의 끝,\n사진으로 나누는 작은 일상",
   "onboardingTermsAll": "약관 전체동의",
   "onboardingTermsService": "이용약관 동의(필수)",

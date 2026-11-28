@@ -42,7 +42,8 @@ public class ProfileService {
     }
 
     public NicknameCheckResponse checkNickname(String nickname) {
-        return new NicknameCheckResponse(nicknameValidator.isAvailable(nickname));
+        ErrorCode reason = nicknameValidator.unavailableReason(nickname);
+        return new NicknameCheckResponse(reason == null, reason == null ? null : reason.name());
     }
 
     @Transactional

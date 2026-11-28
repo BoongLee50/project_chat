@@ -167,10 +167,10 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
       ],
       onBack: () => context.go(Routes.onboardingBirth),
       onNext: () async {
-        if (country == null || region == null) {
-          return l10n.onboardingResidenceQuestion;
-        }
-        if (place == null) return l10n.onboardingResidenceDetailRequired;
+        // 기획서 261128 MSG5 · 6 · 7(국가는 앱 언어의 나라로 미리 골라 두어 MSG5는 거의 안 나온다 — 사용자 2026-11-28).
+        if (country == null) return l10n.onboardingMsgCountry;
+        if (region == null) return l10n.onboardingMsgRegion;
+        if (place == null) return l10n.onboardingMsgDetail;
         context.go(Routes.onboardingInterest);
         return null;
       },

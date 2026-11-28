@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 import '../providers/onboarding_provider.dart';
@@ -12,8 +13,8 @@ import '../widgets/onboarding_frame.dart';
 /// 온보딩 STEP 4 — 관심사(`그래픽 소스/로그인 화면/4. 관심사 등록 화면`, 2026-11-21 · 목록 2026-11-28).
 ///
 /// **목록은 기획 표**(기획서 261128 2-2 STEP4 · 드라이브 `interest_category_options.xlsx`): 8묶음 39종(`INT001`~,
-/// `ProfileCatalog.interestGroups`) · **최소 1개 · 최대 3개**. 고른 것은 가입을 마칠 때 프로필 관심사로 저장된다.
-/// 넷째를 누르면 버튼을 죽이지 않고 **토스트(스낵바)** 로 *"관심사 등록은 3개까지만…"*(`interestsEditLimit`)
+/// `ProfileCatalog.interestGroups`) · **최대 3개**(0개도 된다 — 사용자 2026-11-28). 고른 것은 가입을 마칠 때 프로필 관심사로 저장된다.
+/// 넷째를 누르면 버튼을 죽이지 않고 **토스트(스낵바)** 로 기획서 MSG8 *"관심사는 3개까지만…"*(`onboardingMsgInterestMax`)
 /// — 프로필 [관심사] 시트는 팝업이지만 온보딩은 토스트다(사용자 2026-11-21).
 ///
 /// - 좌표(시안): 묶음 아이콘 95 · 이름 276(아이콘 칸 148 + 33) · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 147.
@@ -21,7 +22,7 @@ import '../widgets/onboarding_frame.dart';
 /// - 묶음 아이콘은 묶음마다 그림 한 장(표의 `1단계_이미지 파일` → `InterestGroup.art`, 규격 `OnboardingArt.groupIconSizes`).
 /// - 39종이 한 화면을 넘는다 → 판(머리·진행 표시·`STEP 4`·`<` `>`)은 고정이고, **`STEP 4`와 질문 사이(y 990)부터**
 ///   아래가 스크롤 칸이다 — 질문 문구도 스크롤 안에 있다(사용자 2026-11-21).
-/// - 하나도 안 고르면 넘어가지 않고 이유를 말한다(최소 1개).
+/// - 하나도 안 골라도 된다(사용자 2026-11-28) — [>]에서 MSG9 확인 팝업([네]면 다음).
 class InterestStepScreen extends ConsumerWidget {
   const InterestStepScreen({super.key});
 
@@ -38,7 +39,7 @@ class InterestStepScreen extends ConsumerWidget {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                l10n.interestsEditLimit(ProfileCatalog.maxInterests),
+                l10n.onboardingMsgInterestMax(ProfileCatalog.maxInterests),
               ),
             ),
           );
@@ -61,8 +62,15 @@ class InterestStepScreen extends ConsumerWidget {
       ),
       onBack: () => context.go(Routes.onboardingResidence),
       onNext: () async {
-        if (selected.isEmpty) return l10n.onboardingInterestRequired;
-        context.go(Routes.onboardingNickname);
+        // 0개도 된다(사용자 2026-11-28) — 기획서 MSG9 *"선택하지 않았습니다. 이대로 진행할까요?"*로 묻고 [네]면 넘어간다.
+        if (selected.isEmpty &&
+            !await ConfirmDialog.show(
+              context,
+              l10n.onboardingMsgInterestNone,
+            )) {
+          return null;
+        }
+        if (context.mounted) context.go(Routes.onboardingNickname);
         return null;
       },
     );

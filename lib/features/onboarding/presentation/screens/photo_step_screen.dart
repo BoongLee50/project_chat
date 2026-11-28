@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../app/router.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_frame.dart';
@@ -18,7 +19,7 @@ import '../widgets/photo_pick_sheet.dart';
 /// [사진 수정하기](확대·이동해 2:3으로 맞추기) → 칸에 들어간다. 오른쪽 아래 `X`(`button_deletephoto`)로 지운다.
 ///
 /// - 이 사진은 프로필 **자유 사진**(미리 보기 큰 칸, `main_photo_key`)이다(사용자 2026-11-28).
-/// - **비워도 넘어간다**(사용자 2026-11-28 — 바뀔 수 있다).
+/// - 사진 없이 `>`면 MSG17 확인 팝업([네]면 사진 없이 가입 — 기획서 261128, 사용자 2026-11-28 "기획서대로").
 /// - `>`를 누르면 가입을 마친다(`OnboardingController.submitProfile` — 약관 동의 · 프로필 · 지역 · 관심사 ·
 ///   자기소개 · 사진을 차례로 보낸다). 끝나면 라우터가 메인으로 보낸다. 실패하면 이유를 말한다.
 class PhotoStepScreen extends ConsumerStatefulWidget {
@@ -56,6 +57,11 @@ class _PhotoStepScreenState extends ConsumerState<PhotoStepScreen> {
     final l10n = L10n.of(context);
     final notifier = ref.read(onboardingProvider.notifier);
     if (ref.read(onboardingProvider).busy) return null;
+    // 기획서 261128 MSG17 — 사진 없이 [>]면 *"등록된 프로필 사진이 없습니다. 이대로 진행할까요?"*, [네]면 가입을 마친다.
+    if (ref.read(onboardingProvider).photo == null &&
+        !await ConfirmDialog.show(context, l10n.onboardingMsgPhotoNone)) {
+      return null;
+    }
     final error = await notifier.submitProfile();
     if (error == null) return null; // 세션이 바뀌면 라우터가 메인으로 보낸다.
     return errorMessage(l10n, error);
