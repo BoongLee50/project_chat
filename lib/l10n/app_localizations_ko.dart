@@ -21,6 +21,12 @@ class L10nKo extends L10n {
   String get commonConfirm => '확인';
 
   @override
+  String get commonYes => '네';
+
+  @override
+  String get commonNo => '아니요';
+
+  @override
   String get commonDelete => '삭제';
 
   @override

@@ -121,6 +121,18 @@ abstract class L10n {
   /// **'확인'**
   String get commonConfirm;
 
+  /// 공용 확인 팝업(ConfirmDialog)의 [네] — 검은 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'네'**
+  String get commonYes;
+
+  /// 공용 확인 팝업(ConfirmDialog)의 [아니요] — 흰 버튼
+  ///
+  /// In ko, this message translates to:
+  /// **'아니요'**
+  String get commonNo;
+
   /// No description provided for @commonDelete.
   ///
   /// In ko, this message translates to:

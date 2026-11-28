@@ -41,6 +41,8 @@ DEFAULT_UI = 'G:/.shortcut-targets-by-id/16J-v7zLfufEWJm6ywqeqlbo6QMvFoEE4/달�
 # 한글은 소문자·밑줄 규칙으로 저장소 경로가 안 나오므로 **여기서 짝을 지어 준다**(저장소 쪽은 예전 `scene_*` 그대로).
 # 표에 없는 폴더는 예전 규칙(소문자·공백→밑줄)으로 떨어지고 `⚠️ 짝 없음`으로 표시된다 — 새 폴더가 오면 여기에 한 줄.
 KOREAN_DIRS = {
+    # 공용 확인 팝업(2026-11-28) — 모든 화면이 쓴다(ConfirmDialog)
+    '팝업창': 'scene_popup',
     '포스트 화면': 'scene_post',
     '달빛가든 화면': 'scene_garden',
     '대화방 화면': 'scene_talk', '대화방 화면/대화 목록': 'scene_talk/talk_list',
@@ -77,6 +79,13 @@ KOREAN_DIRS = {
 SKIP_DIRS = ('상점 화면 (구버전)',)
 # 들이지 않는 그림 한 장씩 — 전달본엔 계속 오지만 앱이 안 쓴다.
 # `달빛가든 화면/button_luna.png`: 루나 폐지(기획서 261111)로 상단 [루나] 버튼이 없어져 저장소에서 지웠다(2026-11-15 가든).
+# 🚨 이름이 한글인데 **시안이 아니라 리소스**인 것 — 저장소에는 영문 이름으로 들인다(전달본 경로 → 저장소 파일 이름).
+# 화면 전체가 아니라 UI 조각이면 리소스다(2026-11-28 `팝업창` 버튼 틀 둘이 처음).
+KOREAN_NAMED = {
+    '팝업창/팝업창 버튼틀_검정.png': 'button_popup_black.png',
+    '팝업창/팝업창 버튼틀_흰색.png': 'button_popup_white.png',
+}
+
 SKIP_FILES = ('달빛가든 화면/button_luna.png',)
 # 상점(신버전)의 짝 없는 하위 폴더는 모두 `scene_shop/item`으로 모은다(위 주석).
 FLATTEN_PREFIX = {'상점 화면 (신버전)': 'scene_shop/item'}
@@ -232,11 +241,12 @@ def main(ui_root):
                 continue
             if rel_dir + '/' + name in SKIP_FILES:
                 continue
-            if is_mockup(name):
+            src = os.path.join(dp, name)
+            named = KOREAN_NAMED.get(rel_dir + '/' + name)
+            if named is None and is_mockup(name):
                 counts['mockup'] += 1  # 시안 — 에셋이 아니다
                 continue
-            src = os.path.join(dp, name)
-            rel = target_rel(rel_dir, name)
+            rel = target_rel(rel_dir, named or name)
             if rel in SHARED:  # 공용 한 벌과 맞대 본다
                 shared = SHARED[rel]
                 seen_targets.add(shared)

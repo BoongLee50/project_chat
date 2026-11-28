@@ -107,6 +107,8 @@ flutter:
     - assets/images/scene_word/reply_detail/
     # 채팅창(Scene_Chat) — 2026-10-25 첫 전달. 하위 폴더 없이 한 벌로 온다.
     - assets/images/scene_chat/
+    # 공용 확인 팝업(그래픽 소스 `팝업창`, 2026-11-28) — 버튼 틀 둘. ConfirmDialog가 쓴다
+    - assets/images/scene_popup/
     # 상점(Scene_Shop) — 프라임 구독(PrimeSub) 네 폴더(10-25). 루나 상점·충전(10-31)은 기획서 261111에서 없어졌다.
     - assets/images/scene_shop/prime_sub/sub_start/
     - assets/images/scene_shop/prime_sub/sub_manage/

@@ -4,6 +4,8 @@
   "commonSave": "保存する",
   "commonCancel": "キャンセル",
   "commonConfirm": "確認",
+  "commonYes": "はい",
+  "commonNo": "いいえ",
   "commonDelete": "削除",
   "commonRetry": "再試行",
   "commonBack": "戻る",

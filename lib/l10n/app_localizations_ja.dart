@@ -21,6 +21,12 @@ class L10nJa extends L10n {
   String get commonConfirm => '確認';
 
   @override
+  String get commonYes => 'はい';
+
+  @override
+  String get commonNo => 'いいえ';
+
+  @override
   String get commonDelete => '削除';
 
   @override
