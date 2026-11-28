@@ -373,7 +373,6 @@ class _RegionChip extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minWidth: 100),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
               ? AppColors.moonlight.withValues(alpha: 0.18)
@@ -384,12 +383,17 @@ class _RegionChip extends StatelessWidget {
             width: selected ? 1.5 : 1,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? AppColors.moonlight : AppColors.textPrimary,
-            fontSize: 14,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+        // 가운데 정렬은 글자 폭만큼만 — `Container.alignment`를 쓰면 칩이 한 줄을 꽉 채운다.
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? AppColors.moonlight : AppColors.textPrimary,
+              fontSize: 14,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            ),
           ),
         ),
       ),

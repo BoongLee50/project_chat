@@ -44,7 +44,7 @@ user_interests            -- 사용자당 최대 3행 (앱·서버 DTO 검증. D
 
 user_regions              -- 최대 1 (V28: 2 → 1, 넘치던 행은 코드가 작은 쪽만 남기고 지웠다)
   user_id  uuid FK
-  code     text                            -- 지역 코드
+  code     text                            -- 지역 코드 — **세부 지역 `KR01-01`**(3단계, V35 2026-11-28). 옛 데이터는 지역 `KR01`만일 수도. 목록은 드라이브 region_options.xlsx
   PK(user_id, code)
 ```
 
