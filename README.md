@@ -9,7 +9,7 @@
 
 ## 처음 여는 사람(또는 새 작업 세션·다른 계정)은 여기부터
 
-1. 👉 **[.claude/content-sessions.md](.claude/content-sessions.md)** — **공통 규칙**. 콘텐츠별 아홉 세션 · 여러 기기·계정이 한 저장소를 함께 쓰는 법 · 커밋 규칙
+1. 👉 **[.claude/content-sessions.md](.claude/content-sessions.md)** — **공통 규칙**. 콘텐츠별 열 세션 · 여러 기기·계정이 한 저장소를 함께 쓰는 법 · 커밋 규칙
 2. 👉 **[docs/07-work-log.md](docs/07-work-log.md)** §1 — 현재 상태 · 재개 절차 · 함정 · 세션 로그
 3. 👉 **[docs/09-next-task-handoff.md](docs/09-next-task-handoff.md)** §0 — 콘텐츠별 다음 할 일 (세션마다 **자기 줄**)
 
