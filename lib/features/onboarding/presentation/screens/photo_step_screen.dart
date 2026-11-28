@@ -16,7 +16,8 @@ import '../widgets/photo_pick_sheet.dart';
 /// 온보딩 STEP 7 — 프로필 사진(`그래픽 소스\로그인 화면\7. 프로필 사진 등록 화면`, 2026-11-28). **마지막 단계**.
 ///
 /// 점선 칸(`button_profile_photo`, 510×708)을 누르면 [프로필 사진 추가] 창 → 앨범/카메라 →
-/// [사진 수정하기](확대·이동해 2:3으로 맞추기) → 칸에 들어간다. 오른쪽 아래 `X`(`button_deletephoto`)로 지운다.
+/// [사진 수정하기](확대·이동해 2:3으로 맞추기) → 칸에 **칸 크기·둥글기 그대로** 들어간다(점선은 가려진다).
+/// 바꾸려면 사진을 다시 누른다 — 지우는 `X`는 없다(사용자 2026-11-28).
 ///
 /// - 이 사진은 프로필 **자유 사진**(미리 보기 큰 칸, `main_photo_key`)이다(사용자 2026-11-28).
 /// - 사진 없이 `>`면 MSG17 확인 팝업([네]면 사진 없이 가입 — 기획서 261128, 사용자 2026-11-28 "기획서대로").
@@ -32,8 +33,11 @@ class PhotoStepScreen extends ConsumerStatefulWidget {
 class _PhotoStepScreenState extends ConsumerState<PhotoStepScreen> {
   static const _dir = 'assets/images/scene_login/step7';
 
-  /// 사진이 들어가는 자리(점선 안쪽, 시안 실측).
-  static const _photoRect = Rect.fromLTWH(301, 1290, 482, 673);
+  /// 사진 칸(점선 그림 자리 그대로, 시안 282,1280 · 510×708).
+  static const _slot = Rect.fromLTWH(282, 1280, 510, 708);
+
+  /// 점선 칸의 모서리 둥글기(그림 실측 ≈ 60).
+  static const _slotRadius = 60.0;
 
   Future<void> _pick() async {
     final source = await PhotoPickSheet.show(context);
@@ -89,48 +93,29 @@ class _PhotoStepScreenState extends ConsumerState<PhotoStepScreen> {
               top: 1150,
               child: OnboardingFrame.grayText(l10n.onboardingPhotoSub, s),
             ),
-            DesignPositioned(
-              left: 282,
-              top: 1280,
+            // 칸 하나 — 사진이 없으면 점선 그림, 있으면 **같은 크기·같은 둥글기(60)**로 사진만(점선은 그리지 않는다).
+            // 사진을 다시 누르면 바꾼다 — 지우는 `X`는 두지 않는다(사용자 2026-11-28, 실기기 S20).
+            // ⚠️ 칸은 늘 같은 자리의 위젯 하나 — 사진 유무로 칸 수를 바꾸지 않는다(뒤 조각 자리가 밀리지 않게).
+            Positioned(
+              left: _slot.left * s,
+              top: _slot.top * s,
+              width: _slot.width * s,
+              height: _slot.height * s,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _pick,
-                child: const ArtImage(
-                  '$_dir/button_profile_photo.png',
-                  width: 510,
-                  height: 708,
-                ),
+                child: photo == null
+                    ? const ArtImage(
+                        '$_dir/button_profile_photo.png',
+                        width: 510,
+                        height: 708,
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(_slotRadius * s),
+                        child: Image.memory(photo, fit: BoxFit.cover),
+                      ),
               ),
             ),
-            if (photo != null) ...[
-              Positioned(
-                left: _photoRect.left * s,
-                top: _photoRect.top * s,
-                width: _photoRect.width * s,
-                height: _photoRect.height * s,
-                child: GestureDetector(
-                  onTap: _pick,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8 * s),
-                    child: Image.memory(photo, fit: BoxFit.cover),
-                  ),
-                ),
-              ),
-              DesignPositioned(
-                left: 628,
-                top: 1823,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () =>
-                      ref.read(onboardingProvider.notifier).setPhoto(null),
-                  child: const ArtImage(
-                    '$_dir/button_deletephoto.png',
-                    width: 134,
-                    height: 133,
-                  ),
-                ),
-              ),
-            ],
             OnboardingFrame.bullet(
               s,
               left: 219,

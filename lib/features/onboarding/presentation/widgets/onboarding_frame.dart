@@ -237,7 +237,9 @@ class OnboardingFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = DesignCanvas.scaleOf(context);
     final l10n = L10n.of(context);
-    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    // ⚠️ `viewPadding` — `padding`은 자판이 올라오면 0이 되어 판 크기가 다시 계산되고, 그때 입력칸이 새로 만들어져
+    // 자판이 바로 닫혔다(실기기 S20, 2026-11-28 STEP 6). 자판과 무관한 값을 쓴다.
+    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
     // 시안의 버튼 아랫변(2295+171=2466) → 캔버스 아랫변(2640).
     final topH = _topHeight * s;
     // 목록 칸([body])이 있으면 그 칸이 남는 높이를 받으므로 줄일 일이 없다.
@@ -388,7 +390,21 @@ class OnboardingFrame extends StatelessWidget {
                   ],
                 ),
               ),
-              if (body != null) Expanded(child: body!) else const Spacer(),
+              if (body != null)
+                // 자판이 `<` `>` 칸보다 더 올라오면 그만큼 목록 칸을 줄인다 — 입력칸이 자판 위로 스크롤돼 보이게(STEP 6).
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: (keyboard - (171 * s + bottomGap)).clamp(
+                        0.0,
+                        double.infinity,
+                      ),
+                    ),
+                    child: body!,
+                  ),
+                )
+              else
+                const Spacer(),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   127 * s,
@@ -469,14 +485,15 @@ class OnboardingFrame extends StatelessWidget {
     required double height,
     required Widget child,
   }) {
-    final box = SizedBox(width: width, height: height, child: child);
-    if (fit >= 1) return SizedBox(height: height, child: child);
+    // 줄이든 안 줄이든 **같은 모양의 나무**로 — 바뀌면 안의 입력칸이 새로 만들어져 포커스(자판)를 잃는다.
+    // 폭은 늘 화면 폭 — 줄인 판만큼 좁아지면 가운데로 몰려 바탕이 밀리고 왼쪽에 흰 띠가 생겼다(S20, 2026-11-28).
     return SizedBox(
+      width: width,
       height: height * fit,
       child: FittedBox(
         fit: BoxFit.contain,
         alignment: Alignment.topCenter,
-        child: box,
+        child: SizedBox(width: width, height: height, child: child),
       ),
     );
   }
@@ -502,6 +519,33 @@ class OnboardingFrame extends StatelessWidget {
           ),
         ),
       );
+
+  /// `*` 안내 줄 한 줄(자리 잡기 없이) — 스크롤 칸 안에서 쓴다(STEP 6).
+  static Widget bulletText(String text, double s) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '*  ',
+        style: TextStyle(
+          color: OnboardingArt.gray,
+          fontSize: 42 * s,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+        ),
+      ),
+      Flexible(
+        child: Text(
+          text,
+          style: TextStyle(
+            color: OnboardingArt.gray,
+            fontSize: 42 * s,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
+        ),
+      ),
+    ],
+  );
 
   /// `*` 안내 줄 — 별표는 [left], 글은 그 오른쪽. 두 줄 글은 둘째 줄을 글 머리에 맞춘다.
   static Widget bullet(
