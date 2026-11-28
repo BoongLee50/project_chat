@@ -6,7 +6,7 @@
 
 사용법:
     python tools/spec/compare_ui_delivery.py                 # 기본 경로
-    python tools/spec/compare_ui_delivery.py "D:/Plan_Chat/그래픽 소스"   # 이 PC(기본값은 다른 기기 경로)
+    python tools/spec/compare_ui_delivery.py                             # 기본값 = 달빛톡 드라이브의 그래픽 소스
 
 전달본 → 저장소 이름 규칙(docs/08 §0, docs/14 §2):
   - 폴더:  Scene_Post → scene_post,  "Talk List" → talk_list  (소문자 · 공백은 밑줄)
@@ -34,7 +34,8 @@ except ImportError:  # 픽셀 비교 없이도 해시 대조는 된다
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, 'assets', 'images')
-DEFAULT_UI = 'D:/MyProject/Plan_Chat/그래픽 소스'
+# 2026-11-28부터 기획 자료 정본은 구글 드라이브 "달빛톡" 폴더(데스크톱 앱) — D:/Plan_Chat은 지웠다.
+DEFAULT_UI = 'G:/.shortcut-targets-by-id/16J-v7zLfufEWJm6ywqeqlbo6QMvFoEE4/달빛톡/그래픽 소스'
 
 # 🚨 2026-11-15부터 전달 폴더가 `Plan_Chat/그래픽 소스/`로 바뀌었다 — 폴더 이름이 **한글**이다.
 # 한글은 소문자·밑줄 규칙으로 저장소 경로가 안 나오므로 **여기서 짝을 지어 준다**(저장소 쪽은 예전 `scene_*` 그대로).

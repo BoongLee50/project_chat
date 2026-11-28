@@ -51,8 +51,8 @@ python tools/verify/verify_friend.py
 ## spec/ — 전달본 리소스 비교
 
 ```bash
-python tools/spec/compare_ui_delivery.py                           # 기본: D:/MyProject/Plan_Chat/그래픽 소스(다른 기기)
-python tools/spec/compare_ui_delivery.py "D:/Plan_Chat/그래픽 소스"  # 이 PC
+python tools/spec/compare_ui_delivery.py               # 기본: 달빛톡 드라이브의 그래픽 소스(구글 드라이브 데스크톱 앱)
+python tools/spec/compare_ui_delivery.py "<다른 경로>"  # 드라이브 글자가 다른 기기
 ```
 
 🚨 **기획은 같은 이름으로 내용만 살짝 바꿔 보내기도 한다.** "그 해시가 에셋 어딘가에 있나"로는
@@ -86,9 +86,9 @@ python tools/spec/diff_docx_text.py "<기획서.docx>" --dump out.txt
 🚨 **기획서를 새로 받으면 화면·이미지만 보지 말 것.**
 `260906`판에서 **아홉 줄**이 달라졌는데, 화면 위주로 본 세션은 **네 줄로 기록**했고
 6-1·6-2에 조용히 늘어난 다섯 줄(**받은 신청 14일 만료**, 신고·차단 시 목록 삭제)을 놓쳤다.
-이 도구면 몇 초다. 정본은 **`D:\Plan_Chat\기획서\`에서 가장 최근 `.docx`** + 같은 날의
+이 도구면 몇 초다. 정본은 **달빛톡 드라이브 `기획서\`에서 가장 최근 `.docx`**(2026-11-28부터 — 경로는 `.claude/content-sessions.md` §1 머리) + 같은 날의
 **`YYYY-MM-DD 기획사항.txt`**(기획서보다 우선)다. 파일명이 계속 바뀐다 —
-`수정2` → `260906` → `260919`. 리소스 전달본은 **`D:\Plan_Chat\그래픽 소스\`**(2026-11-15부터 — 그 전엔 `UI\Scene_*`).
+`수정2` → `260906` → `260919`. 리소스 전달본은 **달빛톡 드라이브 `그래픽 소스\`**(2026-11-15부터 — 그 전엔 `UI\Scene_*`).
 ⚠️ `기획사항.txt`는 **CP949(윈도우 한글)** 로 온다 — `iconv -f cp949 -t utf-8`로 읽을 것.
 
 ## demo/ — 화면을 눈으로 보기 위한 데이터

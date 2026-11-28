@@ -28,8 +28,8 @@
 | [14 UI 대전제](docs/14-ui-ground-rules.md) | 🚨 UI 작업 전 필독 |
 
 > **기획 자료는 저장소 밖에 있다** (기기마다 자리가 다르다):
-> - 이 PC: 기획서 `D:\Plan_Chat\기획서\`(가장 최근 `.docx`가 정본) · 그래픽 `D:\Plan_Chat\그래픽 소스\`
-> - 다른 기기: `D:\MyProject\Plan_Chat\…`
+> - **구글 드라이브 "달빛톡" 폴더**(2026-11-28부터 정본): `G:\.shortcut-targets-by-id\16J-v7zLfufEWJm6ywqeqlbo6QMvFoEE4\달빛톡\` — `기획서\`(가장 최근 `.docx`가 정본) · `그래픽 소스\`
+>   구글 드라이브 데스크톱 앱으로 붙인다. 자세한 것은 [.claude/content-sessions.md](.claude/content-sessions.md) §1 머리
 > - 믿는 순서: **대화 중 사용자 결정 > `기획사항.txt` > 기획서 `.docx` > 이미지**
 
 ---
