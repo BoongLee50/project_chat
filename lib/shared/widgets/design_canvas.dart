@@ -171,6 +171,9 @@ class DesignCanvas {
     'assets/images/scene_login/title/title_appmain.png': Size(652, 197),
     'assets/images/scene_login/title/button_apple.png': null,
     'assets/images/scene_login/title/button_google.png': null,
+    // 약관 동의 로고(한 426×171 / 일 603×168) · STEP 7 사진 편집 [등록하기](2026-11-28)
+    'assets/images/scene_login/terms/title_purplemain.png': Size(603, 168),
+    'assets/images/scene_login/step7/button_register.png': null,
   };
 
   /// [koAsset]을 [languageCode]로 그릴 때의 **규격**. 일본어판 크기가 따로 적혀 있으면 그것을 쓴다.

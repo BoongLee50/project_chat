@@ -20,6 +20,10 @@ users
   birth_date    date null                 -- 생년월일(V33, 온보딩 STEP 2). 가입 때 받으면 birth_year도 같은 해로 채운다. 그 전 가입자는 NULL
   gender        enum(MALE, FEMALE)
   country       enum(KR, JP)
+  terms_agreed_at     datetime null  -- 이용약관 동의 시각(V34, 2026-11-28 — 로그인 다음 [약관 동의]). 그 전 가입자는 NULL
+  privacy_agreed_at   datetime null  -- 개인정보 수집·이용 동의 시각(V34)
+  marketing_agreed    bool default false  -- 광고성 정보 수신(선택, V34) — 설정에서 끄고 켤 자리
+  marketing_agreed_at datetime null  -- 광고성 정보 수신 동의 시각(V34)
   status        enum(ACTIVE, SUSPENDED, BANNED) default ACTIVE
   is_premium    bool default false
   premium_until timestamptz null

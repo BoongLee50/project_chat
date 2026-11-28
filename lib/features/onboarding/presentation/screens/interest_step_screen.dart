@@ -23,7 +23,6 @@ import '../widgets/onboarding_frame.dart';
 ///   (`OnboardingArt.groupIcon` — 취미 · 문화 · 스포츠). 라이프스타일은 🚧 `Icons.*` 자리 표시(08 §0-4).
 /// - 37종이 한 화면을 넘는다 → 판(머리·진행 표시·`STEP 4`·`<` `>`)은 고정이고, **`STEP 4`와 질문 사이(y 990)부터**
 ///   아래가 스크롤 칸이다 — 질문 문구도 스크롤 안에 있다(사용자 2026-11-21).
-/// - 🚧 `STEP 4` 배지 그림이 안 왔다 — 판이 같은 자리에 보라 알약을 그린다.
 /// - 하나도 안 고르면 넘어가지 않고 이유를 말한다(1~3단계처럼 이 단계도 채우고 간다).
 class InterestStepScreen extends ConsumerWidget {
   const InterestStepScreen({super.key});
@@ -65,7 +64,6 @@ class InterestStepScreen extends ConsumerWidget {
       onBack: () => context.go(Routes.onboardingResidence),
       onNext: () async {
         if (selected.isEmpty) return l10n.onboardingInterestRequired;
-        // 🚧 STEP 5(자기소개)·7(사진) 그림이 아직 없다 — 옛 닉네임 화면으로 가서 가입을 마친다.
         context.go(Routes.onboardingNickname);
         return null;
       },

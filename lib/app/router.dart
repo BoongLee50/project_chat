@@ -7,21 +7,27 @@ import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/onboarding/presentation/screens/birth_date_step_screen.dart';
 import '../features/onboarding/presentation/screens/gender_step_screen.dart';
 import '../features/onboarding/presentation/screens/interest_step_screen.dart';
-import '../features/onboarding/presentation/screens/nickname_screen.dart';
+import '../features/onboarding/presentation/screens/intro_step_screen.dart';
+import '../features/onboarding/presentation/screens/nickname_step_screen.dart';
+import '../features/onboarding/presentation/screens/photo_step_screen.dart';
 import '../features/onboarding/presentation/screens/residence_step_screen.dart';
+import '../features/onboarding/presentation/screens/terms_step_screen.dart';
 import 'main_shell.dart';
 
 /// 라우트 경로 상수.
 abstract final class Routes {
   static const splash = '/splash';
   static const login = '/login';
-  // 온보딩(가입 정보 입력) — 그래픽 소스 `로그인 화면` STEP 1~7(2026-11-21).
-  // 🚧 약관 화면(로그인 다음)은 아직 없다. STEP 5·7은 그림이 없어 건너뛰고, STEP 6 닉네임은 옛 화면이 임시로 맡는다.
+  // 온보딩(가입 정보 입력) — 그래픽 소스 `로그인 화면`(2026-11-21 · 11-28): 약관 동의 → STEP 1~7.
+  // STEP 7에서 가입을 마친다(`OnboardingController.submitProfile`).
+  static const onboardingTerms = '/onboarding/terms'; // 약관 동의(로그인 다음)
   static const onboardingGender = '/onboarding/gender'; // STEP 1
   static const onboardingBirth = '/onboarding/birth'; // STEP 2
   static const onboardingResidence = '/onboarding/residence'; // STEP 3
   static const onboardingInterest = '/onboarding/interest'; // STEP 4
-  static const onboardingNickname = '/onboarding/nickname'; // STEP 6(임시 — 옛 화면)
+  static const onboardingNickname = '/onboarding/nickname'; // STEP 5
+  static const onboardingIntro = '/onboarding/intro'; // STEP 6
+  static const onboardingPhoto = '/onboarding/photo'; // STEP 7
   static const home = '/home';
 }
 
@@ -48,9 +54,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           location == Routes.splash ? null : Routes.splash,
         SessionStatus.unauthenticated =>
           location == Routes.login ? null : Routes.login,
-        // 온보딩 중에는 단계 화면 사이 이동을 허용. 시작은 STEP 1(성별).
+        // 온보딩 중에는 단계 화면 사이 이동을 허용. 시작은 [약관 동의](로그인 다음, 2026-11-28).
         SessionStatus.onboarding =>
-          inOnboarding ? null : Routes.onboardingGender,
+          inOnboarding ? null : Routes.onboardingTerms,
         SessionStatus.authenticated =>
           location == Routes.home ? null : Routes.home,
       };
@@ -64,6 +70,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.login,
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: Routes.onboardingTerms,
+        builder: (context, state) => const TermsStepScreen(),
       ),
       GoRoute(
         path: Routes.onboardingGender,
@@ -83,7 +93,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.onboardingNickname,
-        builder: (context, state) => const NicknameScreen(),
+        builder: (context, state) => const NicknameStepScreen(),
+      ),
+      GoRoute(
+        path: Routes.onboardingIntro,
+        builder: (context, state) => const IntroStepScreen(),
+      ),
+      GoRoute(
+        path: Routes.onboardingPhoto,
+        builder: (context, state) => const PhotoStepScreen(),
       ),
       GoRoute(
         path: Routes.home,

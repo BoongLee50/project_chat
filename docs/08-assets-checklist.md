@@ -117,7 +117,7 @@
 
 ## 0-4. 🔑 로그인 — 타이틀 화면 · 온보딩 (`그래픽 소스\로그인 화면`, 2026-11-21 첫 전달 · 프로필 세션)
 
-44장 들였다 → `assets/images/scene_login/{title,step1,step2,step3,step4}/` + `title/ja/`(STEP 4는 같은 날 12:39 다섯 장 · 14:21 아이콘 여섯 장 더). 대조 도구 `KOREAN_DIRS`에 폴더 짝을 더했다.
+71장 들였다 → `assets/images/scene_login/{title,terms,step1~7}/` + `title/ja/`·`terms/ja/`·`step7/ja/`(STEP 4는 11-21 12:39 다섯 장 · 14:21 아이콘 여섯 장 더 · 11-28 달빛톡 드라이브에서 약관 8 · STEP 4 배지 · 5·6 각 3 · 7 열넷). 대조 도구 `KOREAN_DIRS`에 폴더 짝을 더했다.
 
 | 화면 | 들인 그림 | 비고 |
 |---|---|---|
@@ -125,11 +125,14 @@
 | STEP 1 성별 | 머리 배경 `back_porfile_top` · 흰 판 `back_porfile_bottom` · 남·여 버튼(선택/미선택) · 앞뒤 버튼 · 진행 표시(✓ ◎ ○ · 선 두 가지) · `STEP 1` · 그림 | 공용 조각이 이 폴더로 왔다 → STEP 2·3도 `step1/`을 쓴다 |
 | STEP 2 생년월일 | 그림 · `AGE` · 사선 · 밑줄 · `STEP 2` | 숫자는 **글자**(값이 변한다) |
 | STEP 3 거주 지역 | 그림 · 칸(선택 보라 / 미선택 회색, `\|`와 `⌄`가 구워져 있다) · `STEP 3` | 이름표·값은 글자 |
-| STEP 4 관심사 | 그림 `back_porfile_interest`(479×440) · 칩 틀 `frame_interest_selected`/`unselected`(265×114, 글자 없음) · 묶음 아이콘 **여덟**(14:21 추가 전달) `icon_interest_{trip,art,creation,food,health,hobby,music,reading}` — 폭 94~148 | 칩 이름·묶음 이름은 **글자**. 🎨 **`STEP 4` 배지가 안 왔다** — 코드로 그린 보라 알약이 자리를 지킨다. 아이콘 여덟은 시안의 **새 분류**용이라 지금 네 묶음엔 뜻이 맞는 셋만 쓴다 — 취미 ← hobby(게임 패드) · 문화/엔터테인먼트 ← music(헤드폰) · 스포츠 ← health(하트·아령). 라이프스타일은 `Icons.*` 자리 표시. ⚠️ `icon_interest_art`는 같은 이름으로 **카메라 → 팔레트**로 바뀌었고 카메라는 `creation`으로 왔다 |
-| STEP 5~7 | — | 🎨 **아직 안 왔다**(폴더만 있다) |
+| STEP 4 관심사 | 그림 `back_porfile_interest`(479×440) · 칩 틀 `frame_interest_selected`/`unselected`(265×114, 글자 없음) · 묶음 아이콘 **여덟**(14:21 추가 전달) `icon_interest_{trip,art,creation,food,health,hobby,music,reading}` — 폭 94~148 | 칩 이름·묶음 이름은 **글자**. ✅ `STEP 4` 배지는 11-28에 왔다(코드 알약은 지웠다). 아이콘 여덟은 시안의 **새 분류**용이라 지금 네 묶음엔 뜻이 맞는 셋만 쓴다 — 취미 ← hobby(게임 패드) · 문화/엔터테인먼트 ← music(헤드폰) · 스포츠 ← health(하트·아령). 라이프스타일은 `Icons.*` 자리 표시. ⚠️ `icon_interest_art`는 같은 이름으로 **카메라 → 팔레트**로 바뀌었고 카메라는 `creation`으로 왔다 |
+| 약관 동의(0) | 로고 `title_purplemain`(한 426×171 / 일 603×168 → `terms/ja/`) · 체크 ✓/○ `button_profile_agreement`·`disagreement`(92) · 구분선 `icon_porfile_agreefillbar`(891×4) · `>` `icon_preview`(40×67) · [다음] 켜짐/꺼짐 `button_profile_nextactive_`·`nextdeactive_`(808×139, 글자 없음) | 소개 줄·네 줄·안내 문단·`다음`은 **글자**. 이름 끝 `_`은 전달 이름 그대로 |
+| STEP 5 닉네임 | 그림 `back_porfile_nickname`(460×365) · 입력칸 `button_profile_nickname`(906×168) · `STEP 5` | 부제·입력·남은 글자 수·안내 셋은 글자 |
+| STEP 6 자기소개 | 그림 `back_porfile_introduction`(376×393) · 상자 `button_profile_introduction`(906×621) · `STEP 6` | 상자 안 안내 다섯 줄·쓴 글·남은 글자 수·아래 안내 둘은 글자 |
+| STEP 7 사진 | 그림 `back_porfile_photo`(449×421) · 빈 칸 `button_profile_photo`(510×708) · 지우기 `button_deletephoto`(134×133) · `STEP 7` · [프로필 사진 추가] 창: 줄 바탕 `button_profile_selectphoto`(942×251) · 앨범/카메라 아이콘(165·161×166) · 닫기 `button_refusal`(177×176) · [사진 수정하기]: 틀 `frame_profile_photoediting`(1022×1534, 둥근 테두리+격자) · 안내 손 그림 `icon_porfile_photoedit`(791×221) · `button_register`(한·일 808×139 → `step7/ja/`) | 같은 그림 셋은 들이지 않았다(`SHARED`): 흰 판 → `step1/` · `<` → `scene_profile/preview/button_previewback` · `>` → `terms/icon_preview`. 창 제목·줄 글·편집 화면 제목 **"사진 수정하기"는 글자**(그림이 없다 — 사용자 2026-11-28) |
 
 - 🚫 STEP 시안 왼쪽 위 `<`는 **그림 실수**(사용자 2026-11-21) — 없다.
-- 🗑 **`login_bg.jpg`(막힌 것 C) 해소** — 새 타이틀 배경으로 바뀌어 지웠다. 옛 온보딩 배경 `onboarding_2·3.jpg`도 지웠다(`onboarding_1.jpg`는 임시 STEP 6 닉네임 화면이 아직 쓴다).
+- 🗑 **`login_bg.jpg`(막힌 것 C) 해소** — 새 타이틀 배경으로 바뀌어 지웠다. 옛 온보딩 배경 `onboarding_2·3.jpg`도 지웠다(11-28 새 STEP 5가 오면서 옛 닉네임 화면과 `onboarding_1.jpg`도 지웠다).
 - 🗑 **`그래픽 소스\프로필 화면` 폴더가 없어졌다**(사용자 2026-11-21 — 프로필 화면이 통째로 바뀔 예정, 새 시안 대기). 저장소 `scene_profile/` 23장은 **지금 화면이 쓰고 있어 그대로 둔다** — 대조 도구가 "저장소에만 23"으로 보이는 것이 정상이다.
 - 일본어판이 아직 없는 것: STEP 배지·`AGE`는 영문이라 필요 없다. 글자가 든 그림은 타이틀 셋(앱 이름·애플·구글)뿐이고 다 왔다.
 

@@ -12,6 +12,9 @@ abstract final class OnboardingArt {
   static const _s2 = 'assets/images/scene_login/step2';
   static const _s3 = 'assets/images/scene_login/step3';
   static const _s4 = 'assets/images/scene_login/step4';
+  static const _s5 = 'assets/images/scene_login/step5';
+  static const _s6 = 'assets/images/scene_login/step6';
+  static const _s7 = 'assets/images/scene_login/step7';
 
   /// 머리 배경(보라 그라데이션 + 필기체 `Profile`, 1080×728). `프로필`·설명 두 줄은 **글자**다.
   static const headerBack = '$_s1/back_porfile_top.png';
@@ -28,13 +31,15 @@ abstract final class OnboardingArt {
   static const barFill = '$_s1/icon_porfile_fillbar.png'; // 40×4
   static const barUnfill = '$_s1/icon_porfile_unfillbar.png';
 
-  /// `STEP n` 배지(239×104). 지금은 1~3만 왔다 — 없는 단계는 `null`이고, 판이 같은 자리·크기의
-  /// 보라 알약을 코드로 그린다(🚧 자리 표시 — 그림이 오면 여기 한 줄).
-  static String? stepBadge(int step) => switch (step) {
+  /// `STEP n` 배지(239×104) — 일곱 장 모두 그림(STEP 4는 2026-11-28 · 5~7은 그 폴더로 왔다).
+  static String stepBadge(int step) => switch (step) {
     1 => '$_s1/icon_porfile_step1.png',
     2 => '$_s2/icon_porfile_step2.png',
     3 => '$_s3/icon_porfile_step3.png',
-    _ => null,
+    4 => '$_s4/icon_porfile_step4.png',
+    5 => '$_s5/icon_porfile_step5.png',
+    6 => '$_s6/icon_porfile_step6.png',
+    _ => '$_s7/icon_porfile_step7.png',
   };
 
   // STEP 1 성별
@@ -84,6 +89,13 @@ abstract final class OnboardingArt {
     _ => null,
   };
 
+  // STEP 5 닉네임 · 6 자기소개 · 7 사진(2026-11-28)
+  static const illustNickname =
+      '$_s5/back_porfile_nickname.png'; // 460×365 @ 522,204
+  static const illustIntro =
+      '$_s6/back_porfile_introduction.png'; // 376×393 @ 594,167
+  static const illustPhoto = '$_s7/back_porfile_photo.png'; // 449×421 @ 555,148
+
   /// 진행 표시 일곱 칸의 가운데 — x = 292 + 83·i, y = 739(시안 실측).
   static const markCenterY = 739.0;
   static double markCenterX(int i) => 292 + 83.0 * i;
@@ -114,6 +126,7 @@ class OnboardingFrame extends StatelessWidget {
     this.content,
     this.body,
     this.bodyTop,
+    this.contentBottom,
     required this.onBack,
     required this.onNext,
     this.keyboardLimit,
@@ -147,6 +160,9 @@ class OnboardingFrame extends StatelessWidget {
   /// [body]가 시작하는 시안 y — 주면 위쪽 판이 여기서 끝난다(STEP 4: `STEP` 배지와 질문 사이, 사용자 2026-11-21).
   final double? bodyTop;
 
+  /// [content]가 내려오는 가장 아래 시안 y — 안내 문구가 여러 줄이라 [noteTop]으로 못 정하는 단계(STEP 5~7)가 준다.
+  final double? contentBottom;
+
   /// 뒤로. `null`이면 `<` 버튼이 없다 — STEP 1은 로그인 직후라 되돌아갈 곳이 없다(사용자 2026-11-21).
   final VoidCallback? onBack;
 
@@ -163,7 +179,27 @@ class OnboardingFrame extends StatelessWidget {
   /// 위쪽 판의 높이 — [bodyTop]이 있으면 거기까지, 아니면 안내 문구(없으면 질문 한 줄) 아래까지.
   double get _topHeight =>
       bodyTop ??
+      contentBottom ??
       (noteTop != null ? noteTop! + 100 : (questionTop ?? 943) + 110);
+
+  /// 위쪽 판을 얼마나 줄일까(1 = 그대로) — 시안은 2640 높이라 그보다 짧은 폰에서 STEP 6·7처럼 긴 단계는
+  /// `<` `>`와 겹친다. 그때는 먼저 버튼 아래 여백을 줄이고(최소 [minGap]), 그래도 모자라면 위쪽 판을 **통째로
+  /// 같은 비율로 줄인다**(스크롤하지 않는다 — 고정 화면). 테스트가 직접 부른다.
+  @visibleForTesting
+  static ({double fit, double bottomGap}) fitFor({
+    required double topHeight,
+    required double screenHeight,
+    required double scale,
+    required double minGap,
+  }) {
+    final buttons = 171 * scale;
+    // 시안의 버튼 아랫변(2295+171=2466) → 캔버스 아랫변(2640).
+    final wanted = 174 * scale < minGap ? minGap : 174 * scale;
+    final room = screenHeight - buttons - topHeight;
+    final gap = room >= wanted ? wanted : (room > minGap ? room : minGap);
+    final fit = (screenHeight - buttons - gap) / topHeight;
+    return (fit: fit < 1 ? fit : 1.0, bottomGap: gap);
+  }
 
   /// 질문 한 줄의 모양(한 줄 · 길면 줄인다) — 판이 그리든 [body]가 그리든 같게.
   static Widget questionText(String question, double s) => FittedBox(
@@ -207,16 +243,25 @@ class OnboardingFrame extends StatelessWidget {
     final l10n = L10n.of(context);
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // 시안의 버튼 아랫변(2295+171=2466) → 캔버스 아랫변(2640).
-    final bottomGap = ((2640 - 2466) * s).clamp(
-      safeBottom + 12,
-      double.infinity,
-    );
+    final topH = _topHeight * s;
+    // 목록 칸([body])이 있으면 그 칸이 남는 높이를 받으므로 줄일 일이 없다.
+    final (:fit, :bottomGap) = body != null
+        ? (
+            fit: 1.0,
+            bottomGap: (174 * s).clamp(safeBottom + 12, double.infinity),
+          )
+        : fitFor(
+            topHeight: topH,
+            screenHeight: MediaQuery.sizeOf(context).height,
+            scale: s,
+            minGap: safeBottom + 12,
+          );
     // 자판 윗변(화면 좌표)이 지켜야 할 선보다 위로 올라온 만큼 위쪽 판을 올린다.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final keyboardTop = MediaQuery.sizeOf(context).height - keyboard;
     final lift = keyboardLiftFor(
       limit: keyboardLimit,
-      scale: s,
+      scale: s * fit,
       keyboard: keyboard,
       keyboardTop: keyboardTop,
     );
@@ -234,108 +279,115 @@ class OnboardingFrame extends StatelessWidget {
             children: [
               Transform.translate(
                 offset: Offset(0, -lift),
-                child: SizedBox(
-                  height: _topHeight * s,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      const DesignPositioned(
-                        left: 0,
-                        top: 0,
-                        child: ArtImage(
-                          OnboardingArt.headerBack,
-                          width: 1080,
-                          height: 728,
-                        ),
+                child: Stack(
+                  children: [
+                    // 바탕(보라 머리 · 흰 판 윗변)은 줄이지 않는다 — 줄이면 양옆에 흰 띠가 생긴다.
+                    // 흰 판 윗변만 줄어든 내용(진행 표시)에 맞춰 올라온다.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: ArtImage(
+                        OnboardingArt.headerBack,
+                        width: 1080,
+                        height: 728,
+                        scale: s,
                       ),
-                      DesignPositioned(
-                        left: illustrationAt.dx,
-                        top: illustrationAt.dy,
-                        child: ArtImage(
-                          illustration,
-                          width: illustrationSize.width,
-                          height: illustrationSize.height,
-                        ),
+                    ),
+                    Positioned(
+                      left: -1 * s,
+                      top: 629 * s * fit,
+                      child: ArtImage(
+                        OnboardingArt.cardTop,
+                        width: 1083,
+                        height: 365,
+                        scale: s,
                       ),
-                      // `프로필`·설명은 그림 왼쪽(81 ~ 그림 시작) 폭 안에 — 일본어처럼 길면 줄여서 그림 밑으로 숨지 않게.
-                      Positioned(
-                        left: 81 * s,
-                        top: 330 * s,
-                        width: (illustrationAt.dx - 81 - 8) * s,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.topLeft,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.onboardingHeaderTitle,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 64 * s,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.2,
-                                ),
-                              ),
-                              SizedBox(height: 6 * s),
-                              Text(
-                                l10n.onboardingHeaderDesc,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 38 * s,
-                                  height: 1.6,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const DesignPositioned(
-                        left: -1,
-                        top: 629,
-                        child: ArtImage(
-                          OnboardingArt.cardTop,
-                          width: 1083,
-                          height: 365,
-                        ),
-                      ),
-                      ..._progress(s),
-                      DesignPositioned(
-                        left: 419,
-                        top: 839,
-                        child: switch (OnboardingArt.stepBadge(step)) {
-                          final String badge => ArtImage(
-                            badge,
-                            width: 239,
-                            height: 104,
-                          ),
-                          null => _StepBadgePlaceholder(step: step, scale: s),
-                        },
-                      ),
-                      if (question != null)
-                        _centered(
-                          s,
-                          top: questionTop!,
-                          // 한 줄로 — 일본어처럼 길면 줄여서 아래 칸을 밀어내지 않게.
-                          child: questionText(question!, s),
-                        ),
-                      ...?content?.call(s),
-                      if (note != null)
-                        _centered(
-                          s,
-                          top: noteTop!,
-                          child: Text(
-                            note!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: OnboardingArt.gray,
-                              fontSize: 40 * s,
-                              fontWeight: FontWeight.w600,
+                    ),
+                    _fitted(
+                      fit: fit,
+                      width: 1080 * s,
+                      height: topH,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          DesignPositioned(
+                            left: illustrationAt.dx,
+                            top: illustrationAt.dy,
+                            child: ArtImage(
+                              illustration,
+                              width: illustrationSize.width,
+                              height: illustrationSize.height,
                             ),
                           ),
-                        ),
-                    ],
-                  ),
+                          // `프로필`·설명은 그림 왼쪽(81 ~ 그림 시작) 폭 안에 — 일본어처럼 길면 줄여서 그림 밑으로 숨지 않게.
+                          Positioned(
+                            left: 81 * s,
+                            top: 330 * s,
+                            width: (illustrationAt.dx - 81 - 8) * s,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.topLeft,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.onboardingHeaderTitle,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 64 * s,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  SizedBox(height: 6 * s),
+                                  Text(
+                                    l10n.onboardingHeaderDesc,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 38 * s,
+                                      height: 1.6,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          ..._progress(s),
+                          DesignPositioned(
+                            left: 419,
+                            top: 839,
+                            child: ArtImage(
+                              OnboardingArt.stepBadge(step),
+                              width: 239,
+                              height: 104,
+                            ),
+                          ),
+                          if (question != null)
+                            _centered(
+                              s,
+                              top: questionTop!,
+                              // 한 줄로 — 일본어처럼 길면 줄여서 아래 칸을 밀어내지 않게.
+                              child: questionText(question!, s),
+                            ),
+                          ...?content?.call(s),
+                          if (note != null)
+                            _centered(
+                              s,
+                              top: noteTop!,
+                              child: Text(
+                                note!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: OnboardingArt.gray,
+                                  fontSize: 40 * s,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (body != null) Expanded(child: body!) else const Spacer(),
@@ -412,6 +464,86 @@ class OnboardingFrame extends StatelessWidget {
     return out;
   }
 
+  /// [fit] < 1이면 위쪽 판을 위 가운데를 기준으로 같은 비율로 줄인다.
+  static Widget _fitted({
+    required double fit,
+    required double width,
+    required double height,
+    required Widget child,
+  }) {
+    final box = SizedBox(width: width, height: height, child: child);
+    if (fit >= 1) return SizedBox(height: height, child: child);
+    return SizedBox(
+      height: height * fit,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        alignment: Alignment.topCenter,
+        child: box,
+      ),
+    );
+  }
+
+  /// 가운데 한 줄(시안 y [top]) — 단계 화면의 [content]가 쓴다(부제 등).
+  static Widget centeredLine(
+    double s, {
+    required double top,
+    required Widget child,
+  }) => _centered(s, top: top, child: child);
+
+  /// 회색 안내 글자(부제·안내 줄) — 지정값 RGB 178,178,183. 한 줄로, 길면 줄인다.
+  static Widget grayText(String text, double s, {double size = 42}) =>
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: TextStyle(
+            color: OnboardingArt.gray,
+            fontSize: size * s,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+
+  /// `*` 안내 줄 — 별표는 [left], 글은 그 오른쪽. 두 줄 글은 둘째 줄을 글 머리에 맞춘다.
+  static Widget bullet(
+    double s, {
+    required double left,
+    required double top,
+    required String text,
+  }) => Positioned(
+    left: left * s,
+    top: top * s,
+    right: 60 * s,
+    child: IgnorePointer(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '*  ',
+            style: TextStyle(
+              color: OnboardingArt.gray,
+              fontSize: 42 * s,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+            ),
+          ),
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: OnboardingArt.gray,
+                fontSize: 42 * s,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   static Widget _centered(
     double s, {
     required double top,
@@ -422,35 +554,4 @@ class OnboardingFrame extends StatelessWidget {
     top: top * s,
     child: Center(child: child),
   );
-}
-
-/// `STEP n` 배지 그림이 아직 없는 단계의 자리 표시 — 같은 자리·크기(239×104)의 보라 알약 + 흰 글자.
-/// 🚧 `icon_porfile_step{n}.png`가 오면 [OnboardingArt.stepBadge]에 한 줄 더하면 이 위젯은 안 쓰인다.
-class _StepBadgePlaceholder extends StatelessWidget {
-  const _StepBadgePlaceholder({required this.step, required this.scale});
-
-  final int step;
-  final double scale;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = scale;
-    return Container(
-      width: 239 * s,
-      height: 104 * s,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: OnboardingArt.purple,
-        borderRadius: BorderRadius.circular(52 * s),
-      ),
-      child: Text(
-        'STEP $step',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 46 * s,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
 }

@@ -141,7 +141,7 @@ const _rawMarker = '__RAW__';
 /// 슬라이스마다 한두 개씩 넣어 두면 통째로 빠뜨린 화면을 잡아낼 수 있다.
 Map<String, String> _samples(L10n l) => {
   'loginTagline': l.loginTagline,
-  'nicknameTitle': l.nicknameTitle,
+  'onboardingNicknameQuestion': l.onboardingNicknameQuestion,
   'birthYearTitle': l.birthYearTitle,
   'homeTitle': l.homeTitle,
   'gardenTitle': l.gardenTitle,

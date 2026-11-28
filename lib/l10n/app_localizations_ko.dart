@@ -39,33 +39,6 @@ class L10nKo extends L10n {
   String get loginProviderUnavailable => '아직 준비 중인 로그인이에요. 다른 방법으로 로그인해 주세요.';
 
   @override
-  String get nicknameTitle => '닉네임 설정';
-
-  @override
-  String get nicknameSubtitle => '달빛톡에서 사용할 닉네임을 입력해주세요.';
-
-  @override
-  String get nicknameHint => '닉네임을 입력해주세요';
-
-  @override
-  String get nicknameGuideTitle => '닉네임 가이드';
-
-  @override
-  String get nicknameGuideLength => '2자 이상 10자 이하로 입력해주세요.';
-
-  @override
-  String get nicknameGuideNoSpecialChars => '특수문자 및 이모지는 사용할 수 없습니다.';
-
-  @override
-  String get nicknameGuideNoProfanity => '욕설, 혐오 표현 등 부적절한 닉네임은 사용할 수 없습니다.';
-
-  @override
-  String get onboardingBack => '뒤로';
-
-  @override
-  String get onboardingNext => '완료';
-
-  @override
   String get loginChooseMethod => '로그인 방법을 선택해 주세요';
 
   @override
@@ -117,6 +90,113 @@ class L10nKo extends L10n {
 
   @override
   String get onboardingInterestRequired => '관심사를 1개 이상 선택해 주세요';
+
+  @override
+  String get onboardingTermsTagline => '하루의 끝,\n사진으로 나누는 작은 일상';
+
+  @override
+  String get onboardingTermsAll => '약관 전체동의';
+
+  @override
+  String get onboardingTermsService => '이용약관 동의(필수)';
+
+  @override
+  String get onboardingTermsPrivacy => '개인정보 수집 및 이용동의(필수)';
+
+  @override
+  String get onboardingTermsMarketing => '광고성 정보 수신동의(선택)';
+
+  @override
+  String get onboardingTermsMarketingDesc => '프로모션 소식 및 신규 혜택 정보를 보내 드립니다.';
+
+  @override
+  String get onboardingTermsNotice =>
+      '달빛톡은 사용자의 개인정보 보호를 최우선적으로 생각합니다. 서비스에 필요한 최소한의 정보만 수집하고, 모든 정보는 엄격한 보안기준에 따라 관리합니다.';
+
+  @override
+  String get onboardingTermsNext => '다음';
+
+  @override
+  String get onboardingTermsRequired => '필수 약관에 동의해 주세요';
+
+  @override
+  String get onboardingTermsDetailSoon => '약관 내용은 준비 중이에요';
+
+  @override
+  String get onboardingNicknameQuestion => '닉네임을 만들어 주세요';
+
+  @override
+  String get onboardingNicknameSub => '상대방에게 표시될 이름을 입력해 주세요';
+
+  @override
+  String get onboardingNicknameHint => '닉네임을 입력하세요';
+
+  @override
+  String get onboardingNicknameGuideLength => '2자 이상 10자 이하로 입력해 주세요';
+
+  @override
+  String get onboardingNicknameGuideChars => '특수문자 및 이모지는 사용할 수 없어요';
+
+  @override
+  String get onboardingNicknameGuideEdit => '등록된 닉네임은 나중에 수정할 수 있어요';
+
+  @override
+  String get onboardingIntroQuestion => '간단한 자기소개를 작성해 주세요';
+
+  @override
+  String onboardingIntroHint(int max) {
+    return '자기소개를 입력해 주세요 (최대 $max자)';
+  }
+
+  @override
+  String get onboardingIntroExamples =>
+      '평소 즐기는 취미나 관심사는 무엇인가요?\n휴일에는 주로 무엇을 하시나요?\n요즘 푹 빠져 있는 것은 무엇인가요?\n어떤 친구와 친해지고 싶으신가요?';
+
+  @override
+  String get onboardingIntroGuidePrivacy =>
+      '개인정보 보호를 위해 개인 연락처 및\nSNS 정보는 기재하지 말아주세요';
+
+  @override
+  String get onboardingIntroGuideEdit => '등록된 자기소개는 나중에 수정할 수 있어요';
+
+  @override
+  String get onboardingPhotoQuestion => '프로필 사진을 등록해 주세요';
+
+  @override
+  String get onboardingPhotoSub => '사진을 등록하면 매칭율이 크게 높아져요!';
+
+  @override
+  String get onboardingPhotoGuideFace => '얼굴이 잘 보이는 사진을 추천해요!';
+
+  @override
+  String get onboardingPhotoGuideEdit => '등록된 사진은 나중에 바꿀 수 있어요';
+
+  @override
+  String get onboardingPhotoSheetTitle => '프로필 사진 추가';
+
+  @override
+  String get onboardingPhotoAlbum => '앨범에서 선택하기';
+
+  @override
+  String get onboardingPhotoAlbumDesc => '저장된 사진 중에서 선택해요.';
+
+  @override
+  String get onboardingPhotoCamera => '지금 촬영하기';
+
+  @override
+  String get onboardingPhotoCameraDesc => '카메라로 사진을 바로 촬영해요.';
+
+  @override
+  String get onboardingPhotoEditTitle => '사진 수정하기';
+
+  @override
+  String get onboardingPhotoEditDrag => '드래그하여 이동';
+
+  @override
+  String get onboardingPhotoEditPinch => '두 손가락으로\n확대 · 축소';
+
+  @override
+  String get onboardingPhotoLoadFailed => '사진을 불러오지 못했어요';
 
   @override
   String get birthYearTitle => '출생년도 설정';

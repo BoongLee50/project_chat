@@ -62,8 +62,10 @@ KOREAN_DIRS = {
     '로그인 화면/2. 생년월일 작성 화면': 'scene_login/step2',
     '로그인 화면/3. 거주 지역 선택 화면': 'scene_login/step3',
     '로그인 화면/4. 관심사 등록 화면': 'scene_login/step4',
-    '로그인 화면/5. 자기 소개 작성 화면': 'scene_login/step5',
-    '로그인 화면/6. 닉네임 등록 화면': 'scene_login/step6',
+    # 2026-11-28 전달에서 순서가 바뀌었다 — 5 닉네임 · 6 자기소개(예전 이름은 5 자기소개 · 6 닉네임). 약관 동의(0)가 새로 왔다.
+    '로그인 화면/0. 이용약관 및 개인정보처리 방침 동의': 'scene_login/terms',
+    '로그인 화면/5. 닉네임 등록 화면': 'scene_login/step5',
+    '로그인 화면/6. 자기 소개 작성 화면': 'scene_login/step6',
     '로그인 화면/7. 프로필 사진 등록 화면': 'scene_login/step7',
     '상점 화면 (신버전)': 'scene_shop/item',
     '상점 화면 (신버전)/상품별 관리 화면/프라임 구독 관리 화면/프라임 구독 관리': 'scene_shop/prime_sub/sub_manage',
@@ -172,6 +174,10 @@ SHARED = {
     'scene_post/icon_pick.png': 'scene_garden/button_Pick.png',
     'scene_profile/create/Interest_movie.png': 'scene_garden/Interest_movie.png',
     'scene_word/reply_detail/button_previewback.png': 'scene_profile/preview/button_previewback.png',
+    # 온보딩 STEP 7(사진) — 흰 판 · 사진 편집 `<` · 약관 `>`가 다른 폴더 것과 바이트까지 같다(2026-11-28)
+    'scene_login/step7/back_porfile_bottom.png': 'scene_login/step1/back_porfile_bottom.png',
+    'scene_login/step7/button_previewback.png': 'scene_profile/preview/button_previewback.png',
+    'scene_login/step7/icon_preview.png': 'scene_login/terms/icon_preview.png',
     'scene_shop/item/icon_notice.png': 'scene_shop/prime_sub/sub_end/icon_notice.png',
     'scene_shop/item/icon_primecheck.png': 'scene_shop/prime_sub/sub_start/icon_primecheck.png',
     'scene_shop/item/icon_primeuse.png': 'scene_shop/prime_sub/sub_manage/icon_primeuse.png',

@@ -157,60 +157,6 @@ abstract class L10n {
   /// **'아직 준비 중인 로그인이에요. 다른 방법으로 로그인해 주세요.'**
   String get loginProviderUnavailable;
 
-  /// No description provided for @nicknameTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'닉네임 설정'**
-  String get nicknameTitle;
-
-  /// No description provided for @nicknameSubtitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'달빛톡에서 사용할 닉네임을 입력해주세요.'**
-  String get nicknameSubtitle;
-
-  /// No description provided for @nicknameHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'닉네임을 입력해주세요'**
-  String get nicknameHint;
-
-  /// No description provided for @nicknameGuideTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'닉네임 가이드'**
-  String get nicknameGuideTitle;
-
-  /// No description provided for @nicknameGuideLength.
-  ///
-  /// In ko, this message translates to:
-  /// **'2자 이상 10자 이하로 입력해주세요.'**
-  String get nicknameGuideLength;
-
-  /// No description provided for @nicknameGuideNoSpecialChars.
-  ///
-  /// In ko, this message translates to:
-  /// **'특수문자 및 이모지는 사용할 수 없습니다.'**
-  String get nicknameGuideNoSpecialChars;
-
-  /// No description provided for @nicknameGuideNoProfanity.
-  ///
-  /// In ko, this message translates to:
-  /// **'욕설, 혐오 표현 등 부적절한 닉네임은 사용할 수 없습니다.'**
-  String get nicknameGuideNoProfanity;
-
-  /// No description provided for @onboardingBack.
-  ///
-  /// In ko, this message translates to:
-  /// **'뒤로'**
-  String get onboardingBack;
-
-  /// No description provided for @onboardingNext.
-  ///
-  /// In ko, this message translates to:
-  /// **'완료'**
-  String get onboardingNext;
-
   /// No description provided for @loginChooseMethod.
   ///
   /// In ko, this message translates to:
@@ -312,6 +258,210 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'관심사를 1개 이상 선택해 주세요'**
   String get onboardingInterestRequired;
+
+  /// No description provided for @onboardingTermsTagline.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루의 끝,\n사진으로 나누는 작은 일상'**
+  String get onboardingTermsTagline;
+
+  /// No description provided for @onboardingTermsAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'약관 전체동의'**
+  String get onboardingTermsAll;
+
+  /// No description provided for @onboardingTermsService.
+  ///
+  /// In ko, this message translates to:
+  /// **'이용약관 동의(필수)'**
+  String get onboardingTermsService;
+
+  /// No description provided for @onboardingTermsPrivacy.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보 수집 및 이용동의(필수)'**
+  String get onboardingTermsPrivacy;
+
+  /// No description provided for @onboardingTermsMarketing.
+  ///
+  /// In ko, this message translates to:
+  /// **'광고성 정보 수신동의(선택)'**
+  String get onboardingTermsMarketing;
+
+  /// No description provided for @onboardingTermsMarketingDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'프로모션 소식 및 신규 혜택 정보를 보내 드립니다.'**
+  String get onboardingTermsMarketingDesc;
+
+  /// No description provided for @onboardingTermsNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'달빛톡은 사용자의 개인정보 보호를 최우선적으로 생각합니다. 서비스에 필요한 최소한의 정보만 수집하고, 모든 정보는 엄격한 보안기준에 따라 관리합니다.'**
+  String get onboardingTermsNotice;
+
+  /// No description provided for @onboardingTermsNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음'**
+  String get onboardingTermsNext;
+
+  /// No description provided for @onboardingTermsRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'필수 약관에 동의해 주세요'**
+  String get onboardingTermsRequired;
+
+  /// No description provided for @onboardingTermsDetailSoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'약관 내용은 준비 중이에요'**
+  String get onboardingTermsDetailSoon;
+
+  /// No description provided for @onboardingNicknameQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'닉네임을 만들어 주세요'**
+  String get onboardingNicknameQuestion;
+
+  /// No description provided for @onboardingNicknameSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'상대방에게 표시될 이름을 입력해 주세요'**
+  String get onboardingNicknameSub;
+
+  /// No description provided for @onboardingNicknameHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'닉네임을 입력하세요'**
+  String get onboardingNicknameHint;
+
+  /// No description provided for @onboardingNicknameGuideLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'2자 이상 10자 이하로 입력해 주세요'**
+  String get onboardingNicknameGuideLength;
+
+  /// No description provided for @onboardingNicknameGuideChars.
+  ///
+  /// In ko, this message translates to:
+  /// **'특수문자 및 이모지는 사용할 수 없어요'**
+  String get onboardingNicknameGuideChars;
+
+  /// No description provided for @onboardingNicknameGuideEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록된 닉네임은 나중에 수정할 수 있어요'**
+  String get onboardingNicknameGuideEdit;
+
+  /// No description provided for @onboardingIntroQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'간단한 자기소개를 작성해 주세요'**
+  String get onboardingIntroQuestion;
+
+  /// No description provided for @onboardingIntroHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'자기소개를 입력해 주세요 (최대 {max}자)'**
+  String onboardingIntroHint(int max);
+
+  /// No description provided for @onboardingIntroExamples.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 즐기는 취미나 관심사는 무엇인가요?\n휴일에는 주로 무엇을 하시나요?\n요즘 푹 빠져 있는 것은 무엇인가요?\n어떤 친구와 친해지고 싶으신가요?'**
+  String get onboardingIntroExamples;
+
+  /// No description provided for @onboardingIntroGuidePrivacy.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보 보호를 위해 개인 연락처 및\nSNS 정보는 기재하지 말아주세요'**
+  String get onboardingIntroGuidePrivacy;
+
+  /// No description provided for @onboardingIntroGuideEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록된 자기소개는 나중에 수정할 수 있어요'**
+  String get onboardingIntroGuideEdit;
+
+  /// No description provided for @onboardingPhotoQuestion.
+  ///
+  /// In ko, this message translates to:
+  /// **'프로필 사진을 등록해 주세요'**
+  String get onboardingPhotoQuestion;
+
+  /// No description provided for @onboardingPhotoSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 등록하면 매칭율이 크게 높아져요!'**
+  String get onboardingPhotoSub;
+
+  /// No description provided for @onboardingPhotoGuideFace.
+  ///
+  /// In ko, this message translates to:
+  /// **'얼굴이 잘 보이는 사진을 추천해요!'**
+  String get onboardingPhotoGuideFace;
+
+  /// No description provided for @onboardingPhotoGuideEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록된 사진은 나중에 바꿀 수 있어요'**
+  String get onboardingPhotoGuideEdit;
+
+  /// No description provided for @onboardingPhotoSheetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'프로필 사진 추가'**
+  String get onboardingPhotoSheetTitle;
+
+  /// No description provided for @onboardingPhotoAlbum.
+  ///
+  /// In ko, this message translates to:
+  /// **'앨범에서 선택하기'**
+  String get onboardingPhotoAlbum;
+
+  /// No description provided for @onboardingPhotoAlbumDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장된 사진 중에서 선택해요.'**
+  String get onboardingPhotoAlbumDesc;
+
+  /// No description provided for @onboardingPhotoCamera.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 촬영하기'**
+  String get onboardingPhotoCamera;
+
+  /// No description provided for @onboardingPhotoCameraDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'카메라로 사진을 바로 촬영해요.'**
+  String get onboardingPhotoCameraDesc;
+
+  /// No description provided for @onboardingPhotoEditTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진 수정하기'**
+  String get onboardingPhotoEditTitle;
+
+  /// No description provided for @onboardingPhotoEditDrag.
+  ///
+  /// In ko, this message translates to:
+  /// **'드래그하여 이동'**
+  String get onboardingPhotoEditDrag;
+
+  /// No description provided for @onboardingPhotoEditPinch.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 손가락으로\n확대 · 축소'**
+  String get onboardingPhotoEditPinch;
+
+  /// No description provided for @onboardingPhotoLoadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 불러오지 못했어요'**
+  String get onboardingPhotoLoadFailed;
 
   /// No description provided for @birthYearTitle.
   ///

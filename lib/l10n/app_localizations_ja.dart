@@ -39,33 +39,6 @@ class L10nJa extends L10n {
   String get loginProviderUnavailable => 'このログイン方法はまだ準備中です。別の方法でログインしてください。';
 
   @override
-  String get nicknameTitle => 'ニックネーム設定';
-
-  @override
-  String get nicknameSubtitle => '月あかりトークで使うニックネームを入力してください。';
-
-  @override
-  String get nicknameHint => 'ニックネームを入力してください';
-
-  @override
-  String get nicknameGuideTitle => 'ニックネームのガイド';
-
-  @override
-  String get nicknameGuideLength => '2文字以上10文字以下で入力してください。';
-
-  @override
-  String get nicknameGuideNoSpecialChars => '特殊文字と絵文字は使用できません。';
-
-  @override
-  String get nicknameGuideNoProfanity => '暴言・差別表現など不適切なニックネームは使用できません。';
-
-  @override
-  String get onboardingBack => '戻る';
-
-  @override
-  String get onboardingNext => '完了';
-
-  @override
   String get loginChooseMethod => 'ログイン方法を選択してください';
 
   @override
@@ -117,6 +90,112 @@ class L10nJa extends L10n {
 
   @override
   String get onboardingInterestRequired => '興味・関心を1個以上選んでください';
+
+  @override
+  String get onboardingTermsTagline => '一日の終わりに、\n写真で分かち合う小さな日常';
+
+  @override
+  String get onboardingTermsAll => '規約にすべて同意';
+
+  @override
+  String get onboardingTermsService => '利用規約への同意（必須）';
+
+  @override
+  String get onboardingTermsPrivacy => '個人情報の収集・利用への同意（必須）';
+
+  @override
+  String get onboardingTermsMarketing => '広告情報の受信への同意（任意）';
+
+  @override
+  String get onboardingTermsMarketingDesc => 'キャンペーンや新しい特典のお知らせをお送りします。';
+
+  @override
+  String get onboardingTermsNotice =>
+      '月あかりトークはユーザーの個人情報保護を最優先に考えています。サービスに必要な最小限の情報のみを収集し、すべての情報は厳格なセキュリティ基準に従って管理します。';
+
+  @override
+  String get onboardingTermsNext => '次へ';
+
+  @override
+  String get onboardingTermsRequired => '必須の規約に同意してください';
+
+  @override
+  String get onboardingTermsDetailSoon => '規約の内容は準備中です';
+
+  @override
+  String get onboardingNicknameQuestion => 'ニックネームを決めてください';
+
+  @override
+  String get onboardingNicknameSub => '相手に表示される名前を入力してください';
+
+  @override
+  String get onboardingNicknameHint => 'ニックネームを入力';
+
+  @override
+  String get onboardingNicknameGuideLength => '2文字以上10文字以内で入力してください';
+
+  @override
+  String get onboardingNicknameGuideChars => '特殊文字や絵文字は使えません';
+
+  @override
+  String get onboardingNicknameGuideEdit => '登録したニックネームは後で変更できます';
+
+  @override
+  String get onboardingIntroQuestion => '簡単な自己紹介を書いてください';
+
+  @override
+  String onboardingIntroHint(int max) {
+    return '自己紹介を入力してください（最大$max文字）';
+  }
+
+  @override
+  String get onboardingIntroExamples =>
+      '普段楽しんでいる趣味や関心事は何ですか？\n休日はたいてい何をしていますか？\n最近ハマっていることは何ですか？\nどんな友だちと仲良くなりたいですか？';
+
+  @override
+  String get onboardingIntroGuidePrivacy => '個人情報保護のため、連絡先や\nSNSの情報は書かないでください';
+
+  @override
+  String get onboardingIntroGuideEdit => '登録した自己紹介は後で変更できます';
+
+  @override
+  String get onboardingPhotoQuestion => 'プロフィール写真を登録してください';
+
+  @override
+  String get onboardingPhotoSub => '写真を登録するとマッチング率がぐっと上がります！';
+
+  @override
+  String get onboardingPhotoGuideFace => '顔がよく見える写真がおすすめです！';
+
+  @override
+  String get onboardingPhotoGuideEdit => '登録した写真は後で変更できます';
+
+  @override
+  String get onboardingPhotoSheetTitle => 'プロフィール写真を追加';
+
+  @override
+  String get onboardingPhotoAlbum => 'アルバムから選ぶ';
+
+  @override
+  String get onboardingPhotoAlbumDesc => '保存した写真から選びます。';
+
+  @override
+  String get onboardingPhotoCamera => '今すぐ撮影する';
+
+  @override
+  String get onboardingPhotoCameraDesc => 'カメラですぐに撮影します。';
+
+  @override
+  String get onboardingPhotoEditTitle => '写真を編集';
+
+  @override
+  String get onboardingPhotoEditDrag => 'ドラッグして移動';
+
+  @override
+  String get onboardingPhotoEditPinch => '2本の指で\n拡大・縮小';
+
+  @override
+  String get onboardingPhotoLoadFailed => '写真を読み込めませんでした';
 
   @override
   String get birthYearTitle => '生年設定';

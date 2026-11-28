@@ -120,6 +120,10 @@ flutter:
     - assets/images/scene_login/step2/
     - assets/images/scene_login/step3/
     - assets/images/scene_login/step4/
+    - assets/images/scene_login/step5/
+    - assets/images/scene_login/step6/
+    - assets/images/scene_login/step7/
+    - assets/images/scene_login/terms/
     # 글자가 구워진 그림의 **일본어판**. 원문(한국어)은 위 폴더에 같은 파일명으로 둔다.
     # ⚠️ 폴더 선언은 **재귀가 아니라서** ja/ 도 따로 적어야 한다.
     - assets/images/scene_post/ja/
@@ -134,6 +138,8 @@ flutter:
     - assets/images/scene_shop/prime_sub/sub_end_cancel/ja/
     - assets/images/scene_shop/item/ja/
     - assets/images/scene_login/title/ja/
+    - assets/images/scene_login/step7/ja/
+    - assets/images/scene_login/terms/ja/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

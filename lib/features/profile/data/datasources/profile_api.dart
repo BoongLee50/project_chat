@@ -25,6 +25,9 @@ class ProfileApi {
     required DateTime birthDate,
     required String gender,
     required String country,
+    bool? termsAgreed,
+    bool? privacyAgreed,
+    bool? marketingAgreed,
   }) async {
     String two(int v) => v.toString().padLeft(2, '0');
     await _client.post(
@@ -35,6 +38,10 @@ class ProfileApi {
             '${birthDate.year}-${two(birthDate.month)}-${two(birthDate.day)}',
         'gender': gender,
         'country': country,
+        // 약관 동의(V34) — 로그인 다음 [약관 동의] 화면의 세 칸.
+        'termsAgreed': ?termsAgreed,
+        'privacyAgreed': ?privacyAgreed,
+        'marketingAgreed': ?marketingAgreed,
       },
     );
   }

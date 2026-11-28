@@ -1,26 +1,38 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/providers.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
+import '../../../profile/data/datasources/profile_api.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 
-/// 온보딩(가입 정보 입력)에서 모은 값 — 그래픽 소스 `로그인 화면` 일곱 단계(2026-11-21).
+/// 온보딩(가입 정보 입력)에서 모은 값 — 그래픽 소스 `로그인 화면`(2026-11-21 · 11-28).
 ///
-/// STEP 1 성별 · 2 생년월일 · 3 거주 국가·지역 · 4 관심사 · 5 자기소개 · 6 닉네임 · 7 프로필 사진.
-/// 🚧 지금 그림이 온 것은 **1~4**뿐이다. 5·7은 아직 화면이 없어 건너뛰고(프로필에서 나중에 채운다),
-/// 6 닉네임은 **옛 닉네임 화면을 임시로** 마지막에 둔다 — 서버 `POST /profile`에 닉네임이 꼭 필요해서다.
+/// [약관 동의] → STEP 1 성별 · 2 생년월일 · 3 거주 국가·지역 · 4 관심사 · 5 닉네임 · 6 자기소개 · 7 프로필 사진
+/// (2026-11-28 전달부터 5·6 순서가 바뀌었다). STEP 7에서 `>`를 누르면 [OnboardingController.submitProfile]이 한 번에 저장한다.
+/// 자기소개·사진은 **비워도 넘어간다**(사용자 2026-11-28 — 바뀔 수 있다).
 class OnboardingForm {
   const OnboardingForm({
+    this.termsAgreed = false,
+    this.privacyAgreed = false,
+    this.marketingAgreed = false,
     this.gender,
     this.birthDate,
     this.country,
     this.region,
     this.interests = const [],
     this.nickname,
+    this.intro = '',
+    this.photo,
     this.busy = false,
-    this.error,
   });
+
+  /// 약관 동의 — 이용약관(필수) · 개인정보 수집·이용(필수) · 광고성 정보 수신(선택). 서버 V34.
+  final bool termsAgreed;
+  final bool privacyAgreed;
+  final bool marketingAgreed;
 
   /// MALE | FEMALE
   final String? gender;
@@ -39,10 +51,20 @@ class OnboardingForm {
 
   final String? nickname;
 
+  /// 자기소개(최대 [ProfileCatalog.maxIntro]자) — 비어도 된다.
+  final String intro;
+
+  /// 프로필 **자유 사진**(미리 보기 큰 칸, `main_photo_key`, 사용자 2026-11-28) —
+  /// [사진 수정하기]에서 2:3으로 잘라 낸 PNG. 비어도 된다.
+  final Uint8List? photo;
+
+  /// 가입 마무리(STEP 7 `>`) 중.
   final bool busy;
-  final String? error;
 
   OnboardingForm copyWith({
+    bool? termsAgreed,
+    bool? privacyAgreed,
+    bool? marketingAgreed,
     String? gender,
     DateTime? birthDate,
     String? country,
@@ -50,23 +72,39 @@ class OnboardingForm {
     bool clearRegion = false,
     List<String>? interests,
     String? nickname,
+    String? intro,
+    Uint8List? photo,
+    bool clearPhoto = false,
     bool? busy,
-    String? error,
   }) => OnboardingForm(
+    termsAgreed: termsAgreed ?? this.termsAgreed,
+    privacyAgreed: privacyAgreed ?? this.privacyAgreed,
+    marketingAgreed: marketingAgreed ?? this.marketingAgreed,
     gender: gender ?? this.gender,
     birthDate: birthDate ?? this.birthDate,
     country: country ?? this.country,
     region: clearRegion ? null : (region ?? this.region),
     interests: interests ?? this.interests,
     nickname: nickname ?? this.nickname,
+    intro: intro ?? this.intro,
+    photo: clearPhoto ? null : (photo ?? this.photo),
     busy: busy ?? this.busy,
-    error: error,
   );
 }
 
 class OnboardingController extends Notifier<OnboardingForm> {
   @override
   OnboardingForm build() => const OnboardingForm();
+
+  void setConsents({
+    required bool terms,
+    required bool privacy,
+    required bool marketing,
+  }) => state = state.copyWith(
+    termsAgreed: terms,
+    privacyAgreed: privacy,
+    marketingAgreed: marketing,
+  );
 
   void setGender(String gender) => state = state.copyWith(gender: gender);
 
@@ -90,37 +128,49 @@ class OnboardingController extends Notifier<OnboardingForm> {
     }
   }
 
-  /// 닉네임 중복/금지어 검사(서버 판정). 통과하면 폼에 저장하고 true.
-  Future<bool> submitNickname(String value) async {
-    state = state.copyWith(busy: true);
+  void setNickname(String nickname) =>
+      state = state.copyWith(nickname: nickname);
+
+  void setIntro(String intro) => state = state.copyWith(intro: intro);
+
+  void setPhoto(Uint8List? photo) => state = photo == null
+      ? state.copyWith(clearPhoto: true)
+      : state.copyWith(photo: photo);
+
+  /// 닉네임 검사(서버 판정 — 형식·중복·금지어). 쓸 수 있으면 null, 아니면 그 이유([ApiException]).
+  ///
+  /// 서버가 `available: false`로만 답하면(이미 쓰는 이름) 중복(`NICKNAME_DUPLICATE`)으로 본다.
+  Future<ApiException?> checkNickname(String value) async {
     try {
-      final available = await ref
-          .read(profileApiProvider)
-          .isNicknameAvailable(value);
-      if (!available) {
-        state = state.copyWith(busy: false, error: '이미 사용중인 닉네임입니다.');
-        return false;
-      }
-      state = state.copyWith(nickname: value, busy: false);
-      return true;
+      final ok = await ref.read(profileApiProvider).isNicknameAvailable(value);
+      return ok
+          ? null
+          : const ApiException(
+              statusCode: 409,
+              code: 'NICKNAME_DUPLICATE',
+              message: '',
+            );
     } on ApiException catch (e) {
-      state = state.copyWith(busy: false, error: e.message);
-      return false;
+      return e;
     }
   }
 
-  /// 프로필 생성 요청 → 거주 지역·관심사 저장 → 세션을 authenticated로 전환.
+  /// 가입 마무리 — 프로필 생성(약관 동의 포함) → 거주 지역 · 관심사 · 자기소개 · 자유 사진 → 세션 전환.
   ///
-  /// ⚠️ 지역·관심사는 프로필이 만들어진 **뒤에** 저장한다(`PUT /me/regions` · `PUT /me/interests`). 세션 전환([completeOnboarding])이
-  /// 마지막이어야 한다 — 먼저 바꾸면 라우터가 메인으로 넘어가 버린다.
-  Future<bool> submitProfile() async {
+  /// ⚠️ 지역·관심사·자기소개·사진은 프로필이 만들어진 **뒤에** 저장한다(`PUT /me/…`). 세션 전환([completeOnboarding])이
+  /// 마지막이어야 한다 — 먼저 바꾸면 라우터가 메인으로 넘어가 버린다. 중간에 실패해도 다시 누르면 처음부터 보낸다
+  /// (프로필 생성은 같은 닉네임이면 중복 검사를 건너뛰고 덮어쓴다). 실패하면 그 [ApiException], 성공이면 null.
+  Future<ApiException?> submitProfile() async {
     final form = state;
     if (form.nickname == null ||
         form.birthDate == null ||
         form.gender == null ||
         form.country == null) {
-      state = state.copyWith(error: '입력이 완료되지 않았어요.');
-      return false;
+      return const ApiException(
+        statusCode: 400,
+        code: 'VALIDATION_FAILED',
+        message: '',
+      );
     }
 
     state = state.copyWith(busy: true);
@@ -131,15 +181,27 @@ class OnboardingController extends Notifier<OnboardingForm> {
         birthDate: form.birthDate!,
         gender: form.gender!,
         country: form.country!,
+        termsAgreed: form.termsAgreed,
+        privacyAgreed: form.privacyAgreed,
+        marketingAgreed: form.marketingAgreed,
       );
       if (form.region != null) await api.updateRegions([form.region!]);
       if (form.interests.isNotEmpty) await api.updateInterests(form.interests);
+      final intro = form.intro.trim();
+      if (intro.isNotEmpty) await api.updateIntro(intro);
+      if (form.photo != null) {
+        await api.uploadProfilePhoto(
+          bytes: form.photo!,
+          slot: ProfilePhotoSlot.main,
+          contentType: 'image/png',
+        );
+      }
       await ref.read(sessionProvider.notifier).completeOnboarding();
       state = const OnboardingForm();
-      return true;
+      return null;
     } on ApiException catch (e) {
-      state = state.copyWith(busy: false, error: e.message);
-      return false;
+      state = state.copyWith(busy: false);
+      return e;
     }
   }
 }
