@@ -61,11 +61,8 @@ JP_INTRO = [
     "音楽とアニメが好き。仲良くしてください",
     None, None,
 ]
-INTERESTS = ["TRAVEL", "PHOTO", "ART", "READING", "MUSIC", "MOVIE", "DRAMA", "GAME", "WORKOUT",
-             "COOKING", "CAFE", "PET", "CAMPING", "EXHIBITION", "SINGING", "SELF_DEV", "FINANCE",
-             "IT", "FASHION", "BEAUTY", "WELLBEING", "MINIMAL", "SUSTAINABLE", "KPOP", "JPOP",
-             "ANIME", "WEBTOON", "MUSICAL", "FESTIVAL", "SOCCER", "BASEBALL", "BASKETBALL",
-             "GOLF", "TENNIS", "SWIMMING", "CLIMBING", "CYCLING"]
+# 관심사 39종(2026-11-28 기획 표 · 앱 ProfileCatalog.interestGroups)
+INTERESTS = ["INT%03d" % n for n in range(1, 40)]
 KR_REGIONS = ["KR01", "KR01", "KR04", "KR03", "KR05", "KR07",
               "KR06", "KR02-01", "KR02-02", "KR02-05"]
 JP_REGIONS = ["JP13", "JP13", "JP27-01", "JP26-01", "JP23-01", "JP14-01",

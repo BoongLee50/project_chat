@@ -52,8 +52,8 @@ INSERT INTO user_regions (user_id, code) VALUES
  ('demo-f6', 'KR01'), ('demo-f7', 'JP13');
 
 INSERT INTO user_interests (user_id, code) VALUES
- ('demo-f1', 'MOVIE'), ('demo-f1', 'MUSIC'), ('demo-f1', 'CAFE'),
- ('demo-f2', 'DRAMA'), ('demo-f2', 'KPOP');
+ ('demo-f1', 'INT006'), ('demo-f1', 'INT016'), ('demo-f1', 'INT031'),
+ ('demo-f2', 'INT007'), ('demo-f2', 'INT017');
 
 -- ── 친구 목록 ── pair_key = CONCAT(LEAST(a,b),'_',GREATEST(a,b)) (앱이 채우는 칸, 함정 #2)
 INSERT INTO friendships (id, requester_id, addressee_id, status, pair_key, created_at, accepted_at, requester_pinned_at, addressee_pinned_at) VALUES

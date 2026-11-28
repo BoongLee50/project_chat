@@ -9,21 +9,19 @@ import '../../../profile/data/models/profile_catalog.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_frame.dart';
 
-/// 온보딩 STEP 4 — 관심사(`그래픽 소스\로그인 화면\4. 관심사 등록 화면`, 2026-11-21).
+/// 온보딩 STEP 4 — 관심사(`그래픽 소스/로그인 화면/4. 관심사 등록 화면`, 2026-11-21 · 목록 2026-11-28).
 ///
-/// **목록·규칙은 프로필 [관심사]와 같다**(사용자 2026-11-21 — "기존 스펙대로"):
-/// 37종 · 네 묶음(`ProfileCatalog.interestGroups`) · **최대 3개**. 고른 것은 가입을 마칠 때 프로필 관심사로 저장된다.
+/// **목록은 기획 표**(기획서 261128 2-2 STEP4 · 드라이브 `interest_category_options.xlsx`): 8묶음 39종(`INT001`~,
+/// `ProfileCatalog.interestGroups`) · **최소 1개 · 최대 3개**. 고른 것은 가입을 마칠 때 프로필 관심사로 저장된다.
 /// 넷째를 누르면 버튼을 죽이지 않고 **토스트(스낵바)** 로 *"관심사 등록은 3개까지만…"*(`interestsEditLimit`)
 /// — 프로필 [관심사] 시트는 팝업이지만 온보딩은 토스트다(사용자 2026-11-21).
 ///
-/// - 시안의 묶음(여행 · 문화, 예술)과 항목(해외여행 · 국내여행 …)은 **그림 예시**라 따르지 않는다 —
-///   모양과 좌표만 가져온다: 묶음 아이콘 95 · 이름 251 · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 147.
+/// - 좌표(시안): 묶음 아이콘 95 · 이름 276(아이콘 칸 148 + 33) · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 147.
 /// - 칩은 **틀 그림(`frame_interest_*`) + 이름 글자**다. 고른 칩은 보라 틀·흰 글자.
-/// - 묶음 아이콘은 여덟 장이 왔지만 시안의 새 분류용이라, 지금 네 묶음엔 뜻이 맞는 셋만 붙인다
-///   (`OnboardingArt.groupIcon` — 취미 · 문화 · 스포츠). 라이프스타일은 🚧 `Icons.*` 자리 표시(08 §0-4).
-/// - 37종이 한 화면을 넘는다 → 판(머리·진행 표시·`STEP 4`·`<` `>`)은 고정이고, **`STEP 4`와 질문 사이(y 990)부터**
+/// - 묶음 아이콘은 묶음마다 그림 한 장(표의 `1단계_이미지 파일` → `InterestGroup.art`, 규격 `OnboardingArt.groupIconSizes`).
+/// - 39종이 한 화면을 넘는다 → 판(머리·진행 표시·`STEP 4`·`<` `>`)은 고정이고, **`STEP 4`와 질문 사이(y 990)부터**
 ///   아래가 스크롤 칸이다 — 질문 문구도 스크롤 안에 있다(사용자 2026-11-21).
-/// - 하나도 안 고르면 넘어가지 않고 이유를 말한다(1~3단계처럼 이 단계도 채우고 간다).
+/// - 하나도 안 고르면 넘어가지 않고 이유를 말한다(최소 1개).
 class InterestStepScreen extends ConsumerWidget {
   const InterestStepScreen({super.key});
 
@@ -137,9 +135,9 @@ class _InterestList extends StatelessWidget {
                   width: 148 * s,
                   child: Align(
                     alignment: Alignment.center,
-                    child: switch (OnboardingArt.groupIcon(groups[g].code)) {
-                      (final String art, final Size size) => ArtImage(
-                        art,
+                    child: switch (OnboardingArt.groupIconSize(groups[g].art)) {
+                      final Size size => ArtImage(
+                        groups[g].art,
                         width: size.width,
                         height: size.height,
                       ),

@@ -60,8 +60,11 @@ void main() {
     expect(ReportReason.abusive.label(ko), '욕설 및 비매너');
     expect(ReportReason.abusive.label(ja), '暴言・マナー違反');
 
-    expect(ProfileCatalog.interestLabel(ko, 'TRAVEL'), '여행');
-    expect(ProfileCatalog.interestLabel(ja, 'TRAVEL'), '旅行');
+    // 관심사 39종(2026-11-28): 이름은 카탈로그의 한·일 칸. 옛 코드(TRAVEL)도 새 코드로 읽힌다.
+    expect(ProfileCatalog.interestLabel(ko, 'INT001'), '해외여행');
+    expect(ProfileCatalog.interestLabel(ja, 'INT001'), '海外旅行');
+    expect(ProfileCatalog.interestLabel(ko, 'MOVIE'), '영화');
+    expect(ProfileCatalog.groupTitle(ko, 'TRIP'), '여행·외출');
 
     // "한국, 서울" / "韓国、ソウル" — 구분자까지 언어를 탄다.
     // 3단계 코드(2026-11-28): 나라 + 지역(2단계). 옛 코드(KR_SEOUL)도 새 코드로 읽힌다.
@@ -174,8 +177,6 @@ Map<String, String> _samples(L10n l) => {
   'reportAction': l.reportAction,
   'blockAction': l.blockAction,
   'navPost': l.navPost,
-  'interestKpop': l.interestKpop,
-  'interestTravel': l.interestTravel,
   'countryJapan': l.countryJapan,
 };
 

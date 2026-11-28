@@ -421,7 +421,7 @@ class _InterestChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              item.icon,
+              ProfileCatalog.interestIcon(item.code),
               size: 17,
               color: selected ? AppColors.moonlight : AppColors.textSecondary,
             ),

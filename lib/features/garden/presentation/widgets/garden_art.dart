@@ -126,7 +126,8 @@ class GardenArt {
   /// 지금은 `영화` 한 장뿐이다. 그림이 오면 `Interest_<이름>.png`로 이 폴더에 넣고 **한 줄 추가**.
   /// 글자가 구워진 그림이라 일본어판은 같은 이름으로 `ja/`에(docs/14 §2) — 없으면 한국어판이 뜬다.
   /// 규격은 전부 [interestSize]로 맞춰 그린다(다르게 오면 `contain`으로 칸 안에 들어간다).
-  static const Map<String, String> interestArt = {'MOVIE': interestMovie};
+  // 관심사 코드가 2026-11-28 39종(INT001~)으로 바뀌었다 — 영화 = INT006(프로필 세션이 키만 옮김).
+  static const Map<String, String> interestArt = {'INT006': interestMovie};
 
   static const String iconHeart = '$_dir/button_heart.png';
   static const Size iconHeartSize = Size(72, 67);

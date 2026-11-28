@@ -92,8 +92,8 @@ check('2곳 → 400', st == 400, st)
 check('  → 1곳 그대로', call('GET', '/me', ta)[1]['regions'] == ['KR01'])
 
 print('\n== 5. 관심사 3개 ==')
-check('3개 저장', call('PUT', '/me/interests', ta, {'codes': ['MOVIE', 'MUSIC', 'TRAVEL']})[0] == 200)
-st, _ = call('PUT', '/me/interests', ta, {'codes': ['MOVIE', 'MUSIC', 'TRAVEL', 'GAME']})
+check('3개 저장', call('PUT', '/me/interests', ta, {'codes': ['INT006', 'INT016', 'INT001']})[0] == 200)
+st, _ = call('PUT', '/me/interests', ta, {'codes': ['INT006', 'INT016', 'INT001', 'INT036']})
 check('4개 → 400', st == 400, st)
 
 check.finish()
