@@ -276,6 +276,8 @@ class OnboardingFrame extends StatelessWidget {
               Transform.translate(
                 offset: Offset(0, -lift),
                 child: Stack(
+                  // ⚠️ 자르지 말 것 — 단계 조각이 판 높이 아래로 내려온다(STEP 2 `AGE`). 잘랐더니 `AGE`가 사라졌다(11-28).
+                  clipBehavior: Clip.none,
                   children: [
                     // 바탕(보라 머리 · 흰 판 윗변)은 줄이지 않는다 — 줄이면 양옆에 흰 띠가 생긴다.
                     // 흰 판 윗변만 줄어든 내용(진행 표시)에 맞춰 올라온다.

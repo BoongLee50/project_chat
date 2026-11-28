@@ -12,6 +12,7 @@ import '../widgets/onboarding_frame.dart';
 /// 온보딩 STEP 2 — 생년월일(`그래픽 소스\로그인 화면\2. 생년월일 작성 화면`).
 ///
 /// `YYYY / MM / DD` 여덟 칸 — 숫자는 **글자**(보라, 값이 변한다), 밑줄·사선·`AGE`는 그림.
+/// 처음엔 **2000/01/01**이 채워져 있고 `AGE`도 보인다(사용자 2026-11-28) — 칸을 누르면 통째로 골라져 첫 숫자부터 새로 쓴다.
 /// 보이지 않는 숫자 입력칸 하나가 자판을 받고 칸마다 한 글자씩 그린다. 여덟 자를 채우면 자판을 내린다.
 /// 날짜가 맞으면 아래에 `AGE nn`(만 나이)을 보여 준다. 만 18세 미만은 넘어가지 않고 이유를 말한다
 /// (서버도 같은 검사를 한다 — `AGE_RESTRICTED`).
@@ -34,8 +35,11 @@ class _BirthDateStepScreenState extends ConsumerState<BirthDateStepScreen> {
   );
   final FocusNode _focus = FocusNode();
 
+  /// 처음 들어오면 **2000/01/01**이 채워져 있고 `AGE`도 그에 맞춰 보인다(사용자 2026-11-28).
+  static const _defaultDigits = '20000101';
+
   static String _initialDigits(DateTime? d) => d == null
-      ? ''
+      ? _defaultDigits
       : '${d.year.toString().padLeft(4, '0')}'
             '${d.month.toString().padLeft(2, '0')}'
             '${d.day.toString().padLeft(2, '0')}';
@@ -54,6 +58,11 @@ class _BirthDateStepScreenState extends ConsumerState<BirthDateStepScreen> {
   /// ⚠️ 안드로이드 뒤로 키는 자판만 내리고 **포커스는 남긴다**(함정 #88) — 그 상태에서 `requestFocus()`는
   /// 아무 일도 안 해서 다시 눌러도 자판이 안 올라왔다(실기 확인). 포커스가 있으면 자판만 다시 띄운다.
   void _openKeyboard() {
+    // 여덟 자가 다 차 있으면(기본값 2000/01/01 포함) 통째로 골라 둔다 — 첫 숫자를 누르면 새로 쓰기 시작한다
+    // (안 그러면 여덟 자 제한에 걸려 지워야만 고칠 수 있다).
+    if (_digits.text.length == 8) {
+      _digits.selection = TextSelection(baseOffset: 0, extentOffset: 8);
+    }
     if (_focus.hasFocus) {
       SystemChannels.textInput.invokeMethod<void>('TextInput.show');
     } else {
