@@ -91,7 +91,13 @@ SKIP_DIRS = ('상점 화면 (구버전)',)
 KOREAN_NAMED = {
 }
 
-SKIP_FILES = ('달빛가든 화면/button_luna.png',)
+# `친구방 화면/받은 신청/icon_next.png`: 셀의 `>` 화살표. 친구 [받은 신청]은 대화방 셀 그대로이고 기획사항(2026-09-19)
+#   "뒤로가기 말고는 대화방에는 화살표가 없음!"으로 안 쓴다(`talk_art.dart` 머리 주석). 2026-09-19부터 계속 오던 그림이다(2026-12-07 친구).
+#   ⚠️ 같은 그림 `대화방 화면/받은 신청/icon_next.png`는 대화방 세션 몫이라 여기 넣지 않았다.
+SKIP_FILES = (
+    '달빛가든 화면/button_luna.png',
+    '친구방 화면/받은 신청/icon_next.png',
+)
 # 상점(신버전)의 짝 없는 하위 폴더는 모두 `scene_shop/item`으로 모은다(위 주석).
 FLATTEN_PREFIX = {'상점 화면 (신버전)': 'scene_shop/item'}
 
