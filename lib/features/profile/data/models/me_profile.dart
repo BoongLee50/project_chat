@@ -42,17 +42,6 @@ class MeProfile {
       gender != null &&
       country != null;
 
-  /// [작성하기]의 네 단계(사진·자기소개·관심사·활동 지역) 중 끝낸 수 — 한 단계가 25%다(8-1).
-  ///
-  /// 사진 단계는 **두 칸을 다 채워야** 끝난다 — 안내가 "한 장씩을 담아 주세요"이고,
-  /// 한 칸만 차면 미리 보기의 얼굴이나 메인 사진 한쪽이 빈다.
-  int get filledSteps => [
-    photoUrl != null && mainPhotoUrl != null,
-    intro != null && intro!.trim().isNotEmpty,
-    interests.isNotEmpty,
-    regions.isNotEmpty,
-  ].where((done) => done).length;
-
   factory MeProfile.fromJson(Map<String, dynamic> json) => MeProfile(
     id: json['id'] as String,
     nickname: json['nickname'] as String?,

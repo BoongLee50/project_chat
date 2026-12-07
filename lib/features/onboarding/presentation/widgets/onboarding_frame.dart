@@ -88,6 +88,13 @@ abstract final class OnboardingArt {
       '$_s6/back_porfile_introduction.png'; // 376×393 @ 594,167
   static const illustPhoto = '$_s7/back_porfile_photo.png'; // 449×421 @ 555,148
 
+  /// 프로필 편집 화면(새 프로필 UI, 2026-12-07)의 왼쪽 위 `<`(흰색, 52×98 @ 65,64) — 대화방 받은 신청과 같은 그림.
+  static const editBack =
+      'assets/images/scene_talk/application_received/button_back.png';
+
+  /// [완료](808×139 @ 131,2295) — 사진 편집 · 프로필 편집 화면 공용(한·일 그림).
+  static const finish = '$_s7/button_finish.png';
+
   /// 묶음 아이콘 그림의 규격(모르면 null).
   static Size? groupIconSize(String asset) =>
       groupIconSizes[asset.split('/').last];
@@ -108,6 +115,9 @@ abstract final class OnboardingArt {
 ///   화면이 시안보다 짧으면 그 사이(빈 흰 공간)가 줄어든다. 고정 화면이라 **스크롤하지 않는다**(공통 규칙 §5).
 /// - 🚫 시안 왼쪽 위의 `<` 화살표는 **그림 실수**다 — 없다(사용자 2026-11-21). 뒤로는 아래 `<` 버튼 하나.
 /// - [onNext]가 이유(문구)를 돌려주면 넘어가지 않고 그 이유를 말한다(막힌 버튼은 이유를 말한다).
+///
+/// **프로필 편집 모드**([step] = null, 새 프로필 UI `프로필 화면\3~7`, 2026-12-07) — 같은 판에서 진행 표시·`STEP` 배지를 빼고,
+/// 뒤로는 **왼쪽 위 `<`**(이 시안에선 진짜 버튼), 아래는 `<` `>` 대신 **[완료]** 하나다. [onNext]가 저장을 맡는다.
 class OnboardingFrame extends StatelessWidget {
   const OnboardingFrame({
     super.key,
@@ -130,8 +140,10 @@ class OnboardingFrame extends StatelessWidget {
        assert(question == null || questionTop != null),
        assert(bodyTop == null || body != null);
 
-  /// 1~7.
-  final int step;
+  /// 1~7. `null`이면 프로필 편집 모드(위 설명).
+  final int? step;
+
+  bool get _edit => step == null;
 
   final String illustration;
   final Offset illustrationAt;
@@ -187,10 +199,12 @@ class OnboardingFrame extends StatelessWidget {
     required double screenHeight,
     required double scale,
     required double minGap,
+    double buttonHeight = 171,
+    double gapBelow = 174,
   }) {
-    final buttons = 171 * scale;
-    // 시안의 버튼 아랫변(2295+171=2466) → 캔버스 아랫변(2640).
-    final wanted = 174 * scale < minGap ? minGap : 174 * scale;
+    final buttons = buttonHeight * scale;
+    // 시안의 버튼 아랫변(`<` `>` 2295+171=2466 · [완료] 2295+139=2434) → 캔버스 아랫변(2640).
+    final wanted = gapBelow * scale < minGap ? minGap : gapBelow * scale;
     final room = screenHeight - buttons - topHeight;
     final gap = room >= wanted ? wanted : (room > minGap ? room : minGap);
     final fit = (screenHeight - buttons - gap) / topHeight;
@@ -240,19 +254,24 @@ class OnboardingFrame extends StatelessWidget {
     // ⚠️ `viewPadding` — `padding`은 자판이 올라오면 0이 되어 판 크기가 다시 계산되고, 그때 입력칸이 새로 만들어져
     // 자판이 바로 닫혔다(실기기 S20, 2026-11-28 STEP 6). 자판과 무관한 값을 쓴다.
     final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
-    // 시안의 버튼 아랫변(2295+171=2466) → 캔버스 아랫변(2640).
+    final safeTop = MediaQuery.viewPaddingOf(context).top;
+    // 아래 버튼 줄 — `<` `>`(171) 또는 [완료](139). 그 아랫변 → 캔버스 아랫변(2640).
+    final buttonH = _edit ? 139.0 : 171.0;
+    final gapBelow = _edit ? 206.0 : 174.0;
     final topH = _topHeight * s;
     // 목록 칸([body])이 있으면 그 칸이 남는 높이를 받으므로 줄일 일이 없다.
     final (:fit, :bottomGap) = body != null
         ? (
             fit: 1.0,
-            bottomGap: (174 * s).clamp(safeBottom + 12, double.infinity),
+            bottomGap: (gapBelow * s).clamp(safeBottom + 12, double.infinity),
           )
         : fitFor(
             topHeight: topH,
             screenHeight: MediaQuery.sizeOf(context).height,
             scale: s,
             minGap: safeBottom + 12,
+            buttonHeight: buttonH,
+            gapBelow: gapBelow,
           );
     // 자판 윗변(화면 좌표)이 지켜야 할 선보다 위로 올라온 만큼 위쪽 판을 올린다.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
@@ -352,16 +371,18 @@ class OnboardingFrame extends StatelessWidget {
                               ),
                             ),
                           ),
-                          ..._progress(s),
-                          DesignPositioned(
-                            left: 419,
-                            top: 839,
-                            child: ArtImage(
-                              OnboardingArt.stepBadge(step),
-                              width: 239,
-                              height: 104,
+                          if (step case final int step) ...[
+                            ..._progress(s, step),
+                            DesignPositioned(
+                              left: 419,
+                              top: 839,
+                              child: ArtImage(
+                                OnboardingArt.stepBadge(step),
+                                width: 239,
+                                height: 104,
+                              ),
                             ),
-                          ),
+                          ],
                           if (question != null)
                             _centered(
                               s,
@@ -387,6 +408,24 @@ class OnboardingFrame extends StatelessWidget {
                         ],
                       ),
                     ),
+                    // 편집 모드의 왼쪽 위 `<`(65,64) — 상태바에 걸리면 그 아래로. 누르는 자리는 넉넉히.
+                    if (_edit && onBack != null)
+                      Positioned(
+                        left: 35 * s,
+                        top: (64 * s > safeTop ? 64 * s : safeTop) - 30 * s,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onBack,
+                          child: Padding(
+                            padding: EdgeInsets.all(30 * s),
+                            child: const ArtImage(
+                              OnboardingArt.editBack,
+                              width: 52,
+                              height: 98,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -395,7 +434,7 @@ class OnboardingFrame extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
-                      bottom: (keyboard - (171 * s + bottomGap)).clamp(
+                      bottom: (keyboard - (buttonH * s + bottomGap)).clamp(
                         0.0,
                         double.infinity,
                       ),
@@ -405,36 +444,52 @@ class OnboardingFrame extends StatelessWidget {
                 )
               else
                 const Spacer(),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  127 * s,
-                  0,
-                  (1080 - 779 - 170) * s,
-                  bottomGap,
-                ),
-                child: Row(
-                  children: [
-                    if (onBack != null)
+              if (_edit)
+                Padding(
+                  padding: EdgeInsets.only(bottom: bottomGap),
+                  child: Center(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _next(context),
+                      child: const ArtImage(
+                        OnboardingArt.finish,
+                        width: 808,
+                        height: 139,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    127 * s,
+                    0,
+                    (1080 - 779 - 170) * s,
+                    bottomGap,
+                  ),
+                  child: Row(
+                    children: [
+                      if (onBack != null)
+                        GestureDetector(
+                          onTap: onBack,
+                          child: const ArtImage(
+                            OnboardingArt.back,
+                            width: 172,
+                            height: 171,
+                          ),
+                        ),
+                      const Spacer(),
                       GestureDetector(
-                        onTap: onBack,
+                        onTap: () => _next(context),
                         child: const ArtImage(
-                          OnboardingArt.back,
-                          width: 172,
+                          OnboardingArt.next,
+                          width: 170,
                           height: 171,
                         ),
                       ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () => _next(context),
-                      child: const ArtImage(
-                        OnboardingArt.next,
-                        width: 170,
-                        height: 171,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -443,7 +498,7 @@ class OnboardingFrame extends StatelessWidget {
   }
 
   /// 진행 표시 — 지난 단계 ✓ · 지금 단계 ◎ · 남은 단계 ○, 사이 선은 지난 쪽만 채운다.
-  List<Widget> _progress(double s) {
+  List<Widget> _progress(double s, int step) {
     const total = 7;
     final out = <Widget>[];
     for (var i = 0; i < total - 1; i++) {
@@ -520,19 +575,20 @@ class OnboardingFrame extends StatelessWidget {
         ),
       );
 
-  /// `*` 안내 줄 한 줄(자리 잡기 없이) — 스크롤 칸 안에서 쓴다(STEP 6).
-  static Widget bulletText(String text, double s) => Row(
+  /// `*` 안내 줄 한 줄(자리 잡기 없이) — 스크롤 칸 안에서 쓴다(STEP 6). [star]가 false면 `*` 없이(프로필 자기소개 편집 시안).
+  static Widget bulletText(String text, double s, {bool star = true}) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        '*  ',
-        style: TextStyle(
-          color: OnboardingArt.gray,
-          fontSize: 42 * s,
-          fontWeight: FontWeight.w600,
-          height: 1.2,
+      if (star)
+        Text(
+          '*  ',
+          style: TextStyle(
+            color: OnboardingArt.gray,
+            fontSize: 42 * s,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+          ),
         ),
-      ),
       Flexible(
         child: Text(
           text,

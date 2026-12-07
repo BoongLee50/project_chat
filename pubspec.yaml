@@ -97,9 +97,12 @@ flutter:
     - assets/images/scene_talk/application_received/
     - assets/images/scene_friend/friend_list/
     - assets/images/scene_friend/application_received/
-    # 프로필(Scene_Profile) — [작성하기]와 [미리 보기] 두 폴더로 온다.
+    # 프로필(Scene_Profile) — 새 UI(2026-12-07)는 `main`(메인) · `face_edit`(얼굴 편집 동그라미). 편집 화면은 온보딩 그림을 쓴다.
+    # `create`는 옛 [작성하기]에서 지역 칩 그림 한 장만 남았다 · `preview`는 [미리 보기]·[프로필 보기].
     - assets/images/scene_profile/create/
     - assets/images/scene_profile/preview/
+    - assets/images/scene_profile/main/
+    - assets/images/scene_profile/face_edit/
     # 달빛 한마디(Scene_Word) — [타이틀] · [내 한마디 등록] · [답글 목록] 세 폴더로 온다.
     - assets/images/scene_word/title/
     - assets/images/scene_word/reply_register/
@@ -130,7 +133,7 @@ flutter:
     # ⚠️ 폴더 선언은 **재귀가 아니라서** ja/ 도 따로 적어야 한다.
     - assets/images/scene_post/ja/
     - assets/images/scene_garden/ja/
-    - assets/images/scene_profile/create/ja/
+    - assets/images/scene_profile/main/ja/
     - assets/images/scene_word/title/ja/
     - assets/images/scene_word/reply_register/ja/
     - assets/images/scene_word/reply_list/ja/

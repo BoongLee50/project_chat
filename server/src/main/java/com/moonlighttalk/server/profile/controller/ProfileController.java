@@ -68,6 +68,18 @@ public class ProfileController {
         profileService.updateRegions(userId, request.codes());
     }
 
+    /** 닉네임 변경 — 가입 때(STEP 5)와 같은 규칙(2~10자 · 형식 · 중복 · 금지어). 기획서 261128 "앱내 [프로필]에서 변경 가능". */
+    @PutMapping("/me/nickname")
+    public void updateNickname(@CurrentUserId String userId, @Valid @RequestBody NicknameRequest request) {
+        profileService.updateNickname(userId, request.nickname());
+    }
+
+    /** 거주 국가 + 세부 지역 한 곳을 함께 바꾼다(새 프로필 UI [거주 지역 수정], 2026-12-07). */
+    @PutMapping("/me/residence")
+    public void updateResidence(@CurrentUserId String userId, @Valid @RequestBody ResidenceRequest request) {
+        profileService.updateResidence(userId, request.country(), request.code());
+    }
+
     @GetMapping("/users/{id}/profile")
     public PublicProfileResponse userProfile(@PathVariable String id) {
         return profileService.getPublicProfile(id);

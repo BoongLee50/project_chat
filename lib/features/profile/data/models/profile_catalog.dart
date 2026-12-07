@@ -139,6 +139,9 @@ abstract final class ProfileCatalog {
   static String _canonInterest(String code) =>
       legacyInterestCodes[code] ?? code;
 
+  /// 옛 관심사 코드를 지금 코드(`INT…`)로 — 편집 화면이 고른 칸을 켤 때 쓴다.
+  static String canonInterest(String code) => _canonInterest(code);
+
   static InterestGroup? _groupOfItem(String code) {
     final c = _canonInterest(code);
     for (final group in interestGroups) {
@@ -277,6 +280,18 @@ abstract final class ProfileCatalog {
     final place = placeOf(code);
     return place == null ? area : '$area ${place.name(ja: _ja(l10n))}';
   }
+
+  /// "경기도, 성남" — 지역과 세부 지역을 쉼표로(새 프로필 메인 [거주 지역], 2026-12-07). 세부가 없으면 지역만.
+  static String areaPlaceLabel(L10n l10n, String code) {
+    final area = areaLabel(l10n, code);
+    final place = placeOf(code);
+    return place == null
+        ? area
+        : l10n.regionLabelFormat(area, place.name(ja: _ja(l10n)));
+  }
+
+  /// 옛 지역 코드를 지금 코드로(모르는 것은 그대로).
+  static String canonRegion(String code) => _canon(code);
 
   /// 지역 코드가 속한 국가(`KR`/`JP`). 알 수 없으면 null.
   static String? countryOf(String regionCode) =>

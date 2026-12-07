@@ -11,24 +11,37 @@ import '../../../../shared/widgets/design_canvas.dart';
 ///
 /// 흔한 "자르기 틀" 방식(사용자 2026-11-28): 틀(2:3, 테두리 그림 `frame_profile_photoediting` + 코드로 그린 3×3 흰 기준선)은 가만히 있고
 /// 사진을 한 손가락으로 끌어 옮기고 두 손가락으로 벌려 키운다. 사진은 언제나 **틀을 빈틈없이 덮는다**
-/// (그보다 작게 줄거나 틀 밖으로 빠지지 않는다). [등록하기]를 누르면 틀 안에 보이는 부분만 잘라
+/// (그보다 작게 줄거나 틀 밖으로 빠지지 않는다). [완료]를 누르면 틀 안에 보이는 부분만 잘라
 /// 2:3 PNG(가로 최대 1080)로 돌려준다. `<`는 아무것도 돌려주지 않는다(null).
+///
+/// **얼굴 사진**([face], 프로필 메인의 동그라미 — `프로필 화면. 프로필_얼굴 사진 편집 화면`, 2026-12-07)은 같은 틀 위에
+/// 3×3 선 대신 **동그라미 + 십자 안내**(`frame_profile_facephotoediting`, 601×601)를 얹고, 동그라미에 든 부분만
+/// **정사각형** PNG로 잘라 돌려준다(그리는 쪽이 동그랗게 자른다).
 ///
 /// 화면 높이가 시안(2640)보다 짧으면 **틀이 줄어든다**(위 머리 · 아래 안내·버튼은 그대로) — 스크롤하지 않는다.
 class PhotoCropScreen extends StatefulWidget {
-  const PhotoCropScreen({super.key, required this.bytes});
+  const PhotoCropScreen({super.key, required this.bytes, this.face = false});
 
   /// 고른 사진(원본 바이트).
   final Uint8List bytes;
 
+  /// 얼굴 사진(동그라미 안내 · 정사각형 저장)인가.
+  final bool face;
+
   /// 띄우고, 잘라 낸 PNG를 받는다(취소면 null).
-  static Future<Uint8List?> open(BuildContext context, Uint8List bytes) =>
-      Navigator.of(context).push<Uint8List>(
-        MaterialPageRoute(
-          builder: (_) => PhotoCropScreen(bytes: bytes),
-          fullscreenDialog: true,
-        ),
-      );
+  static Future<Uint8List?> open(
+    BuildContext context,
+    Uint8List bytes, {
+    bool face = false,
+  }) => Navigator.of(context).push<Uint8List>(
+    MaterialPageRoute(
+      builder: (_) => PhotoCropScreen(bytes: bytes, face: face),
+      fullscreenDialog: true,
+    ),
+  );
+
+  /// 얼굴 동그라미의 지름 — 틀 폭에 대한 비율(시안 601 / 1022).
+  static const double faceRatio = 601 / 1022;
 
   @override
   State<PhotoCropScreen> createState() => _PhotoCropScreenState();
@@ -45,6 +58,9 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
 
   /// 저장 그림의 최대 가로(px) — 미리 보기 큰 칸(1014)보다 조금 크게.
   static const int _outWidth = 1080;
+
+  /// 얼굴 사진의 최대 한 변(px) — 메인 동그라미(398)의 두 배쯤.
+  static const int _faceOut = 800;
 
   static const _titleInk = Color(0xFF585960);
   static const _guideInk = Color(0xFF4F5258);
@@ -153,14 +169,23 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
     if (img == null || _saving || _frame == Size.zero) return;
     setState(() => _saving = true);
     final k = _coverScale * _zoom;
-    final src = Rect.fromLTWH(
+    final whole = Rect.fromLTWH(
       -_offset.dx / k,
       -_offset.dy / k,
       _frame.width / k,
       _frame.height / k,
     );
-    final outW = src.width < _outWidth ? src.width.round() : _outWidth;
-    final outH = (outW / _aspect).round();
+    // 얼굴은 틀 가운데 동그라미에 외접하는 정사각형만.
+    final src = widget.face
+        ? Rect.fromCenter(
+            center: whole.center,
+            width: whole.width * PhotoCropScreen.faceRatio,
+            height: whole.width * PhotoCropScreen.faceRatio,
+          )
+        : whole;
+    final limit = widget.face ? _faceOut : _outWidth;
+    final outW = src.width < limit ? src.width.round() : limit;
+    final outH = widget.face ? outW : (outW / _aspect).round();
 
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawImageRect(
@@ -188,7 +213,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
     final s = DesignCanvas.scaleOf(context);
     final safeTop = MediaQuery.paddingOf(context).top;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
-    // 시안의 [등록하기] 아랫변(2295+139=2434) → 캔버스 아랫변(2640).
+    // 시안의 [완료] 아랫변(2295+139=2434) → 캔버스 아랫변(2640).
     final bottomGap = (206 * s).clamp(safeBottom + 12, double.infinity);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -293,8 +318,9 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
               onTap: _register,
               child: Opacity(
                 opacity: _image == null || _saving ? 0.5 : 1,
+                // [완료](2026-12-02 판부터 — 예전 [등록하기]를 바꿨다). 프로필 편집 화면들과 같은 그림.
                 child: const ArtImage(
-                  '$_dir/button_register.png',
+                  '$_dir/button_finish.png',
                   width: 808,
                   height: 139,
                 ),
@@ -353,10 +379,28 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
             ),
           ),
           // 3×3 기준선 — 틀 그림에는 테두리만 있고 선은 시안 화면에만 있다(2026-11-28 사용자 요청).
-          // 시안 실측: 굵기 2 · 흰색 75%.
-          IgnorePointer(
-            child: CustomPaint(painter: _GridPainter(strokeWidth: 2 * s)),
-          ),
+          // 시안 실측: 굵기 2 · 흰색 75%. 얼굴 사진은 선 대신 동그라미 + 십자 그림.
+          if (widget.face)
+            IgnorePointer(
+              child: Center(
+                child: FractionallySizedBox(
+                  widthFactor: PhotoCropScreen.faceRatio,
+                  child: const AspectRatio(
+                    aspectRatio: 1,
+                    child: Image(
+                      image: AssetImage(
+                        'assets/images/scene_profile/face_edit/frame_profile_facephotoediting.png',
+                      ),
+                      fit: BoxFit.fill,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            IgnorePointer(
+              child: CustomPaint(painter: _GridPainter(strokeWidth: 2 * s)),
+            ),
           // 틀 그림(회색 둥근 테두리) — 틀 크기에 맞춰 늘인다.
           IgnorePointer(
             child: Image.asset(

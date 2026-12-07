@@ -19,8 +19,8 @@ disable-model-invocation: true
 |---|---|
 | 기획서 | **8장 프로필 · 8-1 작성하기**(261002판부터 번호가 바로잡혔다 — 260919까지는 두 번째 `7.`) |
 | UI | **`D:\Plan_Chat\UI\Scene_Profile\`** `Create/`(작성하기) · `Preview/`(미리 보기) — 좌표는 각 `Example/`의 `*좌표.png` · 🚨 **2026-11-15부터 그래픽은 `달빛톡 드라이브\그래픽 소스\프로필 화면\`**(옛 `UI\Scene_Profile`와 같은 것, 폴더 이름만 한글). **시안은 `Example/` 없이 섞여 온다 — 파일명이 한글이고 완성된 화면이면 참고 화면이지 리소스가 아니다.** 옛 이름 대조표는 `.claude/content-sessions.md` §1 |
-| 에셋 | `assets/images/scene_profile/{create,preview}/` + `create/ja/` — 새 폴더면 **`pubspec.yaml`에 줄을 넣고 완전 재빌드**(폴더 선언은 재귀가 아니다). 전달 이름의 `_kr`/`_jp`는 떼고 넣는다(08 §0-3) |
-| 클라 | `lib/features/profile/` — `profile_screen.dart`([작성하기]) · `profile_preview_screen.dart` · 위젯 `profile_preview_view.dart`(**남도 보는 창**) · `profile_tag_chip.dart` · `profile_notice_dialog.dart` · 시트 `interests_edit_sheet.dart`·`regions_edit_sheet.dart` · 목록·한도·칩 그림 `profile_catalog.dart` |
+| 에셋 | `assets/images/scene_profile/{main,face_edit,preview}/` + `main/ja/`(새 UI 2026-12-07 — 편집 화면 그림은 `scene_login/step*`을 같이 쓴다, 대조 도구 SHARED) · `create/`는 지역 칩 한 장만 남음 — 새 폴더면 **`pubspec.yaml`에 줄을 넣고 완전 재빌드**(폴더 선언은 재귀가 아니다). 전달 이름의 `_kr`/`_jp`는 떼고 넣는다(08 §0-3) |
+| 클라 | `lib/features/profile/` — `profile_screen.dart`(**새 프로필 메인**, 2026-12-07) · `profile_preview_screen.dart` · 위젯 `profile_preview_view.dart`(**남도 보는 창**) · `profile_tag_chip.dart` · 목록·한도·칩 그림 `profile_catalog.dart`. 🚨 **편집 화면 여섯은 따로 없다** — 온보딩 STEP 화면(`nickname/intro/interest/residence_step_screen.dart`)의 `edit: true` + 사진 편집 `PhotoCropScreen(face:)`. 판(`OnboardingFrame`)의 `step: null`이 편집 모드 |
 | 서버 | `server/.../profile/` (V28) |
 | 공용 | 상대 프로필 보기 `postinfo/presentation/screens/profile_view_screen.dart`(대화방·친구·가든이 부른다 — 그림은 `ProfilePreviewView`) · 사진 시트 `shared/widgets/photo_source_sheet.dart` |
 | 문서 | `01` profile API · `02` `user_profiles`·관심사·지역 · **`08` §0-2(관심사)·§0-3(프로필 그림)** · `10` §0-3 · `13` |
@@ -28,6 +28,14 @@ disable-model-invocation: true
 | 🆕 타이틀 화면 | **로그인 화면 = 앱을 처음 켜면 나오는 타이틀 화면**(2026-11-21 이 세션으로) — 기획서 **2장 로그인**. 클라 `lib/features/auth/presentation/screens/login_screen.dart` · 공급자 토큰 단계 `lib/features/auth/data/social/social_sign_in.dart` · 서버 `server/.../auth/`(`social/` 검증기 넷) · 배경 `assets/images/login_bg.jpg`. 아래 **"타이틀 화면"** 절을 볼 것 |
 | 🆕 온보딩 | **가입 정보 입력 = 타이틀 다음 화면들**(2026-11-21 이 세션으로) — 기획서 **2-1 프로필 생성 · 2-2 회원 생성 프로세스**. 닉네임(10자 · 특수문자·이모지 금지 · 중복 · 금지어 → [MSG NUM2]) → 출생년도(만 18세 미만 → [MSG NUM3]) → 성별·국가. 클라 `lib/features/onboarding/`(`nickname_screen` · `birth_year_screen` · `gender_country_screen` · `onboarding_scaffold` · `onboarding_provider`) · 서버 `GET /profile/nickname:check` · `POST /profile`(`server/.../profile/` — 닉네임 검사 `NicknameValidator`, 테스트 있음) · 로그인 응답 `status`(NEW · PROFILE_REQUIRED → 온보딩으로) · 배경 `onboarding_1~3.jpg` · 문서 `01` §1.2 |
 | 인접 | Prime·루나는 이제 프로필에 없다(상단 버튼·포스트 화면이 연다) |
+
+## 🔑 새 프로필 UI — 2026-12-07 (07 §4 그날 [프로필])
+
+- 메인 줄 다섯(닉네임 · 프로필 사진 · 자기 소개 · 관심사 · 거주 지역) + 머리(닉네임 · [미리보기] · 얼굴 동그라미 + 카메라). **진행도·사진 [제거]는 없다**(새 시안에 자리 없음).
+- 편집 = 온보딩 STEP 화면 편집 모드 — [완료] 규칙도 온보딩과 같다(MSG5~17). `<`는 저장 없이 닫는다.
+- 서버: `PUT /me/nickname`(가입과 같은 검사, 같으면 그대로) · `PUT /me/residence`(나라 + 세부 지역 — **나라도 바뀐다**).
+- 얼굴 사진 = 동그라미 편집 → 정사각형 PNG. 자유 사진 = 2:3.
+- 메인 `<`는 포스트 탭으로. 로그아웃은 머리 `…`(시안에 자리 없음 — 사용자 11-15 "그 위치에 그대로").
 
 ## 🔑 타이틀 화면 · 온보딩 — 2026-11-21 그림 반영 (07 §4 그날 [프로필])
 

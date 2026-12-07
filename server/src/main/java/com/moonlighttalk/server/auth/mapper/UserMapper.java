@@ -22,6 +22,12 @@ public interface UserMapper {
                         @Param("gender") String gender,
                         @Param("country") String country);
 
+    /** 닉네임만 바꾼다 — 새 프로필 UI [닉네임 수정](2026-12-07). */
+    void updateNickname(@Param("id") String id, @Param("nickname") String nickname);
+
+    /** 거주 국가만 바꾼다 — 새 프로필 UI [거주 지역 수정](2026-12-07). 지역은 {@code ProfileMapper}가 함께 바꾼다. */
+    void updateCountry(@Param("id") String id, @Param("country") String country);
+
     int countByNickname(@Param("nickname") String nickname);
 
     /** 약관 동의(V34). 필수 둘은 동의 시각, 선택(광고성 정보 수신)은 여부와 시각. */

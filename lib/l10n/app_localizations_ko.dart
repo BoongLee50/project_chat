@@ -72,7 +72,7 @@ class L10nKo extends L10n {
   String get onboardingResidenceQuestion => '거주 지역을 선택해 주세요';
 
   @override
-  String get onboardingResidenceNote => '등록된 프로필은 나중에 수정할 수 있어요';
+  String get onboardingResidenceNote => '등록된 거주지는 나중에 수정할 수 있어요';
 
   @override
   String get onboardingResidenceCountry => '거주 국가';
@@ -248,7 +248,7 @@ class L10nKo extends L10n {
   String get onboardingPhotoCameraDesc => '카메라로 사진을 바로 촬영해요.';
 
   @override
-  String get onboardingPhotoEditTitle => '사진 수정하기';
+  String get onboardingPhotoEditTitle => '사진 편집하기';
 
   @override
   String get onboardingPhotoEditDrag => '드래그하여 이동';
@@ -913,6 +913,21 @@ class L10nKo extends L10n {
 
   @override
   String get profileLogout => '로그아웃';
+
+  @override
+  String get profileMainNickname => '닉네임';
+
+  @override
+  String get profileMainPhoto => '프로필 사진';
+
+  @override
+  String get profileMainIntro => '자기 소개';
+
+  @override
+  String get profileMainPreview => '미리보기';
+
+  @override
+  String get profileMainFaceChange => '얼굴 사진 바꾸기';
 
   @override
   String get profileCreatePhotoDesc => '얼굴 사진과 나를 표현할 사진 한 장씩을 담아 주세요.';

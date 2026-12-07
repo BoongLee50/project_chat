@@ -453,6 +453,45 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-07 [프로필] — 새 프로필 UI(`그래픽 소스\프로필 화면` 일곱 폴더) · 닉네임 변경 · 거주 지역 수정 API
+
+그 외 세션이 09 프로필 줄에 남긴 "새 프로필 UI 그래픽 도착 — 미반영"을 반영했다. **기획서는 261128 그대로**(8장은 옛 [작성하기]) — 새 화면은 시안만 있어 UI는 시안, 동작은 기존 규칙(온보딩 STEP·기획서 2장 MSG)을 그대로 따랐다.
+
+**화면 구조** — 메인 한 장 + 편집 화면 여섯. 편집 화면은 시안이 **온보딩 STEP 화면과 같은 그림·같은 좌표**라(대조 도구가 바이트까지 같다고 알려 줌) 화면을 새로 만들지 않고 STEP 화면에 **편집 모드**를 넣었다:
+
+| 메인 줄 | 누르면 | 저장 |
+|---|---|---|
+| 얼굴 사진(카메라 `button_profile_face`) | [프로필 사진 추가] 시트 → [사진 편집하기] **동그라미 모드**(`frame_profile_facephotoediting` 601×601) | 동그라미에 외접하는 **정사각형 PNG**(≤800)를 `PUT /me/profile-photo` |
+| 닉네임 | `NicknameStepScreen(edit: true)` | `PUT /me/nickname` 🆕 |
+| 프로필 사진(자유 사진) | 시트 → [사진 편집하기] 2:3 | `PUT /me/profile-main-photo`(PNG) |
+| 자기 소개 | `IntroStepScreen(edit: true)` — 지금 글을 채우고 **자판을 띄워** 연다(시안 메모) | `PUT /me/intro` |
+| 관심사 | `InterestStepScreen(edit: true)` — 스크롤 칸이 흰 판 윗변(700)부터, 질문 768 | `PUT /me/interests` |
+| 거주 지역 | `ResidenceStepScreen(edit: true)` | `PUT /me/residence` 🆕(나라 + 세부 지역 함께) |
+
+- `OnboardingFrame`: `step: null`이면 편집 모드 — 진행 표시·`STEP` 배지 없음, **왼쪽 위 `<`**(`scene_talk/application_received/button_back.png`, 52×98 @ 65,64 — 상태바에 걸리면 그 아래), 아래는 `<` `>` 대신 **[완료]**(`button_finish` 808×139 @ 131,2295, 한·일). `fitFor`가 버튼 높이·아래 여백을 받는다(139/206).
+- 편집 모드의 [완료] 규칙은 온보딩과 같다 — 닉네임(빈칸 MSG14 · 길이 MSG10 · 이유별 MSG11~13, **그대로면 그냥 닫는다**) · 자기소개(빈칸이면 MSG16 확인 · 1자 막음) · 관심사(0개면 MSG9 확인 · 넷째는 MSG8 토스트) · 거주(세 줄 다, MSG5~7). `<`는 저장하지 않고 닫는다.
+- 메인(`profile_screen.dart` 전면 재작성): 머리(보라 `back_porfile_maintop` + 흰 판 윗변 · 닉네임 흰 글자 · [미리보기] `button_preview` 한·일 · 얼굴 동그라미 `frame_profile_face` + 사진/성별 그림 `frame_profile_man/womanface` · 카메라) + 줄 다섯(이름 95 · 값 446 · `>` `button_next_grey` 946 · 줄 사이 보라 선 = 약관 화면 `icon_porfile_agreefillbar`). 빈 사진 칸은 **성별 그림**(`button_profile_mansphoto`/`womansphoto` 310×430). 거주 지역 값은 **"경기도, 성남"**(`ProfileCatalog.areaPlaceLabel` 🆕). 머리 배경은 포스트·가든처럼 **상태바 뒤까지** 끌어올린다. 머리는 고정, 줄은 스크롤(자기소개 300자).
+
+**판단으로 정한 것**(시안·기획서에 없음 — 바꾸려면 말해 달라):
+1. 옛 [작성하기]의 **진행도(25%씩)와 사진 [제거]는 없앴다** — 새 시안에 자리가 없다(시트도 앨범/촬영 둘뿐). 사진은 바꿀 수만 있다.
+2. 메인 왼쪽 위 `<`는 탭 화면이라 돌아갈 곳이 없어 **포스트 탭으로** 보낸다.
+3. 닉네임 편집은 시안의 빈칸 안내 대신 **지금 닉네임을 채워** 연다(자기소개는 시안 메모가 그렇게 하라고 한다 — 같이 맞췄다).
+4. 자기소개·관심사가 비었으면 메인에서 그 줄 아래를 **비워 둔다**(안내 글 없음).
+5. 거주 지역 수정은 **나라도 바꾼다**(`users.country`) — 시안에 [거주 국가] 줄이 있다. 나라는 번역 [원문보기] 켜짐·국기에 쓰인다.
+6. 🚧 로그아웃은 시안에 자리가 없다 — 머리 오른쪽 위 `…`에 그대로(사용자 2026-11-15 "그 위치에 그대로").
+
+**함께 고친 것**:
+- 온보딩 STEP 7 빈칸이 **성별 그림**으로(`button_profile_manphoto`/`womanphoto`, 12-07 판 시안) — 옛 `button_profile_photo`는 드라이브에서 빠져 지웠다.
+- [사진 편집하기] 아래 버튼이 `button_register`([등록하기]) → **`button_finish`([완료])**(12-02 판 — 드라이브에서 `button_register`가 빠졌다). 제목 문구도 시안대로 **"사진 수정하기" → "사진 편집하기"**.
+- STEP 3 안내 문구가 시안과 달랐다 — *"등록된 프로필은…"* → **"등록된 거주지는 나중에 수정할 수 있어요"**(일 「登録した居住地は後から編集できます」). 편집 시안도 같은 문구.
+- 옛 [작성하기] 전용 코드·그림 정리: `interests_edit_sheet` · `regions_edit_sheet` · `profile_notice_dialog`(→ 09의 "alert로 바꿀 수 있다" 기록도 해소) · `MeProfile.filledSteps` · `scene_profile/create/` 그림 16장(남은 것 `region_seoul.png` 하나 — 지역 칩 그림). 쓰이지 않게 된 ARB 키(`profileCreate*` 등)는 남겨 두었다.
+- 대조 도구: `KOREAN_DIRS` 일곱 짝(`scene_profile/main` · `face_edit` · `nickname` · `photo_edit` · `intro` · `interest` · `residence`) + `SHARED` 40줄 → 프로필·로그인 폴더 대조 깨끗(남은 🆕는 포스트·상점 몫).
+
+**서버**(마이그레이션 없음): `PUT /me/nickname`(`NicknameRequest` · `ProfileService.updateNickname` — 같으면 그대로) · `PUT /me/residence`(`ResidenceRequest` 나라 `KR|JP` · 코드 `XX00-00` · 앞 두 글자 = 나라). `UserMapper.updateNickname`·`updateCountry`. `verify_profile.py` §6·§7 추가 — **28/28**(8081).
+
+**확인**: `flutter analyze` 깨끗 · `flutter test` 56/56 · 에뮬(Pixel_10, 8081)에서 메인 · 닉네임 수정 → 저장 · 자기소개(채움 + 자판) · 관심사(넷째 토스트 · 바꿔 저장) · 거주 지역(세부 바꿔 저장) · 얼굴 사진(앨범 → 동그라미 편집 → 저장) 모두 눈으로 봤다. 테스트 계정(`mock-dev-apple`)은 원래 값으로 되돌렸다. ⚠️ 8080은 옛 코드 그대로 — 새 API 둘이 없다(재기동 필요). 📱 실기기는 아직.
+⚠️ 상태바가 높은 기기(에뮬 Pixel_10)에서는 `<`가 상태바 아래로 내려오며 필기체 `Profile`의 머리에 살짝 겹친다(시안은 상태바를 안 셈).
+
 ### 2026-12-07 [포스트] — 12-01~02 그래픽 중 메인 화면 몫 · 삭제 팝업 제목 · 261128 3-1 문구 · 일본어 안내 문구 겹침
 
 09 포스트 줄에 그 외·프로필 세션이 남긴 기록 넷 중 **메인 화면에 닿는 것**만 반영했다(이 PC · 8080은 켜져 있던 것 그대로, 재기동 안 함):

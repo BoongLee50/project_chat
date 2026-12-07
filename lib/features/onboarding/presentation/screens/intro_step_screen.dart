@@ -8,6 +8,9 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../profile/data/models/profile_catalog.dart';
+import '../../../../core/error/error_messages.dart';
+import '../../../auth/presentation/providers/session_provider.dart';
+import '../../../profile/presentation/providers/profile_edit_provider.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_frame.dart';
 import '../widgets/sliced_art.dart';
@@ -19,8 +22,15 @@ import '../widgets/sliced_art.dart';
 /// 비어 있으면 안내 다섯 줄(제목 한 줄 + 예시 질문 넷)을 보이고, 쓰기 시작하면 그 자리에 쓴 글이 나온다
 /// (상자 안에서만 스크롤). 한도는 프로필과 같은 **300자**(코드포인트, 띄어쓰기 포함 — `ProfileCatalog.maxIntro`).
 /// 비우면 MSG16 확인 팝업([네]면 넘어감), 1자면 막고 이유(기획서 261128 — 최소 2자, 사용자 2026-11-28 "기획서대로").
+///
+/// [edit]면 **프로필 [자기소개 편집]**(`프로필 화면. 프로필_자기소개 편집 화면`, 2026-12-07) — 시안 메모대로 *"기존에 작성된 내용 출력.
+/// 하단 키보드도 같이 출력. 작성된 내용이 없으면 … 가이드 내용 적용"*: 지금 소개를 채우고 자판을 띄워 연다.
+/// [완료]는 같은 규칙(빈칸 MSG16 · 1자 막음)을 거쳐 `PUT /me/intro`로 저장하고 닫는다. 안내 두 줄은 시안대로 `*` 없이.
 class IntroStepScreen extends ConsumerStatefulWidget {
-  const IntroStepScreen({super.key});
+  const IntroStepScreen({super.key, this.edit = false});
+
+  /// 프로필 편집 모드.
+  final bool edit;
 
   @override
   ConsumerState<IntroStepScreen> createState() => _IntroStepScreenState();
@@ -34,14 +44,23 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
   static const _minIntro = 2;
 
   late final TextEditingController _text = TextEditingController(
-    text: ref.read(onboardingProvider).intro,
+    text: widget.edit
+        ? ref.read(sessionProvider).profile?.intro ?? ''
+        : ref.read(onboardingProvider).intro,
   );
   final FocusNode _focus = FocusNode();
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     _text.addListener(() => setState(() {}));
+    // 편집은 자판을 띄워 연다(시안 메모).
+    if (widget.edit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focus.requestFocus();
+      });
+    }
   }
 
   @override
@@ -59,7 +78,12 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
     }
   }
 
-  void _save() => ref.read(onboardingProvider.notifier).setIntro(_text.text);
+  /// 온보딩은 적을 때마다 가입 초안에 남긴다(편집은 [완료]에서 서버로).
+  void _save() {
+    if (!widget.edit) {
+      ref.read(onboardingProvider.notifier).setIntro(_text.text);
+    }
+  }
 
   /// 300자를 넘기려 하면 토스트로 이유를 말한다(프로필 [작성하기]와 같은 문구).
   void _tooLong() {
@@ -191,7 +215,7 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
     final empty = _text.text.isEmpty;
 
     return OnboardingFrame(
-      step: 6,
+      step: widget.edit ? null : 6,
       illustration: OnboardingArt.illustIntro,
       illustrationAt: const Offset(594, 167),
       illustrationSize: const Size(376, 393),
@@ -233,11 +257,13 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
                       OnboardingFrame.bulletText(
                         l10n.onboardingIntroGuidePrivacy,
                         s,
+                        star: !widget.edit,
                       ),
                       SizedBox(height: 14 * s),
                       OnboardingFrame.bulletText(
                         l10n.onboardingIntroGuideEdit,
                         s,
+                        star: !widget.edit,
                       ),
                     ],
                   ),
@@ -248,6 +274,10 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
         },
       ),
       onBack: () {
+        if (widget.edit) {
+          Navigator.of(context).pop();
+          return;
+        }
         _save();
         context.go(Routes.onboardingNickname);
       },
@@ -263,7 +293,21 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
         } else if (text.runes.length < _minIntro) {
           return l10n.onboardingMsgIntroShort;
         }
-        if (context.mounted) context.go(Routes.onboardingPhoto);
+        if (!context.mounted) return null;
+        if (!widget.edit) {
+          context.go(Routes.onboardingPhoto);
+          return null;
+        }
+        if (_saving) return null;
+        _saving = true;
+        final error = text == (ref.read(sessionProvider).profile?.intro ?? '')
+            ? null
+            : await ref.read(profileEditActionsProvider).updateIntro(text);
+        _saving = false;
+        if (error != null) {
+          return context.mounted ? errorMessage(l10n, error) : null;
+        }
+        if (context.mounted) Navigator.of(context).pop();
         return null;
       },
     );

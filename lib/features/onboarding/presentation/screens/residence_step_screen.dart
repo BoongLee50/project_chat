@@ -6,6 +6,9 @@ import '../../../../app/router.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../profile/data/models/profile_catalog.dart';
+import '../../../../core/error/error_messages.dart';
+import '../../../auth/presentation/providers/session_provider.dart';
+import '../../../profile/presentation/providers/profile_edit_provider.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_frame.dart';
 
@@ -20,8 +23,14 @@ import '../widgets/onboarding_frame.dart';
 ///   2026-11-28)이고, **세부 지역 코드**가 활동 지역 1곳으로 저장된다(남이 보는 프로필도 나중에 세부까지 보여 준다).
 /// - 순서를 지킨다: 나라를 바꾸면 지역·세부가, 지역을 바꾸면 세부가 비워진다. 지역을 안 고르고 세부를 누르면
 ///   막지 않고 먼저 지역을 고르라고 말한다. 세 줄을 다 골라야 넘어간다.
+///
+/// [edit]면 **프로필 [거주 지역 수정]**(`프로필 화면. 프로필_거주지역 수정 화면`, 2026-12-07) — 지금 나라·지역·세부를 채워 열고,
+/// 같은 규칙(세 줄 다)을 거쳐 [완료]에서 `PUT /me/residence`(나라 + 세부 지역 한 곳)로 저장하고 닫는다.
 class ResidenceStepScreen extends ConsumerStatefulWidget {
-  const ResidenceStepScreen({super.key});
+  const ResidenceStepScreen({super.key, this.edit = false});
+
+  /// 프로필 편집 모드.
+  final bool edit;
 
   @override
   ConsumerState<ResidenceStepScreen> createState() =>
@@ -29,9 +38,28 @@ class ResidenceStepScreen extends ConsumerStatefulWidget {
 }
 
 class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
+  // 편집 모드의 값(온보딩은 가입 초안 `onboardingProvider`).
+  String? _country;
+  String? _region;
+  String? _place;
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
+    if (widget.edit) {
+      final profile = ref.read(sessionProvider).profile;
+      final regions = profile?.regions ?? const <String>[];
+      final code = regions.isEmpty
+          ? null
+          : ProfileCatalog.canonRegion(regions.first);
+      _country =
+          profile?.country ??
+          (code == null ? null : ProfileCatalog.countryOf(code));
+      _region = code == null ? null : ProfileCatalog.areaOf(code)?.code;
+      _place = code == null ? null : ProfileCatalog.placeOf(code)?.code;
+      return;
+    }
     // 첫 진입이면 앱 언어의 나라로 골라 둔다(첫 프레임 뒤 — build 중 상태 변경 금지).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || ref.read(onboardingProvider).country != null) return;
@@ -89,18 +117,38 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
+    final edit = widget.edit;
     final form = ref.watch(onboardingProvider);
     final notifier = ref.read(onboardingProvider.notifier);
-    final country = form.country;
-    final region = form.region;
-    final place = form.place;
+    final country = edit ? _country : form.country;
+    final region = edit ? _region : form.region;
+    final place = edit ? _place : form.place;
+
+    // 순서를 지킨다(나라 → 지역 → 세부) — 온보딩 초안의 setCountry/setRegion과 같은 규칙.
+    void setCountry(String code) => edit
+        ? setState(() {
+            if (_country != code) {
+              _region = null;
+              _place = null;
+            }
+            _country = code;
+          })
+        : notifier.setCountry(code);
+    void setRegion(String code) => edit
+        ? setState(() {
+            if (_region != code) _place = null;
+            _region = code;
+          })
+        : notifier.setRegion(code);
+    void setPlace(String code) =>
+        edit ? setState(() => _place = code) : notifier.setPlace(code);
 
     Future<void> pickCountry() async {
       final code = await _pick([
         for (final c in ProfileCatalog.countries)
           (c, ProfileCatalog.countryLabel(l10n, c)),
       ], country);
-      if (code != null) notifier.setCountry(code);
+      if (code != null) setCountry(code);
     }
 
     void toast(String message) {
@@ -115,7 +163,7 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
         for (final area in ProfileCatalog.areasOf(country))
           (area.code, ProfileCatalog.areaLabel(l10n, area.code)),
       ], region);
-      if (code != null) notifier.setRegion(code);
+      if (code != null) setRegion(code);
     }
 
     Future<void> pickDetail() async {
@@ -128,11 +176,11 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
         for (final p in area.places)
           (p.code, ProfileCatalog.cityLabel(l10n, p.code)),
       ], place);
-      if (code != null) notifier.setPlace(code);
+      if (code != null) setPlace(code);
     }
 
     return OnboardingFrame(
-      step: 3,
+      step: edit ? null : 3,
       illustration: OnboardingArt.illustResidence,
       illustrationAt: const Offset(557, 150),
       illustrationSize: const Size(428, 403),
@@ -165,13 +213,35 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
           onTap: pickDetail,
         ),
       ],
-      onBack: () => context.go(Routes.onboardingBirth),
+      onBack: () => edit
+          ? Navigator.of(context).pop()
+          : context.go(Routes.onboardingBirth),
       onNext: () async {
         // 기획서 261128 MSG5 · 6 · 7(국가는 앱 언어의 나라로 미리 골라 두어 MSG5는 거의 안 나온다 — 사용자 2026-11-28).
         if (country == null) return l10n.onboardingMsgCountry;
         if (region == null) return l10n.onboardingMsgRegion;
         if (place == null) return l10n.onboardingMsgDetail;
-        context.go(Routes.onboardingInterest);
+        if (!edit) {
+          context.go(Routes.onboardingInterest);
+          return null;
+        }
+        final profile = ref.read(sessionProvider).profile;
+        final unchanged =
+            profile?.country == country &&
+            (profile?.regions ?? const <String>[]).length == 1 &&
+            ProfileCatalog.canonRegion(profile!.regions.first) == place;
+        if (!unchanged) {
+          if (_saving) return null;
+          _saving = true;
+          final error = await ref
+              .read(profileEditActionsProvider)
+              .updateResidence(country: country, code: place);
+          _saving = false;
+          if (error != null) {
+            return context.mounted ? errorMessage(l10n, error) : null;
+          }
+        }
+        if (context.mounted) Navigator.of(context).pop();
         return null;
       },
     );

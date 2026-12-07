@@ -96,4 +96,28 @@ check('3개 저장', call('PUT', '/me/interests', ta, {'codes': ['INT006', 'INT0
 st, _ = call('PUT', '/me/interests', ta, {'codes': ['INT006', 'INT016', 'INT001', 'INT036']})
 check('4개 → 400', st == 400, st)
 
+print('\n== 6. 닉네임 변경(PUT /me/nickname, 새 프로필 UI 2026-12-07) ==')
+check('지금과 같은 이름 → 200(그대로)', call('PUT', '/me/nickname', ta, {'nickname': 'vprofA'})[0] == 200)
+st, body = call('PUT', '/me/nickname', ta, {'nickname': 'vprofB'})
+check('남이 쓰는 이름 → 409 NICKNAME_DUPLICATE', st in (400, 409) and 'NICKNAME_DUPLICATE' in str(body), (st, body))
+st, body = call('PUT', '/me/nickname', ta, {'nickname': 'a!'})
+check('특수문자 → NICKNAME_FORMAT', 'NICKNAME_FORMAT' in str(body), (st, body))
+st, body = call('PUT', '/me/nickname', ta, {'nickname': '가' * 11})
+check('11자 → NICKNAME_FORMAT', 'NICKNAME_FORMAT' in str(body), (st, body))
+check('새 이름 저장', call('PUT', '/me/nickname', ta, {'nickname': 'vprofA2'})[0] == 200)
+check('  → /me에 보인다', call('GET', '/me', ta)[1]['nickname'] == 'vprofA2')
+call('PUT', '/me/nickname', ta, {'nickname': 'vprofA'})
+
+print('\n== 7. 거주 지역(PUT /me/residence) ==')
+check('JP + JP13-01 저장', call('PUT', '/me/residence', ta, {'country': 'JP', 'code': 'JP13-01'})[0] == 200)
+me = call('GET', '/me', ta)[1]
+check('  → 나라 JP · 지역 [JP13-01]', me['country'] == 'JP' and me['regions'] == ['JP13-01'], (me['country'], me['regions']))
+st, _ = call('PUT', '/me/residence', ta, {'country': 'KR', 'code': 'JP13-01'})
+check('나라와 안 맞는 코드 → 400', st == 400, st)
+st, _ = call('PUT', '/me/residence', ta, {'country': 'KR', 'code': 'KR01'})
+check('세부 아닌 지역 코드 → 400', st == 400, st)
+st, _ = call('PUT', '/me/residence', ta, {'country': 'US', 'code': 'US01-01'})
+check('모르는 나라 → 400', st == 400, st)
+call('PUT', '/me/residence', ta, {'country': 'KR', 'code': 'KR01-01'})
+
 check.finish()

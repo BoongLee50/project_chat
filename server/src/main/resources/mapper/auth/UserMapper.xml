@@ -37,6 +37,14 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updateNickname">
+        UPDATE users SET nickname = #{nickname} WHERE id = #{id}
+    </update>
+
+    <update id="updateCountry">
+        UPDATE users SET country = #{country} WHERE id = #{id}
+    </update>
+
     <update id="updateConsents">
         UPDATE users
         SET terms_agreed_at = #{termsAgreedAt}, privacy_agreed_at = #{privacyAgreedAt},

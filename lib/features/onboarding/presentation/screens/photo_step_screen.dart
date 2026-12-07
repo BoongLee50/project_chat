@@ -15,7 +15,7 @@ import '../widgets/photo_pick_sheet.dart';
 
 /// 온보딩 STEP 7 — 프로필 사진(`그래픽 소스\로그인 화면\7. 프로필 사진 등록 화면`, 2026-11-28). **마지막 단계**.
 ///
-/// 점선 칸(`button_profile_photo`, 510×708)을 누르면 [프로필 사진 추가] 창 → 앨범/카메라 →
+/// 점선 칸(510×708 — **성별 따라** `button_profile_manphoto`/`womanphoto`, 2026-12-07 판)을 누르면 [프로필 사진 추가] 창 → 앨범/카메라 →
 /// [사진 수정하기](확대·이동해 2:3으로 맞추기) → 칸에 **칸 크기·둥글기 그대로** 들어간다(점선은 가려진다).
 /// 바꾸려면 사진을 다시 누른다 — 지우는 `X`는 없다(사용자 2026-11-28).
 ///
@@ -105,8 +105,10 @@ class _PhotoStepScreenState extends ConsumerState<PhotoStepScreen> {
                 behavior: HitTestBehavior.opaque,
                 onTap: _pick,
                 child: photo == null
-                    ? const ArtImage(
-                        '$_dir/button_profile_photo.png',
+                    ? ArtImage(
+                        form.gender == 'MALE'
+                            ? '$_dir/button_profile_manphoto.png'
+                            : '$_dir/button_profile_womanphoto.png',
                         width: 510,
                         height: 708,
                       )

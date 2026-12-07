@@ -7,6 +7,8 @@ import '../../../../app/router.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../auth/presentation/providers/session_provider.dart';
+import '../../../profile/presentation/providers/profile_edit_provider.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onboarding_frame.dart';
 
@@ -15,8 +17,15 @@ import '../widgets/onboarding_frame.dart';
 /// 입력칸은 보라 테두리 그림(`button_profile_nickname`, 906×168) 위에 글자를 얹는다. 오른쪽은 **남은 글자 수**(10부터).
 /// `>`에서 길이(2~10자)를 먼저 보고, 서버(`GET /profile/nickname:check`)가 형식·중복·금지어를 판정한다 —
 /// 못 넘어가면 그 이유를 말한다(서버 `ErrorCode` 문구).
+///
+/// [edit]면 **프로필 [닉네임 수정]**(`프로필 화면. 프로필_닉네임 수정 화면`, 2026-12-07) — 같은 화면에서 STEP 표시를 빼고
+/// 지금 닉네임을 채워 연다. [완료]에서 같은 검사를 거쳐 `PUT /me/nickname`으로 바꾸고 닫는다(그대로면 그냥 닫는다).
+/// 기획서 261128: *"등록된 닉네임은 앱내 [프로필] 목록에서 변경이 가능하다"* — 횟수 제한은 없다.
 class NicknameStepScreen extends ConsumerStatefulWidget {
-  const NicknameStepScreen({super.key});
+  const NicknameStepScreen({super.key, this.edit = false});
+
+  /// 프로필 편집 모드.
+  final bool edit;
 
   @override
   ConsumerState<NicknameStepScreen> createState() => _NicknameStepScreenState();
@@ -28,7 +37,9 @@ class _NicknameStepScreenState extends ConsumerState<NicknameStepScreen> {
   static const _dir = 'assets/images/scene_login/step5';
 
   late final TextEditingController _text = TextEditingController(
-    text: ref.read(onboardingProvider).nickname ?? '',
+    text: widget.edit
+        ? ref.read(sessionProvider).profile?.nickname ?? ''
+        : ref.read(onboardingProvider).nickname ?? '',
   );
   final FocusNode _focus = FocusNode();
   bool _checking = false;
@@ -64,10 +75,16 @@ class _NicknameStepScreenState extends ConsumerState<NicknameStepScreen> {
     if (len == 0) return l10n.onboardingMsgNicknameEmpty;
     if (len < _min || len > _max) return l10n.onboardingMsgNicknameLength;
     if (_checking) return null;
+    if (widget.edit &&
+        value == (ref.read(sessionProvider).profile?.nickname ?? '')) {
+      _focus.unfocus();
+      if (mounted) Navigator.of(context).pop();
+      return null;
+    }
     _checking = true;
-    final error = await ref
-        .read(onboardingProvider.notifier)
-        .checkNickname(value);
+    final error = widget.edit
+        ? await ref.read(profileEditActionsProvider).updateNickname(value)
+        : await ref.read(onboardingProvider.notifier).checkNickname(value);
     _checking = false;
     if (error != null) {
       return switch (error.code) {
@@ -77,8 +94,12 @@ class _NicknameStepScreenState extends ConsumerState<NicknameStepScreen> {
         _ => errorMessage(l10n, error),
       };
     }
-    ref.read(onboardingProvider.notifier).setNickname(value);
     _focus.unfocus();
+    if (widget.edit) {
+      if (mounted) Navigator.of(context).pop();
+      return null;
+    }
+    ref.read(onboardingProvider.notifier).setNickname(value);
     if (mounted) context.go(Routes.onboardingIntro);
     return null;
   }
@@ -89,7 +110,7 @@ class _NicknameStepScreenState extends ConsumerState<NicknameStepScreen> {
     final left = _max - _text.text.characters.length;
 
     return OnboardingFrame(
-      step: 5,
+      step: widget.edit ? null : 5,
       illustration: OnboardingArt.illustNickname,
       illustrationAt: const Offset(522, 204),
       illustrationSize: const Size(460, 365),
@@ -181,6 +202,10 @@ class _NicknameStepScreenState extends ConsumerState<NicknameStepScreen> {
         ),
       ],
       onBack: () {
+        if (widget.edit) {
+          Navigator.of(context).pop();
+          return;
+        }
         ref.read(onboardingProvider.notifier).setNickname(_text.text.trim());
         context.go(Routes.onboardingInterest);
       },

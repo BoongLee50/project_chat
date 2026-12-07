@@ -193,6 +193,30 @@ public class ProfileService {
         profileMapper.touchUpdatedAt(userId);
     }
 
+    /** 닉네임 변경 — 지금 것과 같으면 아무것도 안 한다(자기 이름을 "중복"이라 하지 않게). */
+    @Transactional
+    public void updateNickname(String userId, String nickname) {
+        User user = getUserOrThrow(userId);
+        String value = nickname.trim();
+        if (value.equals(user.getNickname())) {
+            return;
+        }
+        nicknameValidator.validateAvailableOrThrow(value);
+        userMapper.updateNickname(userId, value);
+    }
+
+    /** 거주 국가 + 세부 지역(한 곳). 코드가 그 나라 것이 아니면 400. */
+    @Transactional
+    public void updateResidence(String userId, String country, String code) {
+        if (!code.startsWith(country)) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST,
+                    "거주 지역이 나라와 맞지 않습니다.", "code");
+        }
+        getUserOrThrow(userId);
+        userMapper.updateCountry(userId, country);
+        updateRegions(userId, List.of(code));
+    }
+
     @Transactional
     public void updateRegions(String userId, List<String> codes) {
         profileMapper.deleteRegions(userId);

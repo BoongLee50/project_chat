@@ -17,10 +17,15 @@ class ProfileEditActions {
   Future<ApiException?> updatePhoto(
     List<int> bytes, {
     ProfilePhotoSlot slot = ProfilePhotoSlot.face,
+    String contentType = 'image/jpeg',
   }) => _run(
     () => _ref
         .read(profileApiProvider)
-        .uploadProfilePhoto(bytes: bytes, slot: slot),
+        .uploadProfilePhoto(
+          bytes: bytes,
+          slot: slot,
+          contentType: contentType,
+        ),
   );
 
   Future<ApiException?> deletePhoto([
@@ -35,6 +40,18 @@ class ProfileEditActions {
 
   Future<ApiException?> updateRegions(List<String> codes) =>
       _run(() => _ref.read(profileApiProvider).updateRegions(codes));
+
+  Future<ApiException?> updateNickname(String nickname) =>
+      _run(() => _ref.read(profileApiProvider).updateNickname(nickname));
+
+  Future<ApiException?> updateResidence({
+    required String country,
+    required String code,
+  }) => _run(
+    () => _ref
+        .read(profileApiProvider)
+        .updateResidence(country: country, code: code),
+  );
 
   Future<ApiException?> _run(Future<void> Function() action) async {
     try {

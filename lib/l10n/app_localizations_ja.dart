@@ -72,7 +72,7 @@ class L10nJa extends L10n {
   String get onboardingResidenceQuestion => 'お住まいの地域を選択してください';
 
   @override
-  String get onboardingResidenceNote => '登録したプロフィールは後から編集できます';
+  String get onboardingResidenceNote => '登録した居住地は後から編集できます';
 
   @override
   String get onboardingResidenceCountry => '居住国';
@@ -912,6 +912,21 @@ class L10nJa extends L10n {
 
   @override
   String get profileLogout => 'ログアウト';
+
+  @override
+  String get profileMainNickname => 'ニックネーム';
+
+  @override
+  String get profileMainPhoto => 'プロフィール写真';
+
+  @override
+  String get profileMainIntro => '自己紹介';
+
+  @override
+  String get profileMainPreview => 'プレビュー';
+
+  @override
+  String get profileMainFaceChange => '顔写真を変更';
 
   @override
   String get profileCreatePhotoDesc => '顔写真と、あなたらしい写真を1枚ずつ載せてください。';

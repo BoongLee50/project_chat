@@ -103,6 +103,16 @@ class ProfileApi {
   /// 활동 지역 교체(최대 1). 관심사와 같은 전체 교체 방식.
   Future<void> updateRegions(List<String> codes) =>
       _client.put('/me/regions', body: {'codes': codes});
+
+  /// 닉네임 변경(새 프로필 UI, 2026-12-07) — 가입 때와 같은 규칙. 못 바꾸면 `ApiException`(코드 = 이유).
+  Future<void> updateNickname(String nickname) =>
+      _client.put('/me/nickname', body: {'nickname': nickname});
+
+  /// 거주 국가 + 세부 지역 한 곳을 함께 바꾼다(새 프로필 UI [거주 지역 수정], 2026-12-07).
+  Future<void> updateResidence({
+    required String country,
+    required String code,
+  }) => _client.put('/me/residence', body: {'country': country, 'code': code});
 }
 
 /// 프로필 사진 두 칸(기획서 261002 8-1).

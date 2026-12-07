@@ -226,7 +226,7 @@ abstract class L10n {
   /// No description provided for @onboardingResidenceNote.
   ///
   /// In ko, this message translates to:
-  /// **'등록된 프로필은 나중에 수정할 수 있어요'**
+  /// **'등록된 거주지는 나중에 수정할 수 있어요'**
   String get onboardingResidenceNote;
 
   /// No description provided for @onboardingResidenceCountry.
@@ -556,7 +556,7 @@ abstract class L10n {
   /// No description provided for @onboardingPhotoEditTitle.
   ///
   /// In ko, this message translates to:
-  /// **'사진 수정하기'**
+  /// **'사진 편집하기'**
   String get onboardingPhotoEditTitle;
 
   /// No description provided for @onboardingPhotoEditDrag.
@@ -1758,6 +1758,36 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'로그아웃'**
   String get profileLogout;
+
+  /// 새 프로필 메인(2026-12-07) — 닉네임
+  ///
+  /// In ko, this message translates to:
+  /// **'닉네임'**
+  String get profileMainNickname;
+
+  /// 새 프로필 메인(2026-12-07) — 프로필 사진
+  ///
+  /// In ko, this message translates to:
+  /// **'프로필 사진'**
+  String get profileMainPhoto;
+
+  /// 새 프로필 메인(2026-12-07) — 자기 소개
+  ///
+  /// In ko, this message translates to:
+  /// **'자기 소개'**
+  String get profileMainIntro;
+
+  /// 새 프로필 메인(2026-12-07) — 미리보기
+  ///
+  /// In ko, this message translates to:
+  /// **'미리보기'**
+  String get profileMainPreview;
+
+  /// 새 프로필 메인(2026-12-07) — 얼굴 사진 바꾸기
+  ///
+  /// In ko, this message translates to:
+  /// **'얼굴 사진 바꾸기'**
+  String get profileMainFaceChange;
 
   /// No description provided for @profileCreatePhotoDesc.
   ///
