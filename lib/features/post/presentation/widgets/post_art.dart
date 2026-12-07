@@ -37,6 +37,11 @@ class PostArt {
   static const Offset subtitleAt = Offset(47, 195);
   static const double subtitleFontSize = 34;
 
+  /// 안내 문구가 넘지 말아야 할 오른쪽 끝. 배경의 카메라 그림(x 700~, y 225~)이 문구 줄 바로 아래 걸쳐 있어
+  /// Noto Sans JP로 길어진 일본어 문구(19자 ≈ 646)가 카메라에 닿았다(09 포스트 줄, 2026-11-21 폰트 교체 뒤).
+  /// 이보다 길면 글자만 줄인다 — 한국어(≈ 551)는 그대로다.
+  static const double subtitleRight = 660;
+
   /// 🚨 **Prime은 공용 그림이다** — 가든·대화방·친구·포스트가 `scene_garden/button_prime.png` 한 벌을 쓴다.
   /// 그림·크기는 [GardenArt]를 그대로 따른다(포스트에 따로 두지 않는다 — 사용자 2026-11-15).
   ///
@@ -89,8 +94,10 @@ class PostArt {
   static const String badgePick = '$_garden/button_Pick.png'; // = 전달 `icon_pick`, 같은 그림은 한 벌만(2026-11-15)
   static const Size badgePickSize = Size(144, 71);
 
+  /// 2026-12-01 전달본에서 105×101 → **113×112**로 커졌다. 자리(903, 631)는 그대로라
+  /// 왼쪽 위 모서리를 고정하고 오른쪽·아래로 커진다([deleteRight]가 크기에서 계산한다).
   static const String btnDelete = '$_dir/button_delete.png';
-  static const Size btnDeleteSize = Size(105, 101);
+  static const Size btnDeleteSize = Size(113, 112);
 
   static const String btnShare = '$_dir/button_postmake.png';
   static const Size btnShareSize = Size(418, 103);

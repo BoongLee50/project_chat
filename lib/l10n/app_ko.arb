@@ -138,7 +138,7 @@
     }
   },
   "homeEmptyHint": "달빛 아래의 지금을 포스트해 보세요.\n새로운 대화의 시작이 될 수 있어요.",
-  "homeAlbumPass": "포스트 앨범 패스",
+  "homeAlbumPass": "포스트 앨범",
   "homeAlbumPassRemaining": "{days}일 남음",
   "@homeAlbumPassRemaining": {
     "placeholders": {
@@ -164,6 +164,8 @@
     "description": "보고 있는 사진을 대표 사진으로 지정하는 버튼. 화면에는 그림(btn_top_*)이 나가고 이 문구는 접근성 라벨로 쓴다"
   },
   "homeMainPhotoSet": "TOP 사진으로 지정했어요.",
+  "homeDeletePhotoTitle": "사진 삭제",
+  "@homeDeletePhotoTitle": {"description": "사진 삭제 확인 팝업 제목 — 시안 팝업창/사진 삭제 팝업"},
   "homeDeletePhotoConfirm": "이 사진을 삭제할까요?",
   "@homeDeletePhotoConfirm": {
     "description": "삭제 버튼을 누르면 뜨는 확인 팝업(기획서 지정 문구)"

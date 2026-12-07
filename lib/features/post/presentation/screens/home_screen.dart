@@ -246,14 +246,20 @@ class _Header extends StatelessWidget {
           Positioned(
             left: x(PostArt.subtitleAt.dx),
             top: y(PostArt.subtitleAt.dy),
-            child: Text(
-              L10n.of(context).homeSubtitle,
-              maxLines: 1,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: PostArt.subtitleFontSize * s,
-                fontWeight: FontWeight.w500,
-                height: 1.0,
+            // 배경 카메라 그림에 닿지 않게 폭을 막고, 넘치면 글자만 줄인다(일본어).
+            width: (PostArt.subtitleRight - PostArt.subtitleAt.dx) * s,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                L10n.of(context).homeSubtitle,
+                maxLines: 1,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: PostArt.subtitleFontSize * s,
+                  fontWeight: FontWeight.w500,
+                  height: 1.0,
+                ),
               ),
             ),
           ),
@@ -351,9 +357,12 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
   Future<void> _delete() async {
     if (_busy || _photos.isEmpty) return;
     // Plan_4에서 확인 팝업이 생겼다 — 사진 삭제는 되돌릴 수 없다.
+    // 제목 「사진 삭제」는 시안(`팝업창/사진 삭제 팝업`), 본문은 기획서 3-1 문구(공통 규칙 §5 문구 정본).
+    final l10n = L10n.of(context);
     final ok = await ConfirmDialog.show(
       context,
-      L10n.of(context).homeDeletePhotoConfirm,
+      l10n.homeDeletePhotoConfirm,
+      title: l10n.homeDeletePhotoTitle,
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);

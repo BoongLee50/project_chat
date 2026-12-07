@@ -670,7 +670,7 @@ abstract class L10n {
   /// No description provided for @homeAlbumPass.
   ///
   /// In ko, this message translates to:
-  /// **'포스트 앨범 패스'**
+  /// **'포스트 앨범'**
   String get homeAlbumPass;
 
   /// No description provided for @homeAlbumPassRemaining.
@@ -702,6 +702,12 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'TOP 사진으로 지정했어요.'**
   String get homeMainPhotoSet;
+
+  /// 사진 삭제 확인 팝업 제목 — 시안 팝업창/사진 삭제 팝업
+  ///
+  /// In ko, this message translates to:
+  /// **'사진 삭제'**
+  String get homeDeletePhotoTitle;
 
   /// 삭제 버튼을 누르면 뜨는 확인 팝업(기획서 지정 문구)
   ///

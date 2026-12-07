@@ -307,7 +307,7 @@ class L10nKo extends L10n {
   String get homeEmptyHint => '달빛 아래의 지금을 포스트해 보세요.\n새로운 대화의 시작이 될 수 있어요.';
 
   @override
-  String get homeAlbumPass => '포스트 앨범 패스';
+  String get homeAlbumPass => '포스트 앨범';
 
   @override
   String homeAlbumPassRemaining(int days) {
@@ -327,6 +327,9 @@ class L10nKo extends L10n {
 
   @override
   String get homeMainPhotoSet => 'TOP 사진으로 지정했어요.';
+
+  @override
+  String get homeDeletePhotoTitle => '사진 삭제';
 
   @override
   String get homeDeletePhotoConfirm => '이 사진을 삭제할까요?';

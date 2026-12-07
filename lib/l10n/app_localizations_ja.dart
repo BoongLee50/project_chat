@@ -306,7 +306,7 @@ class L10nJa extends L10n {
   String get homeEmptyHint => '月明かりの下の今をポストしてみましょう。\n新しい会話のきっかけになるかもしれません。';
 
   @override
-  String get homeAlbumPass => 'ポストアルバムパス';
+  String get homeAlbumPass => 'ポストアルバム';
 
   @override
   String homeAlbumPassRemaining(int days) {
@@ -326,6 +326,9 @@ class L10nJa extends L10n {
 
   @override
   String get homeMainPhotoSet => 'TOP写真に設定しました。';
+
+  @override
+  String get homeDeletePhotoTitle => '写真の削除';
 
   @override
   String get homeDeletePhotoConfirm => 'この写真を削除しますか?';
