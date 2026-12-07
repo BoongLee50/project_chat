@@ -97,6 +97,32 @@ void main() {
     expect(find.text('제목'), findsOneWidget);
   });
 
+  testWidgets('카드는 그림 크기 고정 — 한 버튼이어도 두 버튼과 같다', (t) async {
+    Size cardSize() => t.getSize(find.ancestor(
+          of: find.byWidgetPredicate((w) => w is Image && (w.image as AssetImage).assetName.endsWith('frame_popup.png')),
+          matching: find.byType(SizedBox),
+        ).first);
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q', title: 't'));
+    final two = cardSize();
+    await t.tap(find.text('아니요'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    expect(cardSize(), two); // 같은 팝업을 다시 열어도
+    Navigator.of(t.element(find.text('q'))).pop();
+    await t.pumpAndSettle();
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, 'x'));
+    expect(cardSize(), two);
+    // 1080 폭 폰에서 942×1059(배율 1080/1080 = 시안 픽셀 그대로 / dpr)
+    expect(two.width / two.height, closeTo(942 / 1059, 0.01));
+  });
+
+  testWidgets('본문이 길어도 넘치지 않는다(글만 줄어든다)', (t) async {
+    await pumpHost(t, 'ja', (c) => ConfirmDialog.show(c, List.filled(12, '長いメッセージです').join('\n'), title: 'タイトル'));
+    expect(t.takeException(), isNull);
+    expect(find.text('はい'), findsOneWidget);
+  });
+
   testWidgets('alert 일본어는 確認', (t) async {
     await pumpHost(t, 'ja', (c) => ConfirmDialog.alert(c, 'x'));
     expect(find.text('確認'), findsOneWidget);

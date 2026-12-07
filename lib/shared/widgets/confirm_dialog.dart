@@ -5,8 +5,8 @@ import 'design_canvas.dart';
 
 /// 🪟 **공용 확인 팝업** — 이 앱의 "묻고 답 받는" 팝업은 전부 이것 하나로 띄운다(사용자 2026-11-28).
 ///
-/// 그래픽 소스 `팝업창`(2026-11-28): 버튼 틀 둘(`scene_popup/button_popup_black.png` ·
-/// `button_popup_white.png`, 글자 없음) + 시안 `사진 삭제 확인 팝업.png`(1080×2640). 흰 카드는 그림이 없어 코드로 그린다.
+/// 그래픽 소스 `팝업창\사진 삭제 팝업`(2026-12-02 판): 카드 `frame_popup.png`(942×1059, **크기 고정**) ·
+/// 버튼 틀 둘(`button_popup_black.png` · `button_popup_white.png`, 742×139, 글자 없음) · 시안 `사진제거 팝업창_좌표값.png`.
 ///
 /// - [show] — **[네] / [아니요] 두 버튼**. 위가 검은 [네], 아래가 흰 [아니요]. [네]면 `true`,
 ///   [아니요]·바깥 누름·뒤로 가기면 `false`.
@@ -86,7 +86,6 @@ class ConfirmDialog {
 
 /// 시안 색.
 abstract final class _C {
-  static const card = Colors.white;
   static const title = Color(0xFF515152);
   static const message = Color(0xFF4F4E4E);
   static const onBlack = Colors.white;
@@ -104,11 +103,15 @@ class _PopupCard extends StatelessWidget {
   final String message;
   final List<Widget> buttons;
 
+  static const _frameAsset = 'assets/images/scene_popup/frame_popup.png';
+  static const double _cardW = 942;
+  static const double _cardH = 1059;
+
   @override
   Widget build(BuildContext context) {
     double px(double v) => DesignCanvas.px(context, v);
 
-    final children = <Widget>[
+    final textChildren = <Widget>[
       if (title != null) ...[
         Text(
           title!,
@@ -131,33 +134,49 @@ class _PopupCard extends StatelessWidget {
           height: 1.45,
         ),
       ),
-      SizedBox(height: px(170)),
-      for (var i = 0; i < buttons.length; i++) ...[
-        if (i > 0) SizedBox(height: px(62)),
-        buttons[i],
-      ],
     ];
 
-    // 폰에서는 카드(시안 높이 ~1060)가 화면에 넉넉히 들어간다. 화면 분할처럼 창이 낮으면
-    // 넘치지 않게 통째로 줄인다(스크롤은 두지 않는다 — 고정 화면 규칙).
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(px(40)),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Container(
-              // 시안 카드 x 81~1018 · 모서리 약 58.
-              width: px(937),
-              padding: EdgeInsets.fromLTRB(px(70), px(110), px(70), px(134)),
-              decoration: BoxDecoration(
-                color: _C.card,
-                borderRadius: BorderRadius.circular(px(58)),
-              ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+    // 🪟 카드는 그림 `frame_popup.png`(942×1059) **그 크기 고정**(사용자 2026-12-07).
+    // 버튼은 카드 아래에 붙는다(아래 여백 135 · 버튼 사이 62) — [확인] 한 버튼이면 아래 칸 하나만.
+    // 글(제목·본문)은 그 위 칸: 제목이 있으면 시안대로 위에서부터, 없으면 칸 가운데.
+    // 글이 칸보다 길면 글만 줄인다(카드 크기는 그대로).
+    final text = Column(mainAxisSize: MainAxisSize.min, children: textChildren);
+    final card = SizedBox(
+      width: px(_cardW),
+      height: px(_cardH),
+      child: Stack(
+        children: [
+          Positioned.fill(child: Image.asset(_frameAsset, fit: BoxFit.fill)),
+          Padding(
+            padding: EdgeInsets.fromLTRB(px(70), px(110), px(70), px(135)),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: title != null ? Alignment.topCenter : Alignment.center,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: px(_cardW - 140), child: text)),
+                  ),
+                ),
+                for (var i = 0; i < buttons.length; i++) ...[
+                  if (i > 0) SizedBox(height: px(62)),
+                  buttons[i],
+                ],
+              ],
             ),
           ),
+        ],
+      ),
+    );
+
+    // 시안 `사진제거 팝업창_좌표값.png`: 카드 (79, 1395) — 화면 **아래쪽**, 아래 여백 186(2640 캔버스).
+    // 화면 분할처럼 창이 낮으면 넘치지 않게 통째로 줄인다(스크롤은 두지 않는다 — 고정 화면 규칙).
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(px(40), px(40), px(40), px(186)),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Material(type: MaterialType.transparency, child: card),
         ),
       ),
     );

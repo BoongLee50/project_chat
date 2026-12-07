@@ -9,7 +9,7 @@ import 'design_canvas.dart';
 /// 라벨이 ARB가 아니라 **그림 안에** 있다는 뜻이다(이 앱 UI 언어의 두 번째 종류).
 /// 일본어판은 같은 규격의 일본어 글자 이미지를 받아 교체한다.
 ///
-/// 좌표는 시안(`달빛가든 화면_좌표값.png`)의 1080 캔버스 픽셀값을 그대로 옮겼다.
+/// 좌표는 시안(`달빛가든 화면_좌표값.png`)의 1080 캔버스 픽셀값을 그대로 옮겼다(2026-12-01 판 — 친구·프로필 아이콘이 커졌다).
 class MainBottomNav extends StatelessWidget {
   const MainBottomNav({super.key, required this.selected, required this.onTap});
 
@@ -33,32 +33,34 @@ class MainBottomNav extends StatelessWidget {
     _NavSpec(
       icon: '$_dir/menu_post_icon',
       text: '$_dir/menu_post_text',
-      iconSize: Size(72, 63), iconAt: Offset(68, 36),
-      textSize: Size(109, 31), textAt: Offset(51, 139),
+      iconSize: Size(72, 63), iconAt: Offset(71, 36),
+      textSize: Size(109, 31), textAt: Offset(51, 141),
     ),
     _NavSpec(
       icon: '$_dir/menu_garden_icon',
       text: '$_dir/menu_garden_text',
-      iconSize: Size(83, 72), iconAt: Offset(267, 32),
-      textSize: Size(146, 39), textAt: Offset(235, 136),
+      iconSize: Size(83, 72), iconAt: Offset(271, 33),
+      textSize: Size(146, 39), textAt: Offset(234, 137),
     ),
     _NavSpec(
       icon: '$_dir/menu__room_icon',
       text: '$_dir/menu_room_text',
-      iconSize: Size(69, 73), iconAt: Offset(478, 32),
-      textSize: Size(109, 39), textAt: Offset(461, 136),
+      iconSize: Size(69, 73), iconAt: Offset(479, 33),
+      textSize: Size(109, 39), textAt: Offset(460, 137),
     ),
     _NavSpec(
       icon: '$_dir/main_menu_icon_friend',
       text: '$_dir/menu_friend_text',
-      iconSize: Size(74, 64), iconAt: Offset(673, 35),
-      textSize: Size(72, 39), textAt: Offset(676, 136),
+      // 2026-12-01 그림이 커졌다(74×64 → 116×82).
+      iconSize: Size(116, 82), iconAt: Offset(653, 31),
+      textSize: Size(72, 39), textAt: Offset(676, 137),
     ),
     _NavSpec(
       icon: '$_dir/menu_profile_icon',
       text: '$_dir/menu_profile_text',
-      iconSize: Size(56, 64), iconAt: Offset(891, 35),
-      textSize: Size(107, 38), textAt: Offset(873, 136),
+      // 2026-12-01 그림이 커졌다(56×64 → 84×93).
+      iconSize: Size(84, 93), iconAt: Offset(882, 20),
+      textSize: Size(107, 38), textAt: Offset(864, 137),
     ),
   ];
 
