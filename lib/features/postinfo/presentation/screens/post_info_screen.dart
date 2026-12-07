@@ -163,7 +163,7 @@ class _BodyState extends ConsumerState<_Body> {
       _toast(errorMessage(l10n, error));
       return;
     }
-    await showChatRequestSentDialog(context);
+    showChatRequestSentToast(context);
   }
 
   @override

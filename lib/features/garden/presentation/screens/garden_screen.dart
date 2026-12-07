@@ -611,9 +611,15 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
                                         height: 71,
                                       ),
                                     ],
+                                    // 접속 중 — 그림 `● ON`(2026-12-01). 시안의 오른쪽 위 자리는 `1/9`가 쓴다.
                                     if (item.online) ...[
                                       const SizedBox(width: 8),
-                                      const _OnlineBadge(),
+                                      ArtImage(
+                                        GardenArt.badgeOnline,
+                                        width: GardenArt.badgeOnlineSize.width,
+                                        height:
+                                            GardenArt.badgeOnlineSize.height,
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -792,33 +798,6 @@ class _ArtCount extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _OnlineBadge extends StatelessWidget {
-  const _OnlineBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.circle, color: Color(0xFF3FCF6B), size: 8),
-          SizedBox(width: 4),
-          Text(
-            l10n.commonOnline,
-            style: TextStyle(color: Color(0xFF3FCF6B), fontSize: 11),
-          ),
-        ],
       ),
     );
   }

@@ -36,5 +36,5 @@ Future<void> runChatRequestFlow(
     onError(errorMessage(l10n, error));
     return;
   }
-  await showChatRequestSentDialog(context);
+  showChatRequestSentToast(context);
 }

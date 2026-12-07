@@ -105,7 +105,7 @@ class _BodyState extends ConsumerState<_Body> {
       _toast(errorMessage(l10n, error));
       return;
     }
-    await showChatRequestSentDialog(context);
+    showChatRequestSentToast(context);
   }
 
   /// 친구 신청 — 한마디(100자)를 함께 보낸다. 비워도 보낼 수 있다.

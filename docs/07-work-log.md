@@ -453,6 +453,22 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-07 [가든] — 12-01 그래픽(`● ON` · `NEW`) · 대화 신청 알림 둘을 토스트로
+
+09 가든 줄에 다른 세션들이 적어 둔 두 건(사용자 "세션에 새로운 게 추가됐다, 확인하고 작업").
+- **`icon_garden_online.png`**(167×71) — 앱이 폰트로 그리던 `● 접속중` 알약(`_OnlineBadge`, 지움)을 그림으로. 🚨 시안(`달빛가든_좌표값` 12-01판)은
+  카드 **오른쪽 위**(845, 526)에 두지만 그 자리는 `1/9`(포스트와 같은 자리, 11-15 사용자 결정)라 겹친다 → 사용자 결정: **`1/9`는 그대로, ON은 이름 줄(국기·PICK 뒤)**.
+  `GardenArt.badgeOnline`. 글자가 `ON`이라 일본어판 없음
+- **`icon_garden_new.png`**(167×71) — 시안에 자리가 없고 기획서 4장에 규칙이 없다 → 사용자 결정: **들여만 둔다**(`GardenArt.badgeNew`, 화면엔 안 그림)
+- **대화 신청 알림 둘 → 토스트**(공통 규칙 §5 "알림은 토스트", 대화방 세션 기록): 보낸 뒤 안내 `showChatRequestSentDialog`(✓ 원·제목·"대화방에서 확인" 상자 팝업) →
+  `showChatRequestSentToast`(`gardenChatRequestSent` 한 줄) · [MSG NUM2] `AlertDialog` → **신청 창을 닫고** 토스트(창 위에 띄우면 어두운 막 뒤에 깔린다).
+  기획서 4-3도 두 안내를 팝업 그림 없이 문구로만 적었다. ARB `gardenChatRequestSentTitle`·`gardenChatRequestWhere` 지움(ko·ja + gen-l10n)
+- 공용 파일: `chat_request_dialog.dart`(대화방과 공용) · `postinfo/` 두 화면(호출 이름만) · ARB
+- 확인: 이 PC · DB·8080·에뮬을 **이 세션이 띄움**(22:00, 모두 꺼져 있었다 — 서버 코드는 안 바꿈). `seed_users.py`(옵션 없이)로 오늘 포스트 채움.
+  ON은 데모 悠真(`temp-30`)을 소켓에 붙여 확인 — 목 로그인 키를 잠깐 바꿨다가 토큰만 받고 되돌림(`scratchpad` 스크립트, 저장소엔 없음). 이름 줄 `悠真 18 🇯🇵 ●ON … 1/2` 겹침 없음.
+  토스트 둘 다 에뮬에서 봄(계정 "나무") — 확인용 신청 2건과 그 계정의 오늘 신청 셈(`daily_usage`)은 지웠다.
+  📌 悠真은 사진 4장인데 `1/2` — 올린 사람이 무료라 2장만 공개(기획서 3장)라서 맞다
+
 ### 2026-12-07 [대화방] — 세션 재개 · 새 공통 규칙(열 세션 · 드라이브 · 확인 팝업 · 폰트) 대조 · `icon_next` 안 들임
 - 이 PC. `pull` 뒤 공통 규칙 바뀐 곳(`/server` 추가 · 달빛톡 드라이브 · `ConfirmDialog`/토스트 · 언어별 폰트 · `PortraitFrame`)을 대화방 화면과 맞대 봤다 — **고칠 것 없음**
   (`fontFamily` 직접 지정 없음 · `View.of`는 상태바 높이만 읽어 `PortraitFrame` 주석대로 괜찮다 · 받은 신청 오류 알림은 이미 스낵바).

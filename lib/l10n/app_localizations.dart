@@ -895,18 +895,6 @@ abstract class L10n {
   /// **'대화 신청을 무제한으로 보낼 수 있어요.'**
   String get gardenChatRequestUnlimited;
 
-  /// No description provided for @gardenChatRequestSentTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'대화 신청을 보냈어요! ✨'**
-  String get gardenChatRequestSentTitle;
-
-  /// No description provided for @gardenChatRequestWhere.
-  ///
-  /// In ko, this message translates to:
-  /// **'상대방의 수락 여부는 하단 메뉴 \'대화방 > 받은 신청\'에서 확인할 수 있어요.'**
-  String get gardenChatRequestWhere;
-
   /// No description provided for @gardenPhotoLockedTitle.
   ///
   /// In ko, this message translates to:

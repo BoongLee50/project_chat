@@ -259,8 +259,6 @@
   "gardenChatRequestResetNotice": "무료 횟수는 매일 18시에 다시 채워져요. ✨",
   "gardenChatRequestPrimeNotice": "Prime 구독 시 대화 신청 무제한!",
   "gardenChatRequestUnlimited": "대화 신청을 무제한으로 보낼 수 있어요.",
-  "gardenChatRequestSentTitle": "대화 신청을 보냈어요! ✨",
-  "gardenChatRequestWhere": "상대방의 수락 여부는 하단 메뉴 '대화방 > 받은 신청'에서 확인할 수 있어요.",
   "gardenPhotoLockedTitle": "사진 {count}장이 더 있어요",
   "@gardenPhotoLockedTitle": {
     "placeholders": {

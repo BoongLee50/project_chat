@@ -440,13 +440,6 @@ class L10nJa extends L10n {
   String get gardenChatRequestUnlimited => '会話リクエストを無制限に送れます。';
 
   @override
-  String get gardenChatRequestSentTitle => '会話をリクエストしました！✨';
-
-  @override
-  String get gardenChatRequestWhere =>
-      '相手の返事は下のメニュー「チャットルーム > 受け取ったリクエスト」で確認できます。';
-
-  @override
   String gardenPhotoLockedTitle(int count) {
     return '写真があと$count枚あります';
   }

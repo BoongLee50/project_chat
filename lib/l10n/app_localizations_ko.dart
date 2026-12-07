@@ -441,13 +441,6 @@ class L10nKo extends L10n {
   String get gardenChatRequestUnlimited => '대화 신청을 무제한으로 보낼 수 있어요.';
 
   @override
-  String get gardenChatRequestSentTitle => '대화 신청을 보냈어요! ✨';
-
-  @override
-  String get gardenChatRequestWhere =>
-      '상대방의 수락 여부는 하단 메뉴 \'대화방 > 받은 신청\'에서 확인할 수 있어요.';
-
-  @override
   String gardenPhotoLockedTitle(int count) {
     return '사진 $count장이 더 있어요';
   }

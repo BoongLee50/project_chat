@@ -31,104 +31,16 @@ Future<String?> showChatRequestDialog(
   return (message == null || message.isEmpty) ? null : message;
 }
 
-/// 보낸 뒤의 안내(기획 4-3 img09 우측).
+/// 보낸 뒤의 안내 — **토스트**(공통 규칙 §5 "알림은 토스트", 사용자 2026-11-28).
 ///
-/// 스낵바로 스쳐 보내지 않는 건, 여기서 알려 줄 것이 **결과가 아니라 다음 할 일**이기
-/// 때문이다 — 상대의 수락 여부를 어디서 확인하는지.
-Future<void> showChatRequestSentDialog(BuildContext context) {
-  return showDialog<void>(
-    context: context,
-    builder: (context) {
-      final l10n = L10n.of(context);
-      return Dialog(
-        backgroundColor: AppColors.surface,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 32),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimens.radiusLg),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: AppColors.moonlightDeep,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: Colors.white,
-                  size: 34,
-                ),
-              ),
-              const SizedBox(height: AppDimens.gapMd),
-              Text(
-                l10n.gardenChatRequestSentTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppDimens.gapSm),
-              Text(
-                l10n.gardenChatRequestSent,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: AppDimens.gapMd),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHigh,
-                  borderRadius: BorderRadius.circular(AppDimens.radiusMd),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      color: AppColors.moonlight,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        l10n.gardenChatRequestWhere,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppDimens.gapMd),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.moonlightDeep,
-                  ),
-                  child: Text(l10n.commonConfirm),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
+/// 📌 2026-12-07까지는 ✓ 원 + 제목 + "수락 여부는 대화방에서" 상자를 그린 팝업이었다. 알리기만 하고
+/// 답을 받지 않으므로 토스트로 바꿨다(문구 `gardenChatRequestSent` 하나).
+void showChatRequestSentToast(BuildContext context) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(L10n.of(context).gardenChatRequestSent)),
+    );
 }
 
 class _ChatRequestDialog extends ConsumerStatefulWidget {
@@ -402,28 +314,16 @@ class _ChatRequestDialogState extends ConsumerState<_ChatRequestDialog> {
   }
 
   /// [MSG NUM2] — 오늘의 무료 대화 신청을 다 썼다(서버 `CHAT_REQUEST_FREE_EXHAUSTED`와 같은 문장).
-  static Future<void> _showFreeExhausted(BuildContext context) {
-    final l10n = L10n.of(context);
-    return showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        content: Text(
-          l10n.errorChatRequestFreeExhausted,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 14,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.commonConfirm),
-          ),
-        ],
-      ),
-    );
+  ///
+  /// **토스트**다(공통 규칙 §5 "알림은 토스트" — 2026-12-07까지는 `AlertDialog`).
+  /// 신청 창을 **닫고** 띄운다 — 창 위에 띄우면 어두운 막 뒤에 깔려 흐리게 보인다. 보낼 길이 없으니 창을 둘 이유도 없다.
+  static void _showFreeExhausted(BuildContext context) {
+    final messenger = ScaffoldMessenger.of(context);
+    final text = L10n.of(context).errorChatRequestFreeExhausted;
+    Navigator.pop(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 }
 

@@ -117,6 +117,17 @@ class GardenArt {
   static const String badgePick = '$_dir/button_Pick.png';
   static const Size badgePickSize = Size(144, 71);
 
+  /// 접속 중 `● ON`(2026-12-01 전달, 167×71). 글자가 `ON`이라 언어별 그림이 없다.
+  /// 📌 시안은 카드 **오른쪽 위**(845, 526)에 두지만 그 자리는 `1/9` 장수 표기(포스트와 같은 자리)라
+  /// **이름 줄(국기·PICK 뒤)에 붙인다**(사용자 결정 2026-12-07).
+  static const String badgeOnline = '$_dir/icon_garden_online.png';
+  static const Size badgeOnlineSize = Size(167, 71);
+
+  /// `NEW`(2026-12-01 전달, 167×71) — 🚧 **들여만 두었다**(사용자 2026-12-07). 시안에 자리가 없고
+  /// 기획서 4장에 언제 보이는지 규칙이 없다. 규칙이 오면 이름 줄에 붙인다(09 §0 가든 줄).
+  static const String badgeNew = '$_dir/icon_garden_new.png';
+  static const Size badgeNewSize = Size(167, 71);
+
   static const String interestMovie = '$_dir/Interest_movie.png';
   static const Size interestSize = Size(204, 89);
 

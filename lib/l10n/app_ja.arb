@@ -133,8 +133,6 @@
   "gardenChatRequestResetNotice": "無料回数は毎日18時にリセットされます。✨",
   "gardenChatRequestPrimeNotice": "プライムなら会話リクエスト無制限！",
   "gardenChatRequestUnlimited": "会話リクエストを無制限に送れます。",
-  "gardenChatRequestSentTitle": "会話をリクエストしました！✨",
-  "gardenChatRequestWhere": "相手の返事は下のメニュー「チャットルーム > 受け取ったリクエスト」で確認できます。",
   "gardenPhotoLockedTitle": "写真があと{count}枚あります",
   "gardenPhotoLockedBody": "今日の自分のポストをシェアすると、相手の写真をすべて見られます。",
   "gardenPhotoLockedAction": "自分のポストを登録",
