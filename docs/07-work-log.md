@@ -452,6 +452,13 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음에 할 일은 [09 인수인계](09-next-task-handoff.md) §2의 **막힌 것 3건**에서 고른다(A·B가 해소됐다).
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
+
+### 2026-12-07 [대화방] — 세션 재개 · 새 공통 규칙(열 세션 · 드라이브 · 확인 팝업 · 폰트) 대조 · `icon_next` 안 들임
+- 이 PC. `pull` 뒤 공통 규칙 바뀐 곳(`/server` 추가 · 달빛톡 드라이브 · `ConfirmDialog`/토스트 · 언어별 폰트 · `PortraitFrame`)을 대화방 화면과 맞대 봤다 — **고칠 것 없음**
+  (`fontFamily` 직접 지정 없음 · `View.of`는 상태바 높이만 읽어 `PortraitFrame` 주석대로 괜찮다 · 받은 신청 오류 알림은 이미 스낵바).
+- 그래픽 대조(드라이브): 대화방 폴더는 `받은 신청/icon_next.png` 🆕 하나뿐 — 친구와 같은 셀 `>`라 **안 들인다**. 대조 도구 `SKIP_FILES`에 한 줄 → 이제 대화방 줄 없음.
+  📝 프로필 새 화면 다섯 곳의 `button_back`이 `scene_talk/application_received/button_back.png`와 바이트까지 같다고 도구가 알린다 — 프로필 몫(그 한 벌을 가리키면 된다).
+- 기록만: 공용 `chat_request_dialog.dart`의 알림 팝업 둘(보낸 뒤 안내 · [MSG NUM2])이 아직 따로 그린 `showDialog` — 가든 4-3 흐름이라 09 가든 줄에 적었다.
 ### 2026-12-07 [친구] — 09 친구 줄에 들어온 기록 셋 정리(`icon_next` · l10n 테스트 · 확인 팝업)
 - **`친구방 화면/받은 신청/icon_next.png`**(그 외가 12-07 "새 그림"으로 기록): 새로 온 그림이 아니라 9-19 전달본부터 있던 셀 `>` 화살표다.
   친구 [받은 신청]은 대화방 셀 그대로이고 기획사항 2026-09-19 *"뒤로가기 말고는 대화방에는 화살표가 없음!"* 으로 **안 들인다**(`talk_art.dart` 머리 주석).

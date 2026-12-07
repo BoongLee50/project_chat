@@ -97,6 +97,8 @@ KOREAN_NAMED = {
 SKIP_FILES = (
     '달빛가든 화면/button_luna.png',
     '친구방 화면/받은 신청/icon_next.png',
+    # 대화방도 같은 셀 `>` — "뒤로가기 말고는 대화방에는 화살표가 없음!"(기획사항 9-19), 안 들인다
+    '대화방 화면/받은 신청/icon_next.png',
 )
 # 상점(신버전)의 짝 없는 하위 폴더는 모두 `scene_shop/item`으로 모은다(위 주석).
 FLATTEN_PREFIX = {'상점 화면 (신버전)': 'scene_shop/item'}
