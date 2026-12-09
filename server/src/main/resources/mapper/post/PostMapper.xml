@@ -52,6 +52,20 @@
         UPDATE posts SET replace_count = replace_count + 1 WHERE id = #{postId}
     </update>
 
+    <!-- [포스트 앨범 관리] 등록 — 빠진·바뀐 장수만큼 한 번에 깐다. -->
+    <update id="addReplaceCount">
+        UPDATE posts SET replace_count = replace_count + #{count} WHERE id = #{postId}
+    </update>
+
+    <update id="updateOrderIdx">
+        UPDATE post_photos SET order_idx = #{orderIdx} WHERE id = #{photoId}
+    </update>
+
+    <!-- 공유 단계가 없어졌다(기획서 261207) — 사진이 들어오면 그 영업일 포스트는 공개된다. 처음 한 번만 찍는다. -->
+    <update id="publishIfUnpublished">
+        UPDATE posts SET published_at = #{publishedAt} WHERE id = #{postId} AND published_at IS NULL
+    </update>
+
     <!--
         표시 순서는 **최신이 1번 슬롯**이다(Plan_3 §3-1 "신규 사진은 등록 시간순 슬롯, 1번이 최신").
         order_idx는 등록 순서대로 증가하는 값이라 내림차순이 곧 최신순이다.
@@ -68,8 +82,12 @@
                          WHERE user_id = #{userId} AND session_date = #{sessionDate}), 0)
     </select>
 
+    <!--
+      슬롯 순서 = order_idx 오름차순(기획서 261207 3-1 — 순서는 사용자가 [포스트 앨범 관리]에서 정한다).
+      2026-12-09 전까지는 "최신이 1번"(DESC)이었다. 메인을 맨 앞에 세우는 것은 PostPhotoVisibility.slots().
+    -->
     <select id="selectPhotos" resultMap="PostPhotoResultMap">
-        SELECT * FROM post_photos WHERE post_id = #{postId} ORDER BY order_idx DESC
+        SELECT * FROM post_photos WHERE post_id = #{postId} ORDER BY order_idx ASC, created_at ASC
     </select>
 
     <select id="selectPhotoById" resultMap="PostPhotoResultMap">

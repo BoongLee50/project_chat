@@ -8,6 +8,7 @@ import com.moonlighttalk.server.common.response.ErrorCode;
 import com.moonlighttalk.server.common.storage.FileStorageService;
 import com.moonlighttalk.server.post.dto.MyPostResponse;
 import com.moonlighttalk.server.post.dto.PostPhotoDto;
+import com.moonlighttalk.server.post.dto.SaveAlbumRequest;
 import com.moonlighttalk.server.post.dto.UploadUrlResponse;
 import com.moonlighttalk.server.post.entity.Post;
 import com.moonlighttalk.server.post.entity.PostPhoto;
@@ -23,9 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 오늘의 포스트(기획서 3장, 01 문서 §1.3).
@@ -36,7 +42,8 @@ import java.util.UUID;
  *   <li>사진: 무료 <b>2장</b> / 앨범패스 <b>9장</b>, 교체는 양쪽 다 <b>3회</b></li>
  *   <li><b>메인 사진</b> 한 장을 골라 달빛가든에 노출한다 — 최초 사진은 자동 메인,
  *       메인을 지우면 이웃 슬롯이 승계된다</li>
- *   <li>표시 순서는 <b>최신이 1번 슬롯</b>이다</li>
+ *   <li>🆕 기획서 261207: 순서는 <b>사용자가 [포스트 앨범 관리]에서 정하고 1번 칸 = 메인(TOP)</b>.
+ *       새 사진은 뒤에 붙는다. [포스트 공유하기]가 없어져 <b>사진이 들어오면 곧 공개</b>다</li>
  * </ul>
  *
  * <p>혜택 판정은 앨범패스 엔티틀먼트 기준(EntitlementService). 프라임 구독 시 함께 발급된다.
@@ -90,12 +97,12 @@ public class PostService {
         Post post = getOrCreateTodayPost(userId);
         boolean unlimited = isUnlimited(userId);
 
-        List<PostPhoto> rows = postMapper.selectPhotos(post.getId());
+        List<PostPhoto> rows = visibility.slots(post, postMapper.selectPhotos(post.getId()));
         // 유료 → 무료로 돌아와 한도를 넘은 사진은 잠근다(기획서 261011 3-1). 지우지는 않는다.
         Set<String> locked = visibility.lockedIds(post, rows, unlimited);
         List<PostPhotoDto> photos = rows.stream()
                 .map(p -> new PostPhotoDto(p.getId(), fileStorageService.issueDownloadUrl(p.getStorageKey()),
-                        p.getOrderIdx(), locked.contains(p.getId())))
+                        rows.indexOf(p), locked.contains(p.getId())))
                 .toList();
 
         return new MyPostResponse(
@@ -107,7 +114,8 @@ public class PostService {
                 postMapper.selectLikes(userId, post.getSessionDate()),
                 commentService.count(CommentTarget.POST, post.getId()),
                 unlimited ? maxPhotosPass : maxPhotosFree,
-                Math.max(0, (unlimited ? replaceLimitPass : replaceLimitFree) - post.getReplaceCount())
+                Math.max(0, (unlimited ? replaceLimitPass : replaceLimitFree) - post.getReplaceCount()),
+                unlimited ? replaceLimitPass : replaceLimitFree
         );
     }
 
@@ -149,6 +157,108 @@ public class PostService {
 
         // 갱신 시각을 찍어야 나를 스킵했던 사람의 피드에 다시 뜬다(기획 4-1).
         postMapper.touchContentUpdatedAt(post.getId());
+        // 공유 단계가 없어졌다(기획서 261207) — 사진이 들어오면 공개.
+        postMapper.publishIfUnpublished(post.getId(), sessionTime.nowKst().toLocalDateTime());
+    }
+
+    /**
+     * [포스트 앨범 관리] [등록하기](기획서 261207 3-1) — 앨범 전체를 한 번에 바꾼다.
+     *
+     * <ul>
+     *   <li>{@code items}가 곧 등록 뒤의 슬롯 순서다. <b>첫 칸이 메인(TOP)</b></li>
+     *   <li>목록에서 빠진 기존 사진은 지운다 — <b>빠진 장수만큼 삭제 하루 3회에서 깐다</b>
+     *       (교체 = 빠짐 + 새 사진. 순서만 바꾸거나 더하기만 하면 0 — 사용자 2026-12-07)</li>
+     *   <li>장수는 한도(무료 2 · 유료 9)를 넘을 수 없다. 단 유료에서 무료로 돌아와 이미 한도보다 많으면
+     *       <b>그 장수까지</b>는 된다 — 잠긴 사진을 교체할 수 있어야 하므로(3-1 "잠금 사진도 교체 가능")</li>
+     *   <li>바뀐 게 없으면 아무것도 안 한다(갱신 시각도 안 찍는다 — 남의 피드에 괜히 다시 뜬다)</li>
+     * </ul>
+     */
+    @Transactional
+    public void saveAlbum(String userId, SaveAlbumRequest request) {
+        Post post = getOrCreateTodayPost(userId);
+        boolean unlimited = isUnlimited(userId);
+        List<PostPhoto> before = visibility.slots(post, postMapper.selectPhotos(post.getId()));
+        Map<String, PostPhoto> existing = before.stream()
+                .collect(Collectors.toMap(PostPhoto::getId, Function.identity()));
+
+        // ── 검사 ──
+        String keyPrefix = "posts/" + userId + "/";
+        Set<String> kept = new HashSet<>();
+        for (SaveAlbumRequest.Item item : request.items()) {
+            boolean hasId = item.photoId() != null && !item.photoId().isBlank();
+            boolean hasKey = item.storageKey() != null && !item.storageKey().isBlank();
+            if (hasId == hasKey) {
+                throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST,
+                        "칸마다 photoId나 storageKey 중 하나만 보내야 합니다.");
+            }
+            if (hasId && (!existing.containsKey(item.photoId()) || !kept.add(item.photoId()))) {
+                // 남의 사진 · 지난 영업일 사진 · 같은 사진 두 번은 모두 여기서 막힌다.
+                throw new ApiException(ErrorCode.POST_PHOTO_NOT_MINE, HttpStatus.FORBIDDEN,
+                        "오늘의 내 포스트 사진만 앨범에 둘 수 있습니다.");
+            }
+            if (hasKey && !item.storageKey().startsWith(keyPrefix)) {
+                throw new ApiException(ErrorCode.POST_PHOTO_NOT_MINE, HttpStatus.FORBIDDEN,
+                        "내가 올린 사진만 등록할 수 있습니다.");
+            }
+        }
+
+        int limit = unlimited ? maxPhotosPass : maxPhotosFree;
+        int cap = Math.max(limit, before.size());
+        if (request.items().size() > cap) {
+            throw new ApiException(ErrorCode.POST_PHOTO_LIMIT, HttpStatus.CONFLICT,
+                    "등록 가능한 포스트 사진 수를 초과했습니다. 기존 사진을 먼저 삭제 후 등록해 주세요.",
+                    String.valueOf(limit));
+        }
+
+        List<PostPhoto> removed = before.stream().filter(p -> !kept.contains(p.getId())).toList();
+        int replaceLimit = unlimited ? replaceLimitPass : replaceLimitFree;
+        if (!removed.isEmpty() && post.getReplaceCount() + removed.size() > replaceLimit) {
+            throw new ApiException(
+                    unlimited ? ErrorCode.POST_REPLACE_LIMIT : ErrorCode.POST_REPLACE_FREE_LIMIT,
+                    HttpStatus.CONFLICT,
+                    "오늘의 사진 교체 횟수를 모두 사용하였습니다. 내일 다시 이용해 주세요.",
+                    String.valueOf(replaceLimit));
+        }
+
+        boolean sameOrder = removed.isEmpty() && request.items().size() == before.size();
+        for (int i = 0; sameOrder && i < before.size(); i++) {
+            sameOrder = before.get(i).getId().equals(request.items().get(i).photoId());
+        }
+        if (sameOrder) {
+            return; // 바뀐 게 없다
+        }
+
+        // ── 반영 ──
+        removed.forEach(p -> postMapper.deletePhoto(p.getId()));
+        if (!removed.isEmpty()) {
+            postMapper.addReplaceCount(post.getId(), removed.size());
+        }
+
+        List<String> ids = new ArrayList<>(request.items().size());
+        for (int i = 0; i < request.items().size(); i++) {
+            SaveAlbumRequest.Item item = request.items().get(i);
+            if (item.photoId() != null && !item.photoId().isBlank()) {
+                postMapper.updateOrderIdx(item.photoId(), i);
+                ids.add(item.photoId());
+            } else {
+                PostPhoto photo = new PostPhoto();
+                photo.setId(UUID.randomUUID().toString());
+                photo.setPostId(post.getId());
+                photo.setUserId(userId);
+                photo.setStorageKey(item.storageKey());
+                photo.setOrderIdx(i);
+                postMapper.insertPhoto(photo);
+                ids.add(photo.getId());
+            }
+        }
+
+        postMapper.updateMainPhotoId(post.getId(), ids.isEmpty() ? null : ids.get(0));
+        postMapper.touchContentUpdatedAt(post.getId());
+        if (!ids.isEmpty()) {
+            postMapper.publishIfUnpublished(post.getId(), sessionTime.nowKst().toLocalDateTime());
+        }
+        // 파일은 맨 끝에 — 위에서 실패하면 트랜잭션이 되돌아가는데 파일은 되돌릴 수 없다.
+        removed.forEach(p -> fileStorageService.delete(p.getStorageKey()));
     }
 
     /** 사진 삭제(= 교체). 교체 횟수를 소모한다. */
@@ -179,7 +289,7 @@ public class PostService {
 
         // 메인을 지우면 이웃 슬롯이 승계한다 — 사진이 남아 있는 한 메인이 비지 않는다.
         // 지우기 **전에** 목록을 떠 둬야 "어느 슬롯 옆이었는지"를 알 수 있다.
-        List<PostPhoto> before = postMapper.selectPhotos(post.getId());
+        List<PostPhoto> before = visibility.slots(post, postMapper.selectPhotos(post.getId()));
 
         postMapper.deletePhoto(photoId);
         postMapper.incrementReplaceCount(post.getId());
@@ -218,7 +328,7 @@ public class PostService {
         }
         // 잠긴 사진은 유료를 다시 써야 "이용 가능"하다(기획서 261011 3-1). 메인으로 세우면
         // 공개 범위(메인 + 다음 슬롯)가 옮겨 가 잠금이 사실상 풀리므로 막는다.
-        List<PostPhoto> photos = postMapper.selectPhotos(post.getId());
+        List<PostPhoto> photos = visibility.slots(post, postMapper.selectPhotos(post.getId()));
         if (visibility.lockedIds(post, photos, isUnlimited(userId)).contains(photoId)) {
             throw new ApiException(ErrorCode.POST_PHOTO_LOCKED, HttpStatus.CONFLICT,
                     "잠긴 사진은 포스트 앨범 패스를 이용하면 다시 쓸 수 있어요.");
@@ -285,7 +395,7 @@ public class PostService {
      * 메인을 지웠을 때 승계할 사진. 표시 순서상 <b>바로 다음 슬롯</b>이고,
      * 마지막 슬롯이었다면 <b>직전 슬롯</b>이다. 하나도 안 남으면 null(메인 해제).
      *
-     * @param before 삭제 <b>전</b>의 사진 목록(표시 순서 = 최신순)
+     * @param before 삭제 <b>전</b>의 슬롯 순서 목록(메인이 맨 앞)
      */
     private String successorOf(List<PostPhoto> before, String removedId) {
         int i = 0;

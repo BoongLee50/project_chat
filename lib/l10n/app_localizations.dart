@@ -712,8 +712,74 @@ abstract class L10n {
   /// 삭제 버튼을 누르면 뜨는 확인 팝업(기획서 지정 문구)
   ///
   /// In ko, this message translates to:
-  /// **'이 사진을 삭제할까요?'**
+  /// **'사진을 삭제하시겠어요?'**
   String get homeDeletePhotoConfirm;
+
+  /// 포스트 카드 우하단 버튼 — 옛 [포스트 공유하기] 자리(기획서 261207 3-1). 그림이 아직 없어 글자로 그린다
+  ///
+  /// In ko, this message translates to:
+  /// **'포스트 앨범 관리'**
+  String get homeAlbumManage;
+
+  /// No description provided for @homeAlbumTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'포스트 앨범'**
+  String get homeAlbumTitle;
+
+  /// 시안 포스트 앨범_좌표값 — 시안의 '지정되요'는 맞춤법대로 '지정돼요'
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 길게 눌러 위치를 변경할 수 있어요.\n1번 사진은 메인사진(TOP)으로 지정돼요'**
+  String get homeAlbumGuideOrder;
+
+  /// No description provided for @homeAlbumGuideLock.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠금 영역의 사진은 이동 및 교체할 수 있으나,\n다른 친구에게는 공개되지 않아요'**
+  String get homeAlbumGuideLock;
+
+  /// No description provided for @homeAlbumCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록 사진  {count}/{max}'**
+  String homeAlbumCount(int count, int max);
+
+  /// No description provided for @homeAlbumRegister.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록하기'**
+  String get homeAlbumRegister;
+
+  /// No description provided for @homeAlbumSheetAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'포스트 앨범 사진 추가'**
+  String get homeAlbumSheetAdd;
+
+  /// No description provided for @homeAlbumSheetReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'포스트 앨범 사진 교체'**
+  String get homeAlbumSheetReplace;
+
+  /// No description provided for @homeAlbumConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'앨범 등록'**
+  String get homeAlbumConfirmTitle;
+
+  /// [앨범 등록] 확인 팝업 — 시안 팝업창/포스트 앨범 등록 팝업
+  ///
+  /// In ko, this message translates to:
+  /// **'이대로 앨범에 등록할까요?\n등록하지 않으면 변경사항이 반영되지 않아요'**
+  String get homeAlbumConfirm;
+
+  /// No description provided for @homeAlbumSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'포스트 앨범을 등록했어요.'**
+  String get homeAlbumSaved;
 
   /// 포스트 공유하기 버튼을 누르면 뜨는 확인 팝업(기획서 지정 문구)
   ///

@@ -332,7 +332,44 @@ class L10nKo extends L10n {
   String get homeDeletePhotoTitle => '사진 삭제';
 
   @override
-  String get homeDeletePhotoConfirm => '이 사진을 삭제할까요?';
+  String get homeDeletePhotoConfirm => '사진을 삭제하시겠어요?';
+
+  @override
+  String get homeAlbumManage => '포스트 앨범 관리';
+
+  @override
+  String get homeAlbumTitle => '포스트 앨범';
+
+  @override
+  String get homeAlbumGuideOrder =>
+      '사진을 길게 눌러 위치를 변경할 수 있어요.\n1번 사진은 메인사진(TOP)으로 지정돼요';
+
+  @override
+  String get homeAlbumGuideLock =>
+      '잠금 영역의 사진은 이동 및 교체할 수 있으나,\n다른 친구에게는 공개되지 않아요';
+
+  @override
+  String homeAlbumCount(int count, int max) {
+    return '등록 사진  $count/$max';
+  }
+
+  @override
+  String get homeAlbumRegister => '등록하기';
+
+  @override
+  String get homeAlbumSheetAdd => '포스트 앨범 사진 추가';
+
+  @override
+  String get homeAlbumSheetReplace => '포스트 앨범 사진 교체';
+
+  @override
+  String get homeAlbumConfirmTitle => '앨범 등록';
+
+  @override
+  String get homeAlbumConfirm => '이대로 앨범에 등록할까요?\n등록하지 않으면 변경사항이 반영되지 않아요';
+
+  @override
+  String get homeAlbumSaved => '포스트 앨범을 등록했어요.';
 
   @override
   String get homeSharePostConfirm => '예쁘게 완성된 포스트를 공유해 볼까요?';

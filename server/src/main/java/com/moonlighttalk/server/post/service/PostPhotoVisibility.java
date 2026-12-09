@@ -40,17 +40,37 @@ public class PostPhotoVisibility {
         this.maxPhotosFree = maxPhotosFree;
     }
 
-    /** 남에게 보여 줄 사진의 storage key — <b>메인이 첫 장</b>, 그다음은 표시 순서(최신순). */
+    /** 남에게 보여 줄 사진의 storage key — <b>메인이 첫 장</b>, 그다음은 슬롯 순서. */
     public List<String> publicKeys(String postId) {
         Post post = postMapper.selectPostById(postId);
         if (post == null) {
             return List.of();
         }
-        List<PostPhoto> photos = postMapper.selectPhotos(postId);
+        List<PostPhoto> photos = slots(post, postMapper.selectPhotos(postId));
         boolean unlimited = entitlementService.hasAlbumPass(post.getUserId());
         return publicPhotos(post, photos, unlimited).stream()
                 .map(PostPhoto::getStorageKey)
                 .toList();
+    }
+
+    /**
+     * 슬롯 순서 — <b>1번 칸이 메인(TOP)</b>, 나머지는 {@code order_idx} 오름차순(기획서 261207 3-1).
+     *
+     * <p>[포스트 앨범 관리]가 등록하면 메인 = 0번 칸으로 저장되므로 그대로다. 메인 화면의 [TOP]은
+     * {@code main_photo_id}만 바꾸는데, 그러면 그 사진이 <b>1번 칸으로 옮겨 간 것</b>으로 읽힌다(사용자 2026-12-07 —
+     * "[TOP] = 1번으로 옮기기"). 저장값이 떠 있으면(FK 없음 — V11) 맨 앞 사진이 메인이다.
+     *
+     * @param rows {@link PostMapper#selectPhotos} 결과(order_idx 오름차순)
+     */
+    public List<PostPhoto> slots(Post post, List<PostPhoto> rows) {
+        if (rows.isEmpty()) {
+            return rows;
+        }
+        String main = mainPhotoId(post, rows);
+        List<PostPhoto> out = new ArrayList<>(rows.size());
+        rows.stream().filter(p -> p.getId().equals(main)).forEach(out::add);
+        rows.stream().filter(p -> !p.getId().equals(main)).forEach(out::add);
+        return out;
     }
 
     /** 잠긴 사진 id. 유료이거나 무료 한도 안이면 빈 집합. */
@@ -68,7 +88,7 @@ public class PostPhotoVisibility {
      * 공개 사진(메인 → 나머지). 무료인데 한도를 넘었으면 <b>메인부터 표시 순서로 한도만큼</b>이고,
      * 메인이 끝 쪽이라 뒤가 모자라면 <b>앞쪽에서</b> 채운다 — 메인 삭제 승계({@code successorOf})와 같은 방향.
      *
-     * @param photos 표시 순서(최신순) 목록
+     * @param photos {@link #slots} 순서 목록(메인이 맨 앞)
      */
     List<PostPhoto> publicPhotos(Post post, List<PostPhoto> photos, boolean unlimited) {
         if (photos.isEmpty()) {
@@ -97,7 +117,7 @@ public class PostPhotoVisibility {
     }
 
     /**
-     * 메인 사진 id. 저장값이 떠 있으면(FK 없음 — V11) <b>첫 슬롯(최신)</b>으로 대신한다.
+     * 메인 사진 id. 저장값이 떠 있으면(FK 없음 — V11) <b>맨 앞 사진</b>으로 대신한다.
      * 사진이 없으면 null.
      */
     String mainPhotoId(Post post, List<PostPhoto> photos) {

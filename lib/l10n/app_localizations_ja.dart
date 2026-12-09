@@ -331,7 +331,43 @@ class L10nJa extends L10n {
   String get homeDeletePhotoTitle => '写真の削除';
 
   @override
-  String get homeDeletePhotoConfirm => 'この写真を削除しますか?';
+  String get homeDeletePhotoConfirm => '写真を削除しますか？';
+
+  @override
+  String get homeAlbumManage => 'ポストアルバム管理';
+
+  @override
+  String get homeAlbumTitle => 'ポストアルバム';
+
+  @override
+  String get homeAlbumGuideOrder =>
+      '写真を長押しすると位置を変更できます。\n1番目の写真はメイン写真（TOP）になります';
+
+  @override
+  String get homeAlbumGuideLock => 'ロック中の写真も移動・交換できますが、\n他の友達には公開されません';
+
+  @override
+  String homeAlbumCount(int count, int max) {
+    return '登録写真  $count/$max';
+  }
+
+  @override
+  String get homeAlbumRegister => '登録する';
+
+  @override
+  String get homeAlbumSheetAdd => 'アルバム写真を追加';
+
+  @override
+  String get homeAlbumSheetReplace => 'アルバム写真を交換';
+
+  @override
+  String get homeAlbumConfirmTitle => 'アルバム登録';
+
+  @override
+  String get homeAlbumConfirm => 'このままアルバムに登録しますか？\n登録しないと変更内容は反映されません';
+
+  @override
+  String get homeAlbumSaved => 'ポストアルバムを登録しました。';
 
   @override
   String get homeSharePostConfirm => 'きれいに仕上がったポストを共有してみましょうか?';

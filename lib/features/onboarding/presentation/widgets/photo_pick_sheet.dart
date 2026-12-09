@@ -18,7 +18,9 @@ abstract final class PhotoPickSheet {
   static const _rowInk = Color(0xFF1F2328);
   static const _rowSub = Color(0xFF393E45);
 
-  static Future<ImageSource?> show(BuildContext context) {
+  /// [title]을 주면 창 제목만 바꾼다 — 포스트 [포스트 앨범 사진 추가]·[… 교체]가 같은 창을 쓴다
+  /// (`그래픽 소스\포스트 화면\사진 추가 방식 선택 화면`, 2026-12-02 — 두 줄·그림은 같다). 없으면 [프로필 사진 추가].
+  static Future<ImageSource?> show(BuildContext context, {String? title}) {
     return showModalBottomSheet<ImageSource>(
       context: context,
       isScrollControlled: true,
@@ -28,13 +30,15 @@ abstract final class PhotoPickSheet {
           top: Radius.circular(80 * DesignCanvas.scaleOf(context)),
         ),
       ),
-      builder: (ctx) => const _Sheet(),
+      builder: (ctx) => _Sheet(title: title),
     );
   }
 }
 
 class _Sheet extends StatelessWidget {
-  const _Sheet();
+  const _Sheet({this.title});
+
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +55,7 @@ class _Sheet extends StatelessWidget {
             left: 95 * s,
             top: 74 * s,
             child: Text(
-              l10n.onboardingPhotoSheetTitle,
+              title ?? l10n.onboardingPhotoSheetTitle,
               style: TextStyle(
                 color: PhotoPickSheet._titleInk,
                 fontSize: 72 * s,

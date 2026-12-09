@@ -37,12 +37,14 @@ class MyPost {
     required this.comments,
     required this.maxPhotos,
     required this.replaceRemaining,
+    this.replaceLimit = 3,
   });
 
   /// 영업일. **Plan_3부터 KST 18시에 넘어간다**(서버 `app.session.rollover-hour`).
   final String sessionDate;
 
-  /// 표시 순서. **1번 슬롯이 최신**이다(Plan_3 §3-1) — 서버가 그 순서로 준다.
+  /// 슬롯 순서 — **1번 칸이 메인(TOP)**, 나머지는 사용자가 [포스트 앨범 관리]에서 정한 순서
+  /// (기획서 261207 3-1). 새 사진은 뒤에 붙는다. 서버가 그 순서로 준다.
   final List<PostPhoto> photos;
 
   /// 달빛가든에 노출할 대표 사진. 사진이 없으면 null.
@@ -60,6 +62,9 @@ class MyPost {
   /// 등록 가능한 최대 사진 수. 무료·앨범패스에 따라 서버가 정해 준다.
   final int maxPhotos;
   final int replaceRemaining;
+
+  /// 하루 교체(삭제) 횟수 한도 — "다 썼다" 문구의 숫자. 옛 서버는 안 주므로 기본 3.
+  final int replaceLimit;
 
   /// 사진을 더 등록할 수 있는 상태인가.
   bool get canAddPhoto => addPhotoBlockedReason == null;
@@ -86,5 +91,6 @@ class MyPost {
     comments: json['comments'] as int? ?? 0,
     maxPhotos: json['maxPhotos'] as int? ?? 2,
     replaceRemaining: json['replaceRemaining'] as int? ?? 0,
+    replaceLimit: json['replaceLimit'] as int? ?? 3,
   );
 }

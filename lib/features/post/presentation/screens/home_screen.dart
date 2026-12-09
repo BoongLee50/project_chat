@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
@@ -12,7 +11,6 @@ import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
-import '../../../../shared/widgets/photo_source_sheet.dart';
 import '../widgets/post_art.dart';
 import '../../../garden/presentation/widgets/card_frame.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
@@ -24,6 +22,7 @@ import '../../../store/presentation/screens/boost_screen.dart';
 import '../../../store/presentation/screens/prime_screen.dart';
 import '../../data/models/my_post.dart';
 import '../providers/post_provider.dart';
+import 'post_album_screen.dart';
 
 /// 홈 — 오늘의 포스트. 메인 셸의 '포스트' 탭 본문. (기획서 3장, 01 문서 §1.3)
 ///
@@ -319,35 +318,17 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
     );
   }
 
-  /// 앨범·촬영 중에 고르게 한다. 포스트는 **앨범이 앨범 패스 전용**이라(기획서 3-1)
-  /// 패스가 없으면 줄을 죽이고 이유를 적어 둔다 — 없는 척 숨기면 상품이 있는 줄도 모른다.
-  /// (프로필 사진에는 이 제한이 없어 시트가 조건만 다르게 받는다)
+  /// [촬영] — 촬영·앨범 중에 고르고 [사진 편집]에서 맞춘 뒤 [완료]하면 바로 등록된다
+  /// (기획서 261207 3-1 "로그인 STEP 7 방식"). 새 사진은 **맨 뒤 칸**에 붙는다(1번 칸 = TOP은 그대로).
   Future<void> _pick() async {
     if (_busy) return;
-    final l10n = L10n.of(context);
-    // Plan_3 §3-1: 카메라 촬영과 갤러리 선택 모두 가능(무료·유료 구분 없음).
-    const canUseGallery = true;
-
-    final choice = await PhotoSourceSheet.show(
+    final bytes = await pickAndCropPostPhoto(
       context,
-      title: l10n.photoSheetPostTitle,
-      subtitle: l10n.photoSheetPostSubtitle,
-      galleryEnabled: canUseGallery,
-      galleryHint: l10n.photoSourceGalleryPassOnly,
+      sheetTitle: L10n.of(context).homeAlbumSheetAdd,
     );
-    if (choice == null || !mounted) return;
-
-    final picker = ImagePicker();
-    final file = await picker.pickImage(
-      source: choice == PhotoSource.camera
-          ? ImageSource.camera
-          : ImageSource.gallery,
-      imageQuality: 85,
-    );
-    if (file == null) return;
+    if (bytes == null || !mounted) return;
 
     setState(() => _busy = true);
-    final bytes = await file.readAsBytes();
     final error = await ref.read(myPostProvider.notifier).addPhoto(bytes);
     if (!mounted) return;
     setState(() => _busy = false);
@@ -619,7 +600,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
         Positioned(
           right: PostArt.shareRight * cardScale,
           bottom: PostArt.shareBottom * cardScale,
-          child: _ShareButton(post: widget.post),
+          child: _AlbumManageButton(post: widget.post),
         ),
 
         // 카드 외곽선은 클립 **바깥**에 얹어야 모서리가 안 깎인다.
@@ -994,53 +975,54 @@ class _CameraButton extends StatelessWidget {
   }
 }
 
-class _ShareButton extends ConsumerWidget {
-  const _ShareButton({required this.post});
+/// [포스트 앨범 관리] — 옛 [포스트 공유하기] 자리(기획서 261207 3-1 · 참고화면 12-01).
+///
+/// 공유 단계는 없어졌다 — 사진이 등록되면 곧 공개다(서버가 찍는다).
+/// 🎨 **그림이 아직 안 왔다**(전달본의 `button_postmake`는 옛 「포스트 공유하기」 그대로) —
+/// 같은 자리·크기(418×103)에 노란 알약 + 글자로 그려 둔다. 그림이 오면 [ArtImage]로 갈아 끼운다(09 포스트 줄).
+class _AlbumManageButton extends ConsumerWidget {
+  const _AlbumManageButton({required this.post});
 
   final MyPost post;
 
+  /// 참고화면 실측 — 알약 노랑 · 글자 남색.
+  static const _fill = Color(0xFFF8C22E);
+  static const _ink = Color(0xFF2B2440);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = L10n.of(context);
-
-    void toast(String message) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    }
-
-    // 시안(3-1)에서 이 버튼은 **카드 안 우하단**이고, Plan_4에서 그림으로 왔다.
-    // 글자(`포스트 공유하기`)가 그림 안에 있으므로 일본어판은 이미지를 교체한다.
-    //
-    // 🚨 사진이 없어도 **흐리게 하지도, 죽이지도 않는다**(기획 2026-10-04).
-    // 누르면 서버가 막을 때와 같은 문장(`POST_PHOTO_REQUIRED`)으로 이유를 말한다.
+    final s = DesignCanvas.scaleOf(context);
+    final size = PostArt.btnShareSize;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () async {
-        if (post.photos.isEmpty) {
-          toast(
-            errorMessage(
-              l10n,
-              ApiException(message: '', code: 'POST_PHOTO_REQUIRED'),
-            ),
-          );
-          return;
-        }
-
-        // Plan_4에서 확인 팝업이 생겼다.
-        final ok = await ConfirmDialog.show(context, l10n.homeSharePostConfirm);
-        if (!ok || !context.mounted) return;
-
-        final error = await ref.read(myPostProvider.notifier).publish();
-        if (!context.mounted) return;
-        toast(error == null ? l10n.homeShared : errorMessage(l10n, error));
+        await Navigator.of(context).push(PostAlbumScreen.route(post));
+        // 등록했으면 provider가 이미 다시 읽었다. 버리고 나왔어도 낡았을 수 있어 한 번 더.
+        ref.read(myPostProvider.notifier).refresh();
       },
       child: Semantics(
-        label: post.published ? l10n.homeShareAgain : l10n.homeShare,
         button: true,
-        child: ArtImage(
-          PostArt.btnShare,
-          width: PostArt.btnShareSize.width,
-          height: PostArt.btnShareSize.height,
+        child: Container(
+          width: size.width * s,
+          height: size.height * s,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 28 * s),
+          decoration: BoxDecoration(
+            color: _fill,
+            borderRadius: BorderRadius.circular(size.height * s / 2),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              L10n.of(context).homeAlbumManage,
+              maxLines: 1,
+              style: TextStyle(
+                color: _ink,
+                fontSize: 50 * s,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
         ),
       ),
     );

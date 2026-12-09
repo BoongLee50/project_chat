@@ -6,7 +6,7 @@ import '../../data/models/my_post.dart';
 
 /// 오늘의 포스트 상태(홈 화면).
 ///
-/// 조회는 [AsyncNotifier]가, 등록/삭제/공유 같은 동작은 메서드가 담당하고
+/// 조회는 [AsyncNotifier]가, 등록/삭제/앨범 등록 같은 동작은 메서드가 담당하고
 /// 성공하면 서버 상태를 다시 읽어 화면을 갱신한다.
 class MyPostController extends AsyncNotifier<MyPost> {
   @override
@@ -30,7 +30,20 @@ class MyPostController extends AsyncNotifier<MyPost> {
       _run(() => ref.read(postApiProvider).setMainPhoto(photoId));
 
 
-  Future<ApiException?> publish() => _run(() => ref.read(postApiProvider).publish());
+  /// [포스트 앨범 관리] [등록하기]. 새 사진(바이트)은 먼저 올리고, 앨범 전체를 한 번에 보낸다.
+  /// [slots]의 칸은 `String`(남길 기존 사진 id) 또는 `List<int>`(새 사진 바이트) — 순서가 곧 슬롯, 첫 칸이 TOP.
+  Future<ApiException?> saveAlbum(List<Object> slots) => _run(() async {
+    final api = ref.read(postApiProvider);
+    final items = <Map<String, String>>[];
+    for (final slot in slots) {
+      if (slot is String) {
+        items.add({'photoId': slot});
+      } else {
+        items.add({'storageKey': await api.uploadFile(bytes: slot as List<int>)});
+      }
+    }
+    await api.saveAlbum(items);
+  });
 
   /// 공통 실행기: 동작 수행 → 성공 시 재조회, 실패 시 메시지 반환.
   /// (실패해도 기존 화면 데이터는 유지 — 에러로 화면을 비우지 않는다)

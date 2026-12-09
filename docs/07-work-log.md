@@ -444,6 +444,7 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 | 93 | 🚨 **`autoDispose`인데도 화면을 다시 열면 옛 값이 나온다** | 달빛 한마디의 "오늘 이미 답했나"를 `FutureProvider.autoDispose`로 두고 화면을 닫았다 다시 열었더니, 서버에선 답이 지워졌는데 **옛 값("답함")으로 타이틀을 건너뛰었다**(실기 확인 — 앱을 껐다 켜야 맞았다). Riverpod은 버릴 provider를 **다음 프레임에** 치우는데, 뒤 화면(가든)이 가만히 있으면 그 다음 프레임이 곧 **새 화면이 같은 provider를 다시 구독하는 프레임**이라 버려지지 않는다. 📌 들어올 때 반드시 새로 읽어야 하는 값은 **첫 `didChangeDependencies`에서 `ref.invalidate`** 할 것(`initState`에서는 `ref`를 못 쓴다 — `dependOnInheritedWidgetOfExactType … before initState() completed`로 빨간 화면). `daily_intro_screen.dart` |
 | 94 | **`centerSlice` + `scale`은 늘이기 전에 단언부터 깨진다** | 채팅창 말풍선을 `DecorationImage(centerSlice:, scale: 1/s, fit: fill)`로 깔았더니 `centerSlice was used with a BoxFit that does not guarantee that the image is fully visible`로 빨간 화면 — 내부에서 `원본/배율×배율 == 원본`을 **부동소수로 비교**한다(#90과 같은 뿌리). 📌 9조각은 **`CustomPainter`에서 `canvas.scale(s)` 후 그림 원본 픽셀 좌표로 `drawImageNine`** 을 부를 것 — 모서리가 배율대로 줄고 단언도 없다(`chat_screen.dart` `_SlicedBubble`) |
 | 95 | **에셋 파일 이름을 바꾸면 `flutter test`가 옛 이름을 찾는다** | `button_kakao.png` → `button_kakao_kr.png`로 옮겼더니 위젯 테스트가 *"Unable to load asset"* 으로 실패했다 — 파일도 `pubspec.yaml` 선언도 맞는데, 테스트용 에셋 묶음 `build/unit_test_assets/`가 **옮기기 전 그대로** 남아 있었다. 📌 에셋을 옮기거나 지운 뒤 테스트가 이상하면 `build/unit_test_assets`만 지우고 다시 돌린다(`flutter clean`까지는 필요 없다 — 다른 세션의 빌드도 날아간다) |
+| 96 | **검증용 사진을 `seed/…` 키로 넣으면 앨범 삭제가 시드 그림 파일을 지운다** | 에뮬 계정 포스트에 `seed/temp/01_post1.jpg`를 가리키는 행을 넣고 [포스트 앨범 관리]에서 X → [등록하기] 했더니 **`temp-01` 봇의 포스트 그림이 디스크에서 사라졌다** — 삭제·교체·앨범 등록은 빠진 사진의 **파일도** 지운다(키가 남의 것이어도 DB 행만 보고 지운다). 📌 화면 확인용 사진은 **지워도 되는 키**(`verify/…`)로 넣거나 지우기를 누르지 말 것. 지워졌으면 `tools/demo`에서 `python -c "import seed_users as s; s.make_photos(s.build_users())"`(그림만 같은 시드로 다시 그린다 — DB는 안 건드림) |
 
 ---
 
@@ -453,6 +454,25 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음에 할 일은 [09 인수인계](09-next-task-handoff.md) §2의 **막힌 것 3건**에서 고른다(A·B가 해소됐다).
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
+
+### 2026-12-10 [포스트] — 기획서 261207 3-1 **포스트 앨범 관리** 화면 · `PUT /posts/album` · 공유 단계 없앰(사진 등록 = 곧 공개)
+
+사용자: *"세션에 새로 적힌게 있을거야 시작해줘."* — 09 포스트 줄의 "261207 3-1이 새로 쓰였다"(기다리던 앨범 화면의 기획 답).
+
+- **서버**: `PUT /posts/album`(`SaveAlbumRequest`) — 앨범 전체를 슬롯 순서로 받아 한 트랜잭션에 반영. 빠진 기존 사진 수만큼 삭제 하루 3회에서 깐다(모자라면 409, 아무것도 안 바뀜) · 첫 칸 = 메인 · 바뀐 게 없으면 아무 일도 안 함. 규칙은 01 §1.3.
+  - **슬롯 순서를 바꿨다**: 예전 "최신이 1번" → **메인이 1번, 나머지는 `order_idx` 오름차순**(`PostPhotoVisibility.slots`, 마이그레이션 없음 — 서비스에서 정렬). 무료 공개도 "메인 + 다음 슬롯" → **앞 두 칸**. 메인 삭제 승계 = 2번 칸.
+  - **공유 단계 없앰**: `POST /posts/photos`·앨범 등록이 `published_at`을 찍는다(`publishIfUnpublished`). `/posts:publish`는 옛 앱 호환으로만 남김.
+  - `GET /posts/me`에 `replaceLimit`(하루 교체 한도) — 앱이 "다 썼다" 문구에 넣는다.
+- **앱**: `post_album_screen.dart`(새 화면) · `post_album_art.dart`(그림·좌표) · 그림 넷 `assets/images/scene_post/album/`(`button_album_mainpost` 136×56 · `button_refusal_s` 82×82 · `frame_album_photo` 311×469 · `icon_lock_s` 62×74) · `<`는 `scene_profile/preview/button_previewback`(SHARED).
+  - 3×3 · **길게 눌러 끌면 순서**(`LongPressDraggable`/`DragTarget`) · 1번 칸 TOP 표 · 한도 넘는 칸 자물쇠 · X = [사진 삭제] 팝업 · 칸 누르기 = 교체 · `+` = 추가 · 「등록 사진 n/max」 · [등록하기].
+  - 추가·교체 = **온보딩 STEP 7의 [사진 선택] 창 + [사진 편집] 화면 그대로**(`pickAndCropPostPhoto`). 메인 카드 [촬영]도 같은 길(옛 `PhotoSourceSheet` 대신).
+  - [등록하기]·`<`·뒤로 → 바뀐 게 있으면 [앨범 등록] 팝업. `<`에서 [아니요] = 버리고 나감. 지우기·교체 전에 남은 횟수를 미리 세어 **그 자리에서 이유**(`POST_REPLACE_*`), 꽉 찼는데 `+` → `POST_PHOTO_LIMIT` 토스트.
+  - 메인 카드 [포스트 공유하기] → **[포스트 앨범 관리]**(그림이 아직 없어 노란 알약 + 글자, 같은 자리 418×103). `homeSharePostConfirm` 키는 ARB에 남아 있다(안 씀).
+  - 🔧 **공용 파일**: `photo_pick_sheet.dart`(프로필 세션)에 선택 인자 `title` — 없으면 예전 그대로라 온보딩 STEP 7 화면은 안 바뀐다.
+- **문구**: 시안 "지정되요" → **"지정돼요"**(맞춤법). 삭제 팝업 본문은 기획서에서 빠져 시안 「사진을 삭제하시겠어요?」/「写真を削除しますか？」. [앨범 등록] 본문은 두 줄 사이 빈 줄을 빼야 고정 카드(942×1059)에 맞는다. 일본어 시트 제목은 「アルバム写真を追加/交換」(길면 닫기 X에 깔림).
+- **확인**: `verify_post_album.py` 30/30 · `verify_post_lock.py` **기대값을 새 순서로 고침** 16/16 · `verify_post_comment_own.py` 5/5 · `flutter analyze` 0 · 에뮬 ko·ja — 끌어 순서 바꿈 → [네] → DB 순서·메인 맞음·횟수 0 · X 삭제 → 등록 → 횟수 1 · 꽉 찬 `+` 토스트. ⚠️ **사진을 실제로 골라 편집하는 길은 에뮬에 사진이 없어 못 눌러 봄**.
+- 함정 #96: 화면 확인 중 시드 그림 하나를 지웠다 → 다시 그려 복구.
+- 그림 대기(09): [포스트 앨범 관리] 버튼 · [등록하기] 버튼.
 
 ### 2026-12-09 [그 외] — 기획서 **261207** 대조 · 그래픽 12-08~09 대조 · 확인 메시지 팝업 양식(짧은 카드) 반영 · 나머지는 각 세션 줄에
 

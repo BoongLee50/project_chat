@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""포스트 사진 잠금 검증 — 기획서 261011 3-1 (유료 → 무료 전환).
+"""포스트 사진 잠금 검증 — 기획서 261011 3-1 (유료 → 무료 전환) · 슬롯 순서는 261207 3-1.
 
 규칙
   1. 유료(앨범패스)로 9장 올렸다가 무료가 되면 **사진은 지우지 않는다**
-  2. 남에게는 **메인(TOP) 1장 + 바로 다음 슬롯 1장**만 보인다 — 가든·[포스트 정보]·친구 포스트 전부
-     (메인이 마지막 슬롯이면 **직전 슬롯** — 메인 삭제 승계와 같은 방향)
+  2. 남에게는 **앞 두 칸**(1번 칸 = 메인(TOP) + 2번 칸)만 보인다 — 가든·[포스트 정보]·친구 포스트 전부.
+     슬롯 = 메인이 맨 앞, 나머지는 order_idx 오름차순(기획서 261207 3-1 · 사용자 2026-12-07)
   3. 내 화면에는 9장이 다 오고, 나머지 7장은 `locked: true`
   4. 잠긴 사진은 TOP으로 세울 수 없다(`POST_PHOTO_LOCKED`) — 세우면 공개 범위가 옮겨 가 잠금이 풀린다
   5. 유료를 다시 쓰면 잠금이 전부 풀린다(저장하지 않고 매번 계산하므로 따로 할 일이 없다)
@@ -87,7 +87,7 @@ def friend_slots():
     return slots(body['photoUrls'])
 
 
-# ── 준비: 유료로 9장(order 0~8, 표시 순서는 최신순 8,7,…,0), 메인은 가운데 4번 ──
+# ── 준비: 유료로 9장(order 0~8), 메인은 가운데 4번 → 슬롯 [4, 0, 1, 2, 3, 5, 6, 7, 8] ──
 reset()
 album_pass(owner, True)
 album_pass(viewer, True)  # 보는 쪽 열람 제한(무료는 메인 1장)이 안 끼게
@@ -110,44 +110,39 @@ check('maxPhotos 9', me['maxPhotos'] == 9, me['maxPhotos'])
 s, total = post_info_slots()
 check('[포스트 정보] 9장 · 메인이 첫 장', len(s) == 9 and s[0] == 4 and total == 9, (s, total))
 
-print('\n[무료 전환] 메인 4 + 다음 슬롯 3만 공개')
+print('\n[무료 전환] 앞 두 칸 [4, 0]만 공개')
 album_pass(owner, False)
 me = my_post()
 locked = sorted(int(p['id'].rsplit('-p', 1)[1]) for p in me['photos'] if p['locked'])
 check('내 화면에는 9장 그대로(안 지운다)', len(me['photos']) == 9, len(me['photos']))
-check('잠금 7장 = 메인·다음 슬롯 뺀 나머지', locked == [0, 1, 2, 5, 6, 7, 8], locked)
+check('잠금 7장 = 앞 두 칸 뺀 나머지', locked == [1, 2, 3, 5, 6, 7, 8], locked)
 check('maxPhotos 2', me['maxPhotos'] == 2, me['maxPhotos'])
 s, total = post_info_slots()
-check('[포스트 정보] [4, 3]', s == [4, 3] and total == 2, (s, total))
-check('친구 포스트 [4, 3]', friend_slots() == [4, 3], friend_slots())
+check('[포스트 정보] [4, 0]', s == [4, 0] and total == 2, (s, total))
+check('친구 포스트 [4, 0]', friend_slots() == [4, 0], friend_slots())
 
 print('\n[TOP] 잠긴 사진은 못 세우고, 열린 사진은 세울 수 있다')
 st, body = call('POST', '/posts/photos/%s:main' % pid(6), to)
 check('잠긴 6번 TOP → 409 POST_PHOTO_LOCKED',
       st == 409 and (body or {}).get('code') == 'POST_PHOTO_LOCKED', (st, body))
-st, _ = call('POST', '/posts/photos/%s:main' % pid(3), to)
-check('열린 3번 TOP → 200', st == 200, st)
+st, _ = call('POST', '/posts/photos/%s:main' % pid(0), to)
+check('열린 0번(2번 칸) TOP → 200', st == 200, st)
 s, _ = post_info_slots()
-check('공개가 [3, 2]로 옮겨 감', s == [3, 2], s)
-
-print('\n[끝 슬롯] 메인이 마지막(0번)이면 직전 슬롯 1번')
-set_main(0)
-s, _ = post_info_slots()
-check('[포스트 정보] [0, 1]', s == [0, 1], s)
+check('0번이 1번 칸으로 → 공개 [0, 1]', s == [0, 1], s)
 set_main(4)
 
-print('\n[무료에서 메인 삭제] 다음 슬롯이 메인을 잇고 공개도 한 칸 내려간다')
+print('\n[무료에서 메인 삭제] 2번 칸이 메인을 잇고 공개도 한 칸씩 당겨진다')
 st, _ = call('DELETE', '/posts/photos/%s' % pid(4), to)
 check('4번 삭제 → 200', st == 200, st)
 s, _ = post_info_slots()
-check('[포스트 정보] [3, 2]', s == [3, 2], s)
+check('[포스트 정보] [0, 1]', s == [0, 1], s)
 
 print('\n[유료 재개] 잠금이 전부 풀린다')
 album_pass(owner, True)
 me = my_post()
 check('잠금 0장', not any(p['locked'] for p in me['photos']))
 s, total = post_info_slots()
-check('[포스트 정보] 8장 · 메인 3이 첫 장', len(s) == 8 and s[0] == 3 and total == 8, (s, total))
+check('[포스트 정보] 8장 · 메인 0이 첫 장', s == [0, 1, 2, 3, 5, 6, 7, 8] and total == 8, (s, total))
 
 # ── 정리 ──
 reset()

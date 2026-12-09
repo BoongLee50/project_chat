@@ -22,6 +22,18 @@ public interface PostMapper {
 
     void incrementReplaceCount(@Param("postId") String postId);
 
+    /** [포스트 앨범 관리] 등록 때 빠진·바뀐 장수만큼 교체(삭제) 횟수를 한 번에 올린다. */
+    void addReplaceCount(@Param("postId") String postId, @Param("count") int count);
+
+    /** 슬롯 순서 저장(0 = 1번 칸 = TOP). */
+    void updateOrderIdx(@Param("photoId") String photoId, @Param("orderIdx") int orderIdx);
+
+    /**
+     * 처음 사진이 들어올 때 공개 시각을 찍는다(이미 공개됐으면 그대로).
+     * [포스트 공유하기]가 기획서 261207에서 없어져 사진 등록이 곧 공개다.
+     */
+    void publishIfUnpublished(@Param("postId") String postId, @Param("publishedAt") LocalDateTime publishedAt);
+
     /**
      * 오늘 달빛가든에서 받은 좋아요 수(기획 3-1 — "사진 종류와 상관없음").
      * 집계는 {@code post_stats}에 있고 영업일 단위로 초기화된다.

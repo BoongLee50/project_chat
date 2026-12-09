@@ -91,6 +91,7 @@ flutter:
     - assets/fonts/OFL.txt
     # 전달 폴더(Plan_Chat/UI/Scene_*) 구조를 그대로 따른다 — 다음 전달본을 그대로 떨어뜨리면 된다.
     - assets/images/scene_post/
+    - assets/images/scene_post/album/
     - assets/images/scene_garden/
     # 대화방(Scene_Talk). 전달 폴더 이름의 공백만 밑줄로 바꿨다(`Talk List` → `talk_list`).
     - assets/images/scene_talk/talk_list/
