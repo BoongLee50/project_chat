@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../widgets/profile_preview_view.dart';
 
-/// 내 프로필 [미리 보기] — [작성하기]의 `미리 보기` 버튼이 연다.
+/// 내 프로필 [미리보기] — 프로필 메인 머리의 [미리보기] 버튼이 연다(기획서 261207 8-6).
 ///
 /// 남이 내 프로필을 눌렀을 때 보는 창과 **같은 위젯**([ProfilePreviewView])이다.
 /// 세션의 내 프로필을 그대로 그리므로 서버를 따로 묻지 않는다.
@@ -32,7 +32,8 @@ class ProfilePreviewScreen extends ConsumerWidget {
                     ? null
                     : DateTime.now().year - me.birthYear!,
                 country: me.country,
-                facePhotoUrl: me.photoUrl,
+                // 내 미리보기 — 지금 앱을 쓰고 있으니 `● ON`.
+                online: true,
                 mainPhotoUrl: me.mainPhotoUrl,
                 intro: me.intro,
                 interests: me.interests,

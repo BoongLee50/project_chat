@@ -73,6 +73,8 @@ KOREAN_DIRS = {
     '프로필 화면/5. 프로필_자기소개 편집 화면': 'scene_profile/intro',
     '프로필 화면/6. 프로필_관심사 편집 화면': 'scene_profile/interest',
     '프로필 화면/7. 프로필_거주지역 수정 화면': 'scene_profile/residence',
+    # 미리보기 기본·상세(2026-12-08~09) — 옛 [미리 보기] 폴더 자리를 그대로 쓴다(남의 [프로필 보기]도 같은 화면).
+    '프로필 화면/8. 프로필_미리보기 화면': 'scene_profile/preview',
     '달빛 한마디 화면': 'scene_word', '달빛 한마디 화면/타이틀': 'scene_word/title',
     '달빛 한마디 화면/질문 답글 화면': 'scene_word/reply_register',
     '달빛 한마디 화면/답글 목록 화면': 'scene_word/reply_list',
@@ -218,6 +220,8 @@ SHARED = {
     'scene_profile/face_edit/button_previewback.png': 'scene_profile/preview/button_previewback.png',
     'scene_profile/photo_edit/button_previewback.png': 'scene_profile/preview/button_previewback.png',
     'scene_profile/main/icon_porfile_agreefillbar.png': 'scene_login/terms/icon_porfile_agreefillbar.png',
+    'scene_profile/preview/icon_porfile_agreefillbar.png': 'scene_login/terms/icon_porfile_agreefillbar.png',
+    'scene_profile/preview/icon_garden_online.png': 'scene_garden/icon_garden_online.png',
     'scene_profile/face_edit/icon_porfile_photoedit.png': 'scene_login/step7/icon_porfile_photoedit.png',
     'scene_profile/photo_edit/frame_profile_photoediting.png': 'scene_login/step7/frame_profile_photoediting.png',
     'scene_profile/nickname/back_porfile_nickname.png': 'scene_login/step5/back_porfile_nickname.png',

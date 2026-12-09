@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 
 /// [사진 수정하기] — 고른 사진에서 **원하는 부분을 확대·이동해 맞춘 뒤 그 부분만 저장**한다
@@ -18,9 +19,18 @@ import '../../../../shared/widgets/design_canvas.dart';
 /// 3×3 선 대신 **동그라미 + 십자 안내**(`frame_profile_facephotoediting`, 601×601)를 얹고, 동그라미에 든 부분만
 /// **정사각형** PNG로 잘라 돌려준다(그리는 쪽이 동그랗게 자른다).
 ///
+/// [confirmLeave](프로필 얼굴·프로필 사진 편집, 기획서 261207 8-2·8-4)면 `<`·뒤로를 눌렀을 때
+/// 하단 **[사진 등록] 확인 팝업**을 띄운다 — [네]면 지금 틀대로 등록하고, [아니요]면 버리고 나간다
+/// (포스트 앨범 [앨범 등록] 팝업과 같은 짜임). 온보딩 STEP 7·포스트 앨범은 기획에 없어 그냥 나간다.
+///
 /// 화면 높이가 시안(2640)보다 짧으면 **틀이 줄어든다**(위 머리 · 아래 안내·버튼은 그대로) — 스크롤하지 않는다.
 class PhotoCropScreen extends StatefulWidget {
-  const PhotoCropScreen({super.key, required this.bytes, this.face = false});
+  const PhotoCropScreen({
+    super.key,
+    required this.bytes,
+    this.face = false,
+    this.confirmLeave = false,
+  });
 
   /// 고른 사진(원본 바이트).
   final Uint8List bytes;
@@ -28,14 +38,19 @@ class PhotoCropScreen extends StatefulWidget {
   /// 얼굴 사진(동그라미 안내 · 정사각형 저장)인가.
   final bool face;
 
+  /// 저장하지 않고 나갈 때 [사진 등록] 확인 팝업을 띄우는가(프로필 편집).
+  final bool confirmLeave;
+
   /// 띄우고, 잘라 낸 PNG를 받는다(취소면 null).
   static Future<Uint8List?> open(
     BuildContext context,
     Uint8List bytes, {
     bool face = false,
+    bool confirmLeave = false,
   }) => Navigator.of(context).push<Uint8List>(
     MaterialPageRoute(
-      builder: (_) => PhotoCropScreen(bytes: bytes, face: face),
+      builder: (_) =>
+          PhotoCropScreen(bytes: bytes, face: face, confirmLeave: confirmLeave),
       fullscreenDialog: true,
     ),
   );
@@ -68,6 +83,35 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
   ui.Image? _image;
   bool _failed = false;
   bool _saving = false;
+
+  /// 팝업을 거쳐 나가는 중 — 이때는 뒤로를 막지 않는다.
+  bool _leaving = false;
+
+  /// `<`·뒤로 — [confirmLeave]면 [사진 등록] 팝업. [네]면 등록하고 닫고, [아니요]면 버리고 닫는다.
+  Future<void> _onBack() async {
+    if (_saving) return;
+    if (!widget.confirmLeave || _image == null) {
+      _leave();
+      return;
+    }
+    final l10n = L10n.of(context);
+    final ok = await ConfirmDialog.show(
+      context,
+      l10n.profilePhotoConfirm,
+      title: l10n.profilePhotoConfirmTitle,
+    );
+    if (!mounted) return;
+    if (ok) {
+      await _register();
+      return;
+    }
+    _leave();
+  }
+
+  void _leave() {
+    _leaving = true;
+    Navigator.of(context).pop();
+  }
 
   /// 틀 크기(논리 px) — 그려 보고 정한다.
   Size _frame = Size.zero;
@@ -204,6 +248,7 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
       setState(() => _saving = false);
       return;
     }
+    _leaving = true;
     Navigator.of(context).pop(data.buffer.asUint8List());
   }
 
@@ -216,118 +261,125 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
     // 시안의 [완료] 아랫변(2295+139=2434) → 캔버스 아랫변(2640).
     final bottomGap = (206 * s).clamp(safeBottom + 12, double.infinity);
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: Column(
-          children: [
-            // 머리 — `<`(65,94) · 제목(가운데, 128). 상태바는 시안 위쪽 빈칸 안에 들어간다.
-            SizedBox(
-              height: (230 * s).clamp(safeTop + 120 * s, double.infinity),
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 45 * s,
-                    bottom: 25 * s,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: Padding(
-                        padding: EdgeInsets.all(20 * s),
-                        child: const ArtImage(
-                          'assets/images/scene_profile/preview/button_previewback.png',
-                          width: 60,
-                          height: 101,
+    return PopScope(
+      // 휴대폰 뒤로도 `<`와 같은 길(팝업)로 — 팝업을 거쳐 나갈 때만 그냥 닫힌다.
+      canPop: !widget.confirmLeave || _leaving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          body: Column(
+            children: [
+              // 머리 — `<`(65,94) · 제목(가운데, 128). 상태바는 시안 위쪽 빈칸 안에 들어간다.
+              SizedBox(
+                height: (230 * s).clamp(safeTop + 120 * s, double.infinity),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 45 * s,
+                      bottom: 25 * s,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _onBack,
+                        child: Padding(
+                          padding: EdgeInsets.all(20 * s),
+                          child: const ArtImage(
+                            'assets/images/scene_profile/preview/button_previewback.png',
+                            width: 60,
+                            height: 101,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 160 * s,
-                    right: 160 * s,
-                    bottom: 40 * s,
-                    child: Center(
-                      child: Text(
-                        l10n.onboardingPhotoEditTitle,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: _titleInk,
-                          fontSize: 80 * s,
-                          fontWeight: FontWeight.w800,
+                    Positioned(
+                      left: 160 * s,
+                      right: 160 * s,
+                      bottom: 40 * s,
+                      child: Center(
+                        child: Text(
+                          l10n.onboardingPhotoEditTitle,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: _titleInk,
+                            fontSize: 80 * s,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(height: 40 * s),
-            // 틀 — 남는 높이에 맞춰 2:3을 지키며 줄어든다(폭은 최대 1022).
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 1022 * s),
-                  child: AspectRatio(
-                    aspectRatio: _aspect,
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        _setFrame(box.biggest);
-                        return _cropArea(l10n, s);
-                      },
+              SizedBox(height: 40 * s),
+              // 틀 — 남는 높이에 맞춰 2:3을 지키며 줄어든다(폭은 최대 1022).
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: 1022 * s),
+                    child: AspectRatio(
+                      aspectRatio: _aspect,
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          _setFrame(box.biggest);
+                          return _cropArea(l10n, s);
+                        },
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            SizedBox(height: 40 * s),
-            // 안내 — 그림(손 두 개, 791×221) + 글자 두 묶음.
-            const ArtImage(
-              '$_dir/icon_porfile_photoedit.png',
-              width: 791,
-              height: 221,
-            ),
-            SizedBox(height: 30 * s),
-            SizedBox(
-              width: 791 * s,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final text in [
-                    l10n.onboardingPhotoEditDrag,
-                    l10n.onboardingPhotoEditPinch,
-                  ])
-                    Expanded(
-                      child: Text(
-                        text,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _guideInk,
-                          fontSize: 52 * s,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
+              SizedBox(height: 40 * s),
+              // 안내 — 그림(손 두 개, 791×221) + 글자 두 묶음.
+              const ArtImage(
+                '$_dir/icon_porfile_photoedit.png',
+                width: 791,
+                height: 221,
+              ),
+              SizedBox(height: 30 * s),
+              SizedBox(
+                width: 791 * s,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final text in [
+                      l10n.onboardingPhotoEditDrag,
+                      l10n.onboardingPhotoEditPinch,
+                    ])
+                      Expanded(
+                        child: Text(
+                          text,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: _guideInk,
+                            fontSize: 52 * s,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(height: 60 * s),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _register,
-              child: Opacity(
-                opacity: _image == null || _saving ? 0.5 : 1,
-                // [완료](2026-12-02 판부터 — 예전 [등록하기]를 바꿨다). 프로필 편집 화면들과 같은 그림.
-                child: const ArtImage(
-                  '$_dir/button_finish.png',
-                  width: 808,
-                  height: 139,
+                  ],
                 ),
               ),
-            ),
-            SizedBox(height: bottomGap),
-          ],
+              SizedBox(height: 60 * s),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _register,
+                child: Opacity(
+                  opacity: _image == null || _saving ? 0.5 : 1,
+                  // [완료](2026-12-02 판부터 — 예전 [등록하기]를 바꿨다). 프로필 편집 화면들과 같은 그림.
+                  child: const ArtImage(
+                    '$_dir/button_finish.png',
+                    width: 808,
+                    height: 139,
+                  ),
+                ),
+              ),
+              SizedBox(height: bottomGap),
+            ],
+          ),
         ),
       ),
     );

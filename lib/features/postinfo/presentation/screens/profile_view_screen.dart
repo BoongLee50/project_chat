@@ -137,7 +137,7 @@ class _BodyState extends ConsumerState<_Body> {
         nickname: _info.nickname,
         age: _info.age,
         country: _info.country,
-        facePhotoUrl: _info.profilePhotoUrl,
+        online: _info.online,
         mainPhotoUrl: _info.profileMainPhotoUrl,
         intro: _info.intro,
         interests: _info.interests,

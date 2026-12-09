@@ -965,6 +965,12 @@ class L10nJa extends L10n {
   String get profileMainFaceChange => '顔写真を変更';
 
   @override
+  String get profilePhotoConfirmTitle => '写真登録';
+
+  @override
+  String get profilePhotoConfirm => 'このまま写真を登録しますか？\n登録しないと変更内容は反映されません';
+
+  @override
   String get profileCreatePhotoDesc => '顔写真と、あなたらしい写真を1枚ずつ載せてください。';
 
   @override

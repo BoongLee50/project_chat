@@ -1855,6 +1855,18 @@ abstract class L10n {
   /// **'얼굴 사진 바꾸기'**
   String get profileMainFaceChange;
 
+  /// No description provided for @profilePhotoConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진 등록'**
+  String get profilePhotoConfirmTitle;
+
+  /// 얼굴·프로필 사진 편집에서 저장 안 하고 나갈 때 [사진 등록 확인] 팝업(기획서 261207 8-2·8-4). 기획서에 글이 없어 [앨범 등록] 팝업과 같은 짜임으로
+  ///
+  /// In ko, this message translates to:
+  /// **'이대로 사진을 등록할까요?\n등록하지 않으면 변경사항이 반영되지 않아요'**
+  String get profilePhotoConfirm;
+
   /// No description provided for @profileCreatePhotoDesc.
   ///
   /// In ko, this message translates to:

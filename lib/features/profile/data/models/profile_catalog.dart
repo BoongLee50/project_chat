@@ -15,8 +15,7 @@ part 'region_catalog.dart';
 ///   묶음 아이콘은 그림(`scene_login/step4/icon_interest_*`, 표의 `1단계_이미지 파일`).
 /// - **지역**: 3단계 — 아래 `// ── 지역` 절과 생성 파일 `region_catalog.dart`.
 ///
-/// 🚨 관심사·지역 **칩 그림**(이름이 구워진 칩)은 아직 `영화`·`서울` 한 장씩뿐이다 — 없는 코드는 [ProfileTagChip]이
-/// 같은 모양의 자리 칩을 글자로 그린다(08 §0-2). 아이콘의 `Icons.*`는 자리 표시다.
+/// 관심사 칩은 온보딩 STEP 4의 칩 그림(`InterestChip`) 위에 이름을 글자로 쓴다 — 프로필 메인·미리보기도 같다.
 
 /// 거주(활동) 지역 2단계 — 지역(서울특별시 / 東京都). 이름은 표의 한·일 칸.
 class RegionArea {
@@ -89,20 +88,6 @@ abstract final class ProfileCatalog {
   ///
   /// 서버·DB와 같은 **코드포인트**로 센다 — 공백·이모지도 한 글자다.
   static const maxIntro = 300;
-
-  static const _artDir = 'assets/images/scene_profile/create';
-
-  /// 관심사 칩 **그림**(아이콘과 이름이 한 장에 구워져 있다, 204×89).
-  /// 지금은 `영화` 한 장뿐이다 — 없는 코드는 [ProfileTagChip]이 같은 모양의 자리 칩을 그린다(08 §0-2).
-  static const interestArt = <String, String>{
-    'INT006':
-        'assets/images/scene_garden/Interest_movie.png', // 같은 그림은 한 벌만(2026-11-15) — 가든 것
-  };
-
-  /// 활동 지역 칩 **그림**(이름이 구워져 있다, 210×88). 지금은 `서울` 한 장뿐이다 — 세부 지역(강남 …) 그림은 없다.
-  static const regionArt = <String, String>{
-    'KR01': '$_artDir/region_seoul.png', // "서울" — 지역 코드(옛 KR_SEOUL)일 때만
-  };
 
   /// 관심사 8묶음 39종 — 생성 파일 `interest_catalog.dart`(드라이브 `interest_category_options.xlsx`
   /// → `tools/spec/gen_interest_catalog.py`). 한·일 이름 모두 표에서 온다(2026-11-28 13:14판).

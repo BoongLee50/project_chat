@@ -107,6 +107,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       context,
       bytes,
       face: slot == ProfilePhotoSlot.face,
+      confirmLeave: true,
     );
     if (cropped == null || !mounted) return;
     setState(() => _uploading = slot);

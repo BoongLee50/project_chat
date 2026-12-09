@@ -967,6 +967,12 @@ class L10nKo extends L10n {
   String get profileMainFaceChange => '얼굴 사진 바꾸기';
 
   @override
+  String get profilePhotoConfirmTitle => '사진 등록';
+
+  @override
+  String get profilePhotoConfirm => '이대로 사진을 등록할까요?\n등록하지 않으면 변경사항이 반영되지 않아요';
+
+  @override
   String get profileCreatePhotoDesc => '얼굴 사진과 나를 표현할 사진 한 장씩을 담아 주세요.';
 
   @override

@@ -293,6 +293,8 @@
   "profileMainIntro": "自己紹介",
   "profileMainPreview": "プレビュー",
   "profileMainFaceChange": "顔写真を変更",
+  "profilePhotoConfirmTitle": "写真登録",
+  "profilePhotoConfirm": "このまま写真を登録しますか？\n登録しないと変更内容は反映されません",
   "profileCreatePhotoDesc": "顔写真と、あなたらしい写真を1枚ずつ載せてください。",
   "profileCreateIntroDesc": "あなたについて簡単に紹介してください。",
   "profileCreateIntroHint": "趣味や興味、好きなことなどを教えてください。",
