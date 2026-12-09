@@ -81,6 +81,8 @@ python tools/spec/diff_docx_text.py "<옛.docx>" "<새.docx>" --media
 
 # 본문만 뽑기
 python tools/spec/diff_docx_text.py "<기획서.docx>" --dump out.txt
+# 🚨 새 판이 오면 바로 뽑아 tools/spec/text/<판>.txt 로 커밋 — 드라이브는 옛 판 docx를 지운다(2026-12-09).
+#    옛 판과는 이 텍스트끼리 difflib으로 비교한다.
 ```
 
 🚨 **기획서를 새로 받으면 화면·이미지만 보지 말 것.**

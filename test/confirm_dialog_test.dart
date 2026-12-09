@@ -97,24 +97,28 @@ void main() {
     expect(find.text('제목'), findsOneWidget);
   });
 
-  testWidgets('카드는 그림 크기 고정 — 한 버튼이어도 두 버튼과 같다', (t) async {
-    Size cardSize() => t.getSize(find.ancestor(
-          of: find.byWidgetPredicate((w) => w is Image && (w.image as AssetImage).assetName.endsWith('frame_popup.png')),
-          matching: find.byType(SizedBox),
-        ).first);
+  testWidgets('카드 크기 — 보통 942×1059 고정, 제목 없는 [확인]만 942×602', (t) async {
+    Size card() => t.getSize(find.byKey(ConfirmDialog.cardKey));
+    Future<void> close() async {
+      Navigator.of(t.element(find.byKey(ConfirmDialog.cardKey))).pop();
+      await t.pumpAndSettle();
+    }
+
     await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q', title: 't'));
-    final two = cardSize();
-    await t.tap(find.text('아니요'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('open'));
-    await t.pumpAndSettle();
-    expect(cardSize(), two); // 같은 팝업을 다시 열어도
-    Navigator.of(t.element(find.text('q'))).pop();
-    await t.pumpAndSettle();
-    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, 'x'));
-    expect(cardSize(), two);
-    // 1080 폭 폰에서 942×1059(배율 1080/1080 = 시안 픽셀 그대로 / dpr)
-    expect(two.width / two.height, closeTo(942 / 1059, 0.01));
+    final full = card();
+    expect(full.width / full.height, closeTo(942 / 1059, 0.01));
+    await close();
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q'));
+    expect(card(), full); // 제목이 없어도 두 버튼이면 그대로
+    await close();
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, 'x', title: 't'));
+    expect(card(), full); // 제목이 있는 한 버튼도 그대로
+    await close();
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, '닉네임은 2자 이상 10자\n미만으로 등록할 수 있어요'));
+    final short = card();
+    expect(short.width, full.width);
+    expect(short.height / full.height, closeTo(602 / 1059, 0.01));
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('본문이 길어도 넘치지 않는다(글만 줄어든다)', (t) async {
