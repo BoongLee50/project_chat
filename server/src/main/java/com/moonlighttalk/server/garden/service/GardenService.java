@@ -453,7 +453,7 @@ public class GardenService {
                 c.getBirthYear() == null ? null : sessionTime.nowKst().getYear() - c.getBirthYear(),
                 c.getCountry(),
                 boosted, // PICK 마크 = 부스트 활성 여부(점수 가점은 아니다)
-                presenceService.isOnline(c.getUserId()),
+                activeRecently(c),
                 c.getIntro(),
                 photoUrls,
                 locked,
@@ -464,13 +464,35 @@ public class GardenService {
                 c.isLikedByMe(),
                 c.getRegion(),
                 decorated,
-                score
+                score,
+                isNewUser(c)
         );
+    }
+
+    /**
+     * [ON] 판정 — <b>지금 접속 중</b>(프레즌스 60초)이거나 <b>마지막 활동이 최근 2시간 안</b>
+     * (users.last_seen_at)이다(기획서 261207 4-1). 카드의 [ON]과 Online Point가 같은 판정을 쓴다.
+     *
+     * <p>last_seen_at은 {@code LastSeenService}가 서버 시계({@code LocalDateTime.now()})로 쓰므로
+     * 같은 시계로 비교한다.
+     */
+    private boolean activeRecently(FeedCandidate c) {
+        if (presenceService.isOnline(c.getUserId())) return true;
+        LocalDateTime seen = c.getLastSeenAt();
+        return seen != null
+                && seen.isAfter(LocalDateTime.now().minusHours(garden.getOnlineRecentHours()));
+    }
+
+    /** [NEW] — 가입 후 7일 이내(기획서 261207 4-1). users.created_at은 DB 시계(이 서버와 같은 KST). */
+    private boolean isNewUser(FeedCandidate c) {
+        LocalDateTime joined = c.getJoinedAt();
+        return joined != null
+                && joined.isAfter(LocalDateTime.now().minusDays(garden.getNewUserDays()));
     }
 
     /** Post Score = Online + Recency + Engage (Plan_3 4-1). 부스트 가점은 없다. */
     private int score(FeedCandidate c) {
-        int online = presenceService.isOnline(c.getUserId()) ? garden.getScoreOnline() : 0;
+        int online = activeRecently(c) ? garden.getScoreOnline() : 0;
         return online + recencyScore(c) + engageScore(c);
     }
 

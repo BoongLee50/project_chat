@@ -123,10 +123,10 @@ class GardenArt {
   static const String badgeOnline = '$_dir/icon_garden_online.png';
   static const Size badgeOnlineSize = Size(167, 71);
 
-  /// `NEW`(2026-12-01 전달, 167×71) — 🚧 **들여만 두었다**(사용자 2026-12-07). 시안에 자리가 없고
-  /// 기획서 4장에 언제 보이는지 규칙이 없다. 규칙이 오면 이름 줄에 붙인다(09 §0 가든 줄).
+  /// `NEW` — 글쓴이가 **가입 7일 이내**(기획서 261207 4-1, 서버 `newUser`). 그림은 12-09에 다시 와서
+  /// 167×71 → **164×73**. 시안에 자리가 없어 **이름 줄 `ON` 뒤**에 붙인다(12-07 들여만 둔 것을 12-10에 붙임).
   static const String badgeNew = '$_dir/icon_garden_new.png';
-  static const Size badgeNewSize = Size(167, 71);
+  static const Size badgeNewSize = Size(164, 73);
 
   static const String interestMovie = '$_dir/Interest_movie.png';
   static const Size interestSize = Size(204, 89);

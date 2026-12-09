@@ -32,4 +32,11 @@ public class FeedCandidate {
     private int requests;
     /** 내가 이미 좋아요를 눌렀는가 — 하루 한 번이라 눌린 상태를 화면이 보여줘야 한다. */
     private boolean likedByMe;
+    /**
+     * 마지막 활동(하트비트) 시각 — users.last_seen_at(V16, 5분 단위로 뒤처질 수 있음).
+     * [ON]은 "지금 접속 중"이거나 이 값이 최근 2시간 안이면 켜진다(기획서 261207 4-1).
+     */
+    private LocalDateTime lastSeenAt;
+    /** 가입 시각 — 가입 7일 이내면 카드에 [NEW](기획서 261207 4-1). */
+    private LocalDateTime joinedAt;
 }

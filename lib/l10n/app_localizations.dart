@@ -976,7 +976,7 @@ abstract class L10n {
   /// No description provided for @gardenPhotoLockedBody.
   ///
   /// In ko, this message translates to:
-  /// **'오늘 내 포스트를 공유하면 상대의 사진을 모두 볼 수 있어요.'**
+  /// **'오늘 새 사진을 한 장 등록하면 상대의 사진을 모두 볼 수 있어요.'**
   String get gardenPhotoLockedBody;
 
   /// No description provided for @gardenPhotoLockedAction.

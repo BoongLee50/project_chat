@@ -5,6 +5,7 @@ import java.util.List;
 /**
  * 달빛가든 피드 카드 1건.
  *
+ * @param online      [ON] — 지금 접속 중이거나 최근 2시간 안에 활동했다(기획서 261207 4-1)
  * @param pick        부스팅(PICK) 마크 표시 대상 여부. <b>Plan_3에서 점수 가점은 아니다</b> —
  *                    부스트는 별도 풀로 섞이므로 이 값은 표시용이다
  * @param photoUrls   실제로 볼 수 있는 사진. <b>열람 제한이 걸리면 메인 1장만 담긴다</b>
@@ -16,6 +17,7 @@ import java.util.List;
  *                    (기획 화면 26·29 "포스트 사진 꾸미기 외곽선 적용").
  *                    보는 사람이 아니라 <b>올린 사람</b>이 산 혜택이다
  * @param score       정렬에 쓰인 Post Score(디버깅/검증용)
+ * @param newUser     글쓴이가 가입 7일 이내인가 — 카드에 [NEW](기획서 261207 4-1)
  */
 public record FeedItemDto(
         String userId,
@@ -34,6 +36,7 @@ public record FeedItemDto(
         boolean likedByMe,
         String region,
         boolean decorated,
-        int score
+        int score,
+        boolean newUser
 ) {
 }

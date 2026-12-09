@@ -484,7 +484,7 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get gardenPhotoLockedBody => '今日の自分のポストをシェアすると、相手の写真をすべて見られます。';
+  String get gardenPhotoLockedBody => '今日新しい写真を1枚登録すると、相手の写真をすべて見られます。';
 
   @override
   String get gardenPhotoLockedAction => '自分のポストを登録';

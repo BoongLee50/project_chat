@@ -34,6 +34,15 @@ public class GardenProperties {
      */
     private int sessionTtlMinutes = 30;
 
+    /**
+     * [ON] — 지금 접속 중이거나 마지막 활동이 이 시간(시) 안이면 켠다(기획서 261207 4-1
+     * "최근 2시간내에 활동 로그가 있을 경우 출력"). Online Point(접속 중 10점)도 같은 판정을 쓴다.
+     */
+    private int onlineRecentHours = 2;
+
+    /** [NEW] — 가입 후 이 일수 안의 사용자 포스트에 붙인다(기획서 261207 4-1 "가입 후 7일 이내"). */
+    private int newUserDays = 7;
+
     /** Recency Point — 기준 시각은 <b>공유 시각과 사진 갱신 시각 중 나중</b>이다. */
     public static class Recency {
         private int within1h = 30;
@@ -125,6 +134,10 @@ public class GardenProperties {
         public void setPriorityViewers(int v) { this.priorityViewers = v; }
     }
 
+    public int getOnlineRecentHours() { return onlineRecentHours; }
+    public void setOnlineRecentHours(int v) { this.onlineRecentHours = v; }
+    public int getNewUserDays() { return newUserDays; }
+    public void setNewUserDays(int v) { this.newUserDays = v; }
     public int getScoreOnline() { return scoreOnline; }
     public void setScoreOnline(int v) { this.scoreOnline = v; }
     public Recency getRecency() { return recency; }

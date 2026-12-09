@@ -553,7 +553,7 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
                     // 잠긴 장(2번째부터)이면 안내 + [새 사진 등록하기]. 이름·좋아요 줄은 그대로 위에 남는다.
                     if (locked && photos.isNotEmpty) const PhotoLockGuide(),
 
-                    // 상단: 이름 · 국기 · PICK · 접속중 (+ 아래 줄에 활동 지역)
+                    // 상단: 이름 · 국기 · PICK · ON · NEW (+ 아래 줄에 활동 지역)
                     Positioned(
                       top: 16,
                       left: 16,
@@ -619,6 +619,15 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
                                         width: GardenArt.badgeOnlineSize.width,
                                         height:
                                             GardenArt.badgeOnlineSize.height,
+                                      ),
+                                    ],
+                                    // 가입 7일 이내 — 그림 `NEW`(12-09 164×73). 시안에 자리가 없어 ON 뒤.
+                                    if (item.newUser) ...[
+                                      const SizedBox(width: 8),
+                                      ArtImage(
+                                        GardenArt.badgeNew,
+                                        width: GardenArt.badgeNewSize.width,
+                                        height: GardenArt.badgeNewSize.height,
                                       ),
                                     ],
                                   ],

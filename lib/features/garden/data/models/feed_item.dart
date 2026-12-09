@@ -21,6 +21,7 @@ class FeedItem {
     this.region,
     this.decorated = false,
     this.score = 0,
+    this.newUser = false,
   });
 
   final String userId;
@@ -33,8 +34,11 @@ class FeedItem {
   /// 부스팅(PICK) 마크 대상.
   final bool pick;
 
-  /// 접속 중 표시.
+  /// [ON] — 지금 접속 중이거나 최근 2시간 안에 활동했다(기획서 261207 4-1, 서버가 판정).
   final bool online;
+
+  /// [NEW] — 글쓴이가 가입 7일 이내다(기획서 261207 4-1, 서버가 판정).
+  final bool newUser;
 
   final String? intro;
 
@@ -51,7 +55,7 @@ class FeedItem {
   /// 화면이 가리는 게 아니라 **애초에 받지 못한다**(서버가 자른다).
   final List<String> photoUrls;
 
-  /// 나머지 사진이 잠겨 있는가. 오늘 내 포스트를 공유하면 열린다.
+  /// 나머지 사진이 잠겨 있는가. 오늘 내 포스트에 새 사진을 한 장 올리면 열린다.
   final bool photoLocked;
 
   /// 원래 몇 장인지. 잠겨 있어도 "더 있다"를 보여줘야 안내가 말이 된다.
@@ -88,6 +92,7 @@ class FeedItem {
     country: country,
     pick: pick,
     online: online,
+    newUser: newUser,
     intro: intro,
     region: region,
     decorated: decorated,
@@ -108,6 +113,7 @@ class FeedItem {
     country: json['country'] as String?,
     pick: json['pick'] as bool? ?? false,
     online: json['online'] as bool? ?? false,
+    newUser: json['newUser'] as bool? ?? false,
     intro: json['intro'] as String?,
     region: json['region'] as String?,
     decorated: json['decorated'] as bool? ?? false,

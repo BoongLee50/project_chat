@@ -20,10 +20,12 @@
         <result property="comments" column="comments"/>
         <result property="requests" column="requests"/>
         <result property="likedByMe" column="liked_by_me"/>
+        <result property="lastSeenAt" column="last_seen_at"/>
+        <result property="joinedAt" column="joined_at"/>
     </resultMap>
 
     <!--
-      오늘 포스트를 "공유"(published_at NOT NULL)한 사용자만 후보.
+      오늘 포스트가 공개된(published_at NOT NULL) 사용자만 후보 — 261207부터 사진을 한 장 올리면 곧 공개된다(공유 단계 없음).
       제외: 나 자신, 정지 회원, 차단(양방향), 신고(양방향), 오늘 내가 스킵한 대상.
     -->
     <select id="selectFeedCandidates" resultMap="FeedCandidateResultMap">
@@ -34,6 +36,8 @@
                u.gender,
                u.country,
                u.is_premium,
+               u.last_seen_at,
+               u.created_at    AS joined_at,
                pr.intro,
                (SELECT ur.code FROM user_regions ur
                  WHERE ur.user_id = u.id LIMIT 1) AS region,
@@ -122,6 +126,8 @@
                u.gender,
                u.country,
                u.is_premium,
+               u.last_seen_at,
+               u.created_at    AS joined_at,
                pr.intro,
                (SELECT ur.code FROM user_regions ur
                  WHERE ur.user_id = u.id LIMIT 1) AS region,

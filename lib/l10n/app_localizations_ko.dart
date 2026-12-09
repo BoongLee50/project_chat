@@ -486,7 +486,7 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get gardenPhotoLockedBody => '오늘 내 포스트를 공유하면 상대의 사진을 모두 볼 수 있어요.';
+  String get gardenPhotoLockedBody => '오늘 새 사진을 한 장 등록하면 상대의 사진을 모두 볼 수 있어요.';
 
   @override
   String get gardenPhotoLockedAction => '내 포스트 등록하기';
