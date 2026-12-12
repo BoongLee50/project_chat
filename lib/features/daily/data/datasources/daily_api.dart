@@ -11,9 +11,11 @@ class DailyApi {
   final DioClient _client;
 
   /// 질문 본문은 **콘텐츠**라 ARB에 없다 — 기기 언어를 보내 서버가 골라 준다.
-  String get _lang => PlatformDispatcher.instance.locale.languageCode == 'ja'
-      ? 'ja'
-      : 'ko';
+  /// 화면 언어와 같은 규칙: 한국어 기기만 `ko`, 그 밖(영어 등)은 **일본어**(`app.dart` localeResolutionCallback,
+  /// 사용자 결정 2026-11-21 — 디폴트는 일본).
+  String get _lang => PlatformDispatcher.instance.locale.languageCode == 'ko'
+      ? 'ko'
+      : 'ja';
 
   Future<DailyToday> today() async {
     final data = await _client.get('/daily-question/today', query: {'lang': _lang});

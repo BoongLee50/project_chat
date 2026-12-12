@@ -231,11 +231,12 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
                     textAlign: TextAlign.center,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
+                    // 46 → 60(30%↑, 수정사항 20261212)
                     style: TextStyle(
                       color: WordArt.ink,
-                      fontSize: 46 * s,
+                      fontSize: 60 * s,
                       fontWeight: FontWeight.w800,
-                      height: 1.35,
+                      height: 1.3,
                     ),
                   ),
                 ),
@@ -268,9 +269,10 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
                             keyboardType: TextInputType.multiline,
                             textAlignVertical: TextAlignVertical.top,
                             cursorColor: WordArt.gold,
+                            // 유저가 쓰는 답변 38 → 53(40%↑, 수정사항 20261212). 안내 글도 같은 크기로.
                             style: TextStyle(
                               color: WordArt.ink,
-                              fontSize: 38 * s,
+                              fontSize: 53 * s,
                               height: 1.4,
                             ),
                             decoration: InputDecoration(
@@ -279,7 +281,7 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
                               hintText: l10n.dailyWriteHint,
                               hintStyle: TextStyle(
                                 color: WordArt.muted,
-                                fontSize: 38 * s,
+                                fontSize: 53 * s,
                                 height: 1.4,
                               ),
                             ),
@@ -291,9 +293,10 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
                           bottom: 26 * s,
                           child: Text(
                             '$count / ${DailyWriteSheet.maxLength}',
+                            // 30 → 39(30%↑, 수정사항 20261212 "그 다음 뎁스")
                             style: TextStyle(
                               color: WordArt.muted,
-                              fontSize: 30 * s,
+                              fontSize: 39 * s,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],

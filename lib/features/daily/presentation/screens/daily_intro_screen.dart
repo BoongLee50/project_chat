@@ -195,6 +195,7 @@ class _DailyIntroScreenState extends ConsumerState<DailyIntroScreen>
                             fontSize: 36 * c.s,
                           ),
                         ),
+                        // 글자 46 → 60(30%↑, 수정사항 20261212). 세 줄이 점선 칸(230)에 들도록 줄 간격 1.4 → 1.25.
                         data: (d) => Text(
                           d.question,
                           textAlign: TextAlign.center,
@@ -202,9 +203,9 @@ class _DailyIntroScreenState extends ConsumerState<DailyIntroScreen>
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: WordArt.ink,
-                            fontSize: 46 * c.s,
+                            fontSize: 60 * c.s,
                             fontWeight: FontWeight.w800,
-                            height: 1.4,
+                            height: 1.25,
                           ),
                         ),
                       ),
