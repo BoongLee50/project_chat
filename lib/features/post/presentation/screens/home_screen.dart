@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
@@ -923,7 +924,7 @@ class _AuthedImage extends StatelessWidget {
   /// 서버는 상대 경로(`/files?key=...`)를 주므로 base URL을 붙인다.
   static String _absolute(String url) {
     if (url.startsWith('http')) return url;
-    return '${const String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8080')}$url';
+    return '${AppConfig.apiBaseUrl}$url';
   }
 }
 

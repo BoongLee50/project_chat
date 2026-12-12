@@ -373,7 +373,7 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 | 26 | **에뮬 언어를 `adb shell setprop`으로 못 바꾼다** | Pixel_10은 프로덕션 이미지라 `adb root`·`setprop persist.sys.locale`이 거부된다. **앱별 언어 설정**으로 우회: `adb shell "am start -a android.settings.APP_LOCALE_SETTINGS -d package:com.example.project_chat"` → 우상단 검색에서 언어 선택 → 앱 `force-stop` 후 재실행. 원복은 같은 화면의 System default |
 | 27 | **`gradlew bootRun`을 죽일 때 포트가 남는다** | Gradle 래퍼만 죽이면 자식 JVM이 8080을 붙들고 있어 재기동이 `Port 8080 was already in use`로 실패한다. 포트 점유자를 직접 찾아 종료할 것: `Get-NetTCPConnection -LocalPort 8080 -State Listen` → `Stop-Process`. 반대로 **래퍼를 죽여도 서버 프로세스는 살아 있으므로**, 메모리 확보용으로 Gradle 잔여 프로세스를 정리해도 서버는 유지된다 |
 | 28 | **ARB를 고쳤으면 `flutter gen-l10n`을 돌려야 한다** | `lib/l10n/app_localizations*.dart`는 **생성물이지만 저장소에 커밋돼 있다.** ARB만 고치고 넘어가면 `undefined_getter`가 쏟아진다. `flutter pub get`이 자동으로 돌려 주기도 하지만 믿지 말 것 |
-| 29 | **폰용 빌드에 `--dart-define`을 빼면 조용히 죽는다** | `AppConfig.apiBaseUrl` 기본값이 **에뮬레이터 주소**(`10.0.2.2`)라 실기기에선 아무 데도 닿지 않는다. 오류 로그도 안 남아 로그인 화면에서 반응만 없다 → 폰 빌드는 **항상** `--dart-define=API_BASE_URL=http://localhost:8080` + `adb reverse tcp:8080 tcp:8080`(함정 #12와 같은 조합) |
+| 29 | **폰용 빌드에 `--dart-define`을 빼면 조용히 죽는다** — 🆕 2026-12-12부터 기본값이 AWS(`https://54-153-129-174.sslip.io`)라 이제는 **빼면 AWS로 간다**(로컬 시험 때만 넣는다). 아래는 옛 이야기 | `AppConfig.apiBaseUrl` 기본값이 **에뮬레이터 주소**(`10.0.2.2`)라 실기기에선 아무 데도 닿지 않는다. 오류 로그도 안 남아 로그인 화면에서 반응만 없다 → 폰 빌드는 **항상** `--dart-define=API_BASE_URL=http://localhost:8080` + `adb reverse tcp:8080 tcp:8080`(함정 #12와 같은 조합) |
 | 30 | **`pubspec.yaml`의 `assets:`는 하위 폴더를 자동 포함하지 않는다** | `assets/images/`만 적혀 있으면 `assets/images/garden/`은 **번들에 안 들어간다.** 런타임에야 "Unable to load asset"으로 드러난다 → 폴더를 추가하면 `- assets/images/garden/` 줄도 같이 넣을 것 |
 | 32 | **같은 AVD는 두 번 못 띄운다** | `flutter emulators --launch Pixel_10`을 두 번 하면 두 번째가 조용히 실패한다(`The Android emulator exited with code 1`). AVD 하나에 실행 인스턴스 하나다 → 2대 테스트는 **서로 다른 AVD**(`Pixel_10` + `Pixel_B`). 새로 만들려면 `flutter emulators --create --name <이름>` |
 | 33 | **두 기기로 봐야만 보이는 버그가 있다** | 음성 메시지를 넣고 한 대로 볼 땐 멀쩡했는데, 두 대로 보니 **대화방 목록 미리보기가 "대화를 시작해보세요"** 였다. 보낸 사람은 방 안에 있어 목록을 안 보기 때문에 안 드러난다. **목록·배지·미확인 수처럼 "상대 쪽에서만 보이는 화면"은 반드시 2대로 확인**할 것 |
@@ -454,6 +454,16 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음에 할 일은 [09 인수인계](09-next-task-handoff.md) §2의 **막힌 것 3건**에서 고른다(A·B가 해소됐다).
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
+
+### 2026-12-12 [그 외] — 빌드는 전부 AWS 테스트 서버로(사용자 결정) · 서버 상태 확인 · 드라이브 대조
+
+사용자: *"서버를 붙였다. 확인해서 기록해 주고, 앞으로 테스트는 로컬에서 할지언정 빌드는 전부 저 서버에 붙여야 한다. 서버 쪽 작업은 무조건 이번에 새로 붙인 AWS에 연결해야 한다."*
+
+- AWS 확인: `https://54-153-129-174.sslip.io` — `POST /auth/social` 400 · `GET /feed` 401(인증 필요 = 살아 있음) · http → https 308 · `/ws` 101. 컨테이너 넷(app · db healthy · redis · caddy) Up · 메모리 1.9GB 중 여유 약 870MB. 배포된 `app.jar` 12-12 10:24 — 서버 코드 마지막 커밋(922b101, 10:11)보다 뒤라 **최신**. 데이터를 바꾸는 호출은 안 했다.
+- **`AppConfig.apiBaseUrl` 기본값 `http://10.0.2.2:8080` → `https://54-153-129-174.sslip.io`** — `--dart-define`을 잊어도 AWS로 간다. 로컬 시험 때만 주소를 넣는다.
+- 같이 고침: `home_screen.dart` `_absolute()`가 기본 주소를 **따로 박아 두고 있었다** → `AppConfig.apiBaseUrl`(포스트 파일 — 09 포스트 줄에 기록). 그대로 두었으면 기본 빌드에서 포스트 사진만 에뮬 주소로 가 깨졌다.
+- 드라이브(12-10 10:30 이후): **`달빛톡 기획서_261207.docx`가 같은 이름으로 다시 저장**(12-12 10:59, +675바이트) — 본문 diff 여섯 줄: 2장 **한 계정 한 기기**(다른 기기 로그인 → 옛 기기 종료 + 팝업 *"다른 기기에서 로그인하여 접속이 종료되었습니다"*) · 3-1 **무료도 9장 등록, 차이는 남에게 보이는 장수뿐**(지금은 무료 2장까지만 올라간다). 그래픽은 `로그인 화면/타이틀 화면/back_main_login.png` 한 장이 **또** 바뀜(12-12 07:00, 3.7MB — 같은 일러스트를 다시 그림, 인물·띠가 조금 이동). 다른 폴더는 그대로. 텍스트 `tools/spec/text/261207_1212.txt`. 09 포스트 · 프로필 · 서버 연동 줄에 미반영으로 기록.
+- 공통 규칙 §5 맨 위에 규칙(빌드 = AWS · 릴리스 APK는 `USE_MOCK_LOGIN=true` · 로컬은 시험만 · 서버 바꾸면 `deploy/deploy.sh` · AWS DB는 함께 쓰는 데이터) · §4-5에 한 줄 · 09 머리 실기기 줄 · 함정 #29.
 
 ### 2026-12-12 [서버 연동] — ☁️ 바깥 테스트 서버 가동(AWS Lightsail **시드니** $12) — USB 없이 폰 접속
 

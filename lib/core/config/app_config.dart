@@ -15,15 +15,17 @@ class AppConfig {
   /// 포스트/스코어 초기화 시각 (KST, 시) — 새벽 6시 (하루 한마디는 유지)
   static const int postResetHourKst = 6;
 
-  /// API base URL — 빌드 환경변수로 주입.
-  /// 예: flutter run --dart-define=API_BASE_URL=https://api.example.com
+  /// API base URL — 빌드 환경변수로 바꿀 수 있다.
   ///
-  /// 기본값은 **안드로이드 에뮬레이터에서 호스트 PC를 가리키는 주소**(10.0.2.2).
-  /// 에뮬레이터의 localhost는 에뮬레이터 자신이라 호스트의 로컬 서버에 닿지 않는다.
-  /// (실기기에서 테스트할 땐 PC의 LAN IP를 --dart-define으로 주입)
+  /// 🚨 기본값은 **AWS 테스트 서버**(사용자 2026-12-12: *"빌드는 전부 저 서버에 붙여야 한다"*).
+  /// `--dart-define`을 잊어도 폰·에뮬 모두 이 서버에 붙는다.
+  /// 로컬 서버로 **시험할 때만** 직접 넣는다:
+  ///   에뮬 `--dart-define=API_BASE_URL=http://10.0.2.2:8080`
+  ///   실기기·소켓 `adb reverse tcp:8080 tcp:8080` + `--dart-define=API_BASE_URL=http://localhost:8080`
+  /// 주소가 바뀌면(도메인 · 서울 이전) 여기 한 곳만 고친다.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+    defaultValue: 'https://54-153-129-174.sslip.io',
   );
 
   /// 개발용 목 로그인 사용 여부(서버 local 프로필의 mock provider와 짝).
