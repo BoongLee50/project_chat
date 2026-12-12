@@ -173,9 +173,10 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
                         _RuneLimit(ProfileCatalog.maxIntro, _tooLong),
                       ],
                       onChanged: (_) => _save(),
+                      // 쓰는 글은 시안 42보다 30% 크게(수정사항 20261212 — 가입·프로필 편집 둘 다). 안내·예시는 그대로.
                       style: TextStyle(
                         color: OnboardingArt.ink,
-                        fontSize: 42 * s,
+                        fontSize: 42 * 1.3 * s,
                         fontWeight: FontWeight.w500,
                         height: 1.5,
                       ),

@@ -119,8 +119,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (error != null) _toast(errorMessage(L10n.of(context), error));
   }
 
-  /// `<` — 탭 화면이라 돌아갈 화면이 없다 → 첫 탭(포스트)으로.
-  void _back() => ref.read(selectedTabProvider.notifier).state = MainTab.post;
+  /// `<` — 백키와 같이 **바로 전에 있던 주메뉴 탭**으로(수정사항 20261212 — 프로필은 주메뉴가 사라지는 뎁스).
+  void _back() => ref.read(selectedTabProvider.notifier).state = ref.read(
+    previousTabProvider,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -134,68 +136,92 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final male = profile.gender == 'MALE';
     // 시안은 머리 배경이 **화면 맨 위(상태바 뒤)부터**다 — 셸의 SafeArea가 밀어 둔 만큼 끌어올린다.
     // SafeArea 안에서는 상태바 높이를 알 수 없어 화면(View)에서 읽는다(포스트·가든과 같은 방식, 함정 #32).
-    final statusBar = MediaQueryData.fromView(View.of(context)).padding.top;
+    final view = MediaQueryData.fromView(View.of(context));
+    final statusBar = view.padding.top;
+    // 프로필은 주메뉴가 없는 뎁스라(수정사항 20261212) 셸의 SafeArea가 아래(제스처 막대 자리)를 비워 두면
+    // 셸 바탕(검정)이 띠로 보인다 — 흰 판을 화면 맨 아래까지 이어 칠한다.
+    final navBar = view.padding.bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: ColoredBox(
         color: Colors.white,
-        child: Column(
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
           children: [
-            SizedBox(
-              height: (_headerHeight * s - statusBar).clamp(
-                0.0,
-                double.infinity,
-              ),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: -statusBar,
-                    height: _headerHeight * s,
-                    child: _Header(
-                      profile: profile,
-                      male: male,
-                      statusBar: statusBar,
-                      uploading: _uploading == ProfilePhotoSlot.face,
-                      onBack: _back,
-                      onPreview: () => Navigator.of(
-                        context,
-                      ).push(ProfilePreviewScreen.route()),
-                      onFace: () => _changePhoto(ProfilePhotoSlot.face),
-                    ),
-                  ),
-                ],
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -navBar,
+              height: navBar,
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle.light.copyWith(
+                  systemNavigationBarColor: Colors.white,
+                  systemNavigationBarIconBrightness: Brightness.dark,
+                ),
+                child: const ColoredBox(color: Colors.white),
               ),
             ),
-            Expanded(
-              child: RefreshIndicator(
-                color: AppColors.moonlight,
-                onRefresh: () => ref.read(sessionProvider.notifier).refresh(),
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  // 머리 아랫변(700) → 첫 줄(731). 아래는 마지막 줄 밑을 넉넉히.
-                  padding: EdgeInsets.only(
-                    top: (731 - _headerHeight) * s,
-                    bottom: 120 * s,
+            Column(
+              children: [
+                SizedBox(
+                  height: (_headerHeight * s - statusBar).clamp(
+                    0.0,
+                    double.infinity,
                   ),
-                  child: _Rows(
-                    profile: profile,
-                    male: male,
-                    photoUploading: _uploading == ProfilePhotoSlot.main,
-                    onNickname: () =>
-                        _open(const NicknameStepScreen(edit: true)),
-                    onPhoto: () => _changePhoto(ProfilePhotoSlot.main),
-                    onIntro: () => _open(const IntroStepScreen(edit: true)),
-                    onInterests: () =>
-                        _open(const InterestStepScreen(edit: true)),
-                    onResidence: () =>
-                        _open(const ResidenceStepScreen(edit: true)),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: -statusBar,
+                        height: _headerHeight * s,
+                        child: _Header(
+                          profile: profile,
+                          male: male,
+                          statusBar: statusBar,
+                          uploading: _uploading == ProfilePhotoSlot.face,
+                          onBack: _back,
+                          onPreview: () => Navigator.of(
+                            context,
+                          ).push(ProfilePreviewScreen.route()),
+                          onFace: () => _changePhoto(ProfilePhotoSlot.face),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
+                Expanded(
+                  child: RefreshIndicator(
+                    color: AppColors.moonlight,
+                    onRefresh: () =>
+                        ref.read(sessionProvider.notifier).refresh(),
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      // 머리 아랫변(700) → 첫 줄(731). 아래는 마지막 줄 밑을 넉넉히.
+                      padding: EdgeInsets.only(
+                        top: (731 - _headerHeight) * s,
+                        bottom: 120 * s,
+                      ),
+                      child: _Rows(
+                        profile: profile,
+                        male: male,
+                        photoUploading: _uploading == ProfilePhotoSlot.main,
+                        onNickname: () =>
+                            _open(const NicknameStepScreen(edit: true)),
+                        onPhoto: () => _changePhoto(ProfilePhotoSlot.main),
+                        onIntro: () => _open(const IntroStepScreen(edit: true)),
+                        onInterests: () =>
+                            _open(const InterestStepScreen(edit: true)),
+                        onResidence: () =>
+                            _open(const ResidenceStepScreen(edit: true)),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

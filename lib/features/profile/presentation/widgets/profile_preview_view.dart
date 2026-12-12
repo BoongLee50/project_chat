@@ -307,10 +307,11 @@ class _Body extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(65 * s, 0, 65 * s, 0),
             child: Text(
               intro,
+              // 시안 48 · 줄 간격 1.19에서 글자 20% · 줄 간격 10% 키움(수정사항 20261212).
               style: TextStyle(
                 color: ProfilePreviewView.gray,
-                fontSize: 48 * s,
-                height: 1.19,
+                fontSize: 48 * 1.2 * s,
+                height: 1.19 * 1.1,
               ),
             ),
           ),
