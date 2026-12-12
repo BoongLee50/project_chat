@@ -43,6 +43,7 @@ fi
 
 # 5) DB 백업 — 매일 04:30, 7일치 보관
 chmod +x "$APP_DIR/backup.sh" 2>/dev/null || true
-( crontab -l 2>/dev/null | grep -v 'moonlight/backup.sh' ; echo "30 4 * * * $APP_DIR/backup.sh >> $APP_DIR/backups/backup.log 2>&1" ) | crontab -
+# (crontab이 비어 있으면 crontab -l·grep이 실패로 끝난다 — set -e에 걸리지 않게 || true)
+{ crontab -l 2>/dev/null | grep -v 'moonlight/backup.sh' || true; echo "30 4 * * * $APP_DIR/backup.sh >> $APP_DIR/backups/backup.log 2>&1"; } | crontab -
 
 echo "준비 끝: $APP_DIR"

@@ -455,6 +455,19 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-12 [서버 연동] — ☁️ 바깥 테스트 서버 가동(AWS Lightsail **시드니** $12) — USB 없이 폰 접속
+
+- **사용자 결정**: 최소 사양으로 → **$12(2GB·2vCPU·60GB·트래픽 1.5TB)**. $7(1GB)은 서버+DB+Redis 한 대엔 빠듯해서. 리전은 **시드니에서 먼저**.
+- **왜 시드니인가**: 사장님 계정이 AWS **"새 가입(new experience)"** 으로 만들어졌다(settings.aws.com → 프로젝트 "Idea Launchpad"). 새 가입은 리전을 못 고르고 **연락처 국가로 정해진다 — 한국·일본 → 시드니**, 연락처를 바꿔도 안 바뀐다(AWS 문서 "AWS Regions for your projects").
+  서울을 쓰려면 소유자가 **계정 업그레이드(유료) → "advanced features" 활성화**(지출 한도가 없어지고 예산 알림 도구로 대체됨). 그때 스냅샷을 서울로 복사해 옮기면 되고, **고정 IP는 못 가져가니 주소가 바뀐다 → APK 다시 빌드**(도메인을 사면 피함).
+- **만든 것(AWS)**: 인스턴스 `moonlight-test`(Ubuntu 24.04, ap-southeast-2a) · 고정 IP `moonlight-test-ip` = **54.153.129.174**(붙어 있으면 무료) · 방화벽 22·80·**443** 추가. SSH는 시작 스크립트로 공개키만 넣었다(개인키 `~/.ssh/moonlight_lightsail`, 이 PC에만).
+- **배포 묶음**(`deploy/`): docker compose(서버 jar · MariaDB 11.4 · Redis · Caddy) · `deploy.sh`(jar 빌드 → scp → 재시작 → HTTPS 응답 확인) · `server-setup.sh`(Docker·스왑 2GB·`.env` 비밀값을 서버에서 생성·매일 04:30 DB 백업 7일) · `backup.sh`. 2GB에 맞춰 JVM `-Xmx768m`, InnoDB 버퍼 256M, performance_schema 끔.
+- **`application-dev.yml`** = 이 서버용: 목 로그인·목 결제 켬 · 업로드 `/data/uploads` · `forward-headers-strategy: framework`. 🚨 공개 주소에서 목 로그인이 열려 있다 — 진짜 사용자 전에 끈다.
+- **확인**: Flyway **V1~V36 적용** · `POST /auth/social`(GOOGLE, `dev-google`) → **토큰 발급** · `/ws` 업그레이드 **101** · http → https 308 · 메모리 서버 357MB / DB 99MB / Redis 10MB / Caddy 22MB(여유 740MB).
+- 고친 것: `server-setup.sh`의 crontab 줄이 빈 crontab에서 `set -e`에 걸려 멈췄다 → `|| true`.
+- 폰 APK: release(디버그 키 서명) + `API_BASE_URL=https://54-153-129-174.sslip.io` + `USE_MOCK_LOGIN=true`.
+- 남은 일: DB가 비어 있다(데모·봇 데이터) · 도메인 · 사진 S3+CloudFront(서명 주소 만료 정각) · 소셜 실키 · 서울 이전.
+
 ### 2026-12-10 [프로필] — 타이틀 배경 `back_main_login` 일러스트 판으로 교체
 
 그 외 세션 기록(09 프로필 줄 "타이틀 배경이 다시 왔다 — 미반영"). 드라이브 `로그인 화면\타이틀 화면\back_main_login.png`(12-10 10:28)를 `assets/images/scene_login/title/`에 그대로 갈아끼움 — 1080×2640 · 실사 → 일러스트, 3.0 → 4.0MB.

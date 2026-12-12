@@ -181,6 +181,7 @@ presence/
 
 - `application-local.yml`은 편의상 기본값을 담되, `application-dev.yml`/`application-prod.yml`은 시크릿 값을 파일에 직접 넣지 않고 `${ENV_VAR}` 플레이스홀더로 참조 → 실제 값은 배포 환경(CI/CD, 서버)의 환경변수로 주입.
 - 로컬 개발 시 MariaDB/Redis는 Docker Compose로 기동(Redis는 `app.redis.enabled=false`로 두고 생략 가능).
+- 🆕 **2026-12-12 `dev` = 바깥 테스트 서버(AWS Lightsail 한 대)** — `deploy/docker-compose.yml`(서버 jar · MariaDB 11.4 · Redis · Caddy 자동 HTTPS)로 뜬다. 위 표와 달리 **목 로그인(`app.auth.social.mock.enabled`)·목 결제(`app.store.mock-purchase-enabled`)를 켠다**(실키가 없어 폰 테스트용) — 🚨 진짜 사용자를 받는 서버(prod)에서는 끈다. 파일은 서버 디스크 볼륨(`/data/uploads`, `app.storage.local-path`), `server.forward-headers-strategy: framework`(Caddy 뒤). 비밀값(DB·JWT)은 서버의 `~/moonlight/.env`에만 있고 처음 배포 때 `deploy/server-setup.sh`가 만든다. 배포 = `bash deploy/deploy.sh <IP>`.
 
 ---
 

@@ -13,7 +13,7 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
       TZ: Asia/Seoul
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--default-time-zone=+09:00"]
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--default-time-zone=+09:00", "--innodb-buffer-pool-size=256M", "--performance-schema=OFF"]
     volumes:
       - db-data:/var/lib/mysql
     healthcheck:
@@ -38,7 +38,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       TZ: Asia/Seoul
-      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1g -Duser.timezone=Asia/Seoul"
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx768m -XX:MaxMetaspaceSize=256m -Duser.timezone=Asia/Seoul"
       DB_URL: jdbc:mariadb://db:3306/moonlighttalk?useUnicode=true&characterEncoding=utf8
       DB_USERNAME: moonlighttalk
       DB_PASSWORD: ${DB_PASSWORD}
