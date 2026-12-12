@@ -2,6 +2,7 @@ package com.moonlighttalk.server.chat.socket;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moonlighttalk.server.auth.service.LoginSessionService;
 import com.moonlighttalk.server.chat.dto.ChatMessageDto;
 import com.moonlighttalk.server.chat.service.ChatService;
 import com.moonlighttalk.server.common.exception.ApiException;
@@ -38,19 +39,22 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private final ChatService chatService;
     private final PresenceService presenceService;
     private final LastSeenService lastSeenService;
+    private final LoginSessionService loginSessions;
 
     public ChatWebSocketHandler(ObjectMapper objectMapper,
                                  JwtProvider jwtProvider,
                                  SocketRegistry registry,
                                  ChatService chatService,
                                  PresenceService presenceService,
-                                 LastSeenService lastSeenService) {
+                                 LastSeenService lastSeenService,
+                                 LoginSessionService loginSessions) {
         this.objectMapper = objectMapper;
         this.jwtProvider = jwtProvider;
         this.registry = registry;
         this.chatService = chatService;
         this.presenceService = presenceService;
         this.lastSeenService = lastSeenService;
+        this.loginSessions = loginSessions;
     }
 
     @Override
@@ -127,7 +131,16 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private void handleAuth(WebSocketSession session, Long seq, JsonNode data) {
         String token = data.path("accessToken").asText(null);
         try {
-            String userId = jwtProvider.parseUserId(token);
+            JwtProvider.TokenClaims claims = jwtProvider.parse(token);
+            String userId = claims.userId();
+            try {
+                loginSessions.check(userId, claims.sid());
+            } catch (ApiException e) {
+                // 다른 기기가 로그인했으면 SESSION_REPLACED — 앱은 갱신하지 말고 팝업 뒤 타이틀로.
+                log.info("소켓 인증 거절 userId={} 사유={}", userId, e.getCode());
+                registry.send(session, Packet.of(Opcodes.AUTH_FAIL, seq, Map.of("code", e.getCode().name())));
+                return;
+            }
             session.getAttributes().put(ATTR_USER_ID, userId);
             registry.register(userId, session);
             presenceService.heartbeat(userId);

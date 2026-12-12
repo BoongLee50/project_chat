@@ -162,9 +162,14 @@ app:
     retention-batch-size: 1000
   scheduler:
     # ⚠️ 아래 cron 시각은 app.session.rollover-hour와 맞춰야 한다(경계 직후에 돈다).
-    daily-cleanup-cron: "0 5 18 * * *"
-    # 무응답 신청 만료(대화·친구). 정리 배치와 메시지 보관 배치 사이에 둔다.
-    request-expiry-cron: "0 10 18 * * *"
+    # 🆕 2026-12-12 사용자 결정 "매 18시 정각" — 셋 다 18:00:01(예전 18:05·18:10·18:20).
+    #    정각(00초)이 아니라 1초 뒤인 건 경계 판정이 "시각 < 18시면 전날"이라 밀리초 일찍 깨면 옛 날짜로 정리하기 때문.
+    #    스케줄러 스레드가 하나라 같은 시각이어도 차례로 돈다(서로 의존하지 않고, 순서가 있는 메시지→빈 방은 한 메서드 안).
+    daily-cleanup-cron: "1 0 18 * * *"
+    # 무응답 신청 만료(대화·친구).
+    request-expiry-cron: "1 0 18 * * *"
+    # 메시지 보관 만료 → 빈 대화방 종료.
+    message-retention-cron: "1 0 18 * * *"
     presence-sweep-ms: 300000
     # 배치를 수동 실행하는 개발용 엔드포인트(운영에서는 절대 켜지 말 것).
     dev-trigger-enabled: false
@@ -195,6 +200,9 @@ app:
     download-url-ttl-minutes: 10
     region: ap-northeast-2
   auth:
+    # 한 계정 한 기기(기획서 261207 2-2) — 같은 계정 새 로그인이면 옛 기기 세션 종료(SESSION_REPLACED). LoginSessionService.
+    single-session:
+      enabled: true
     social:
       line:
         enabled: false

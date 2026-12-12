@@ -33,22 +33,23 @@ public class ScheduledJobs {
     }
 
     /**
-     * 지난 영업일 정리. 경계 정각에 돌리면 {@code currentSessionDate()}가 막 넘어가는 순간과
-     * 부딪히므로 몇 분 뒤에 돈다.
+     * 지난 영업일 정리. 경계 정각(00초)에 돌리면 {@code currentSessionDate()}가 막 넘어가는 순간과
+     * 부딪히므로 <b>1초 뒤</b>에 돈다(2026-12-12 사용자 "매 18시 정각" — 예전엔 18:05).
+     * 세 잡이 같은 시각이지만 스케줄러 스레드가 하나라 차례로 돈다.
      */
-    @Scheduled(cron = "${app.scheduler.daily-cleanup-cron:0 5 18 * * *}", zone = KST)
+    @Scheduled(cron = "${app.scheduler.daily-cleanup-cron:1 0 18 * * *}", zone = KST)
     public void dailyCleanup() {
         schedulerService.cleanupPreviousSessions();
     }
 
     /**
      * 보관 만료 메시지 삭제(FIFO) → 그 결과 <b>비어 버린 대화방 종료</b>.
-     * 정리 배치와 겹치지 않게 뒤로 뺐다.
+     * (예전엔 정리 배치와 겹치지 않게 18:20으로 뺐다 — 지금은 같은 18:00:01, 스레드 하나라 차례로 돈다.)
      *
      * <p>⚠️ <b>순서가 있다.</b> 메시지를 먼저 지워야 방이 "비었는지" 판정할 수 있다.
      * 두 개를 따로 걸면 사이에 다른 잡이 끼어들 수 있어 한 메서드로 묶었다.
      */
-    @Scheduled(cron = "${app.scheduler.message-retention-cron:0 20 18 * * *}", zone = KST)
+    @Scheduled(cron = "${app.scheduler.message-retention-cron:1 0 18 * * *}", zone = KST)
     public void purgeExpiredMessages() {
         schedulerService.purgeExpiredMessages();
         schedulerService.closeEmptyRooms();
@@ -57,10 +58,10 @@ public class ScheduledJobs {
     /**
      * <b>답하지 않은 신청 만료</b>(대화·친구) — 기획 6-2 "14일동안 아무런 회신을 하지 않을 경우".
      *
-     * <p>정리 배치(18:05)와 메시지 보관 배치(18:20) 사이에 둔다. 셋을 한 메서드로 묶지 않은 건
+     * <p>정리·메시지 보관 배치와 같은 18:00:01에 돈다. 셋을 한 메서드로 묶지 않은 건
      * 이 잡만 <b>순서에 얽매이지 않기</b> 때문이다 — 메시지·방과 달리 신청은 서로 의존하지 않는다.
      */
-    @Scheduled(cron = "${app.scheduler.request-expiry-cron:0 10 18 * * *}", zone = KST)
+    @Scheduled(cron = "${app.scheduler.request-expiry-cron:1 0 18 * * *}", zone = KST)
     public void expireStaleRequests() {
         schedulerService.expireStaleRequests();
     }

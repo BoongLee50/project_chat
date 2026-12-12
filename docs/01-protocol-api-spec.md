@@ -48,6 +48,16 @@
 
 - 🚨 **토큰 검증 실패는 401**(`UNAUTHORIZED`, *"소셜 로그인 확인에 실패했어요."*) — 위조·만료·다른 앱 토큰·공급자 쪽 401 모두. 예전엔 500으로 새 나갔다.
   어느 검사에서 걸렸는지는 서버 로그에만 남긴다.
+- 🆕 **한 계정 한 기기**(기획서 261207 2-2, 2026-12-12 재저장 · V37 `users.login_session_id`): 로그인할 때마다 새 세션이 열리고
+  토큰(JWT `sid`)에 그 ID가 들어간다. **같은 계정으로 다른 기기에서 로그인하면 옛 기기는 끝난다** —
+  | 옛 기기가 받는 것 | 언제 |
+  |---|---|
+  | 소켓 패킷 `SESSION_REPLACED {code:"SESSION_REPLACED"}` → **close 4001** `SESSION_REPLACED` | 새 로그인 순간(소켓이 붙어 있으면) |
+  | HTTP **401** `{"code":"SESSION_REPLACED"}` | 그 뒤 모든 REST 요청 · `/auth/refresh`도 |
+  | 소켓 `AUTH_FAIL {code:"SESSION_REPLACED"}` | 옛 토큰으로 다시 인증할 때 |
+  앱은 `SESSION_REPLACED`면 **갱신을 시도하지 말고** 토큰을 지운 뒤 팝업 *"다른 기기에서 로그인하여 접속이 종료되었습니다"* → 타이틀(일반 `UNAUTHORIZED`와 구별).
+  sid가 없는 옛 토큰(이 기능 전 발급)은 일반 401 `UNAUTHORIZED` — 다시 로그인하면 된다. 끄기: `app.auth.single-session.enabled=false`.
+  ⚠️ 지금 세션은 서버 메모리에도 들고 있다(요청마다 DB를 안 읽게) — 서버가 여러 대가 되면 Redis로 옮길 것.
 - provider별 client-id/secret/검증 URL과 사용 여부(`app.auth.social.{provider}.enabled`)는 서버 설정 파일로 관리. 키가 아직 없는 provider는 `enabled: false`로 꺼두고, 발급되는 대로 설정만 켜서 순차 오픈. [05 서버구조 §9.1](05-server-structure.md#91-소셜-로그인-실-구현-설정-파일-기반) 참고.
 
 ### 1.2 온보딩 / 프로필
@@ -433,7 +443,8 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 | 방향 | op | data(요약) | 용도 |
 |------|----|-----------|------|
 | C→S | `AUTH` | `{ accessToken }` | 연결 직후 인증 |
-| S→C | `AUTH_OK` / `AUTH_FAIL` | `{}` / `{code}` | 인증 결과 |
+| S→C | `AUTH_OK` / `AUTH_FAIL` | `{}` / `{code}` | 인증 결과. `code`가 `SESSION_REPLACED`면 다른 기기에서 로그인함(§1.1) — 갱신하지 말 것 |
+| S→C | `SESSION_REPLACED` | `{ code }` | 🆕 같은 계정이 다른 기기에서 로그인 — 보낸 뒤 서버가 close 4001로 닫는다(§1.1) |
 | C→S | `PING` / S→C `PONG` | `{}` | heartbeat/프레즌스 |
 | C→S | `ROOM_SUBSCRIBE` | `{ roomId }` | 채팅창 진입 |
 | C→S | `CHAT_SEND` | `{ roomId, type?, body, audioKey?, audioDurationMs?, seq }` | 메시지 전송. `type`은 `TEXT`(기본)/`VOICE` |

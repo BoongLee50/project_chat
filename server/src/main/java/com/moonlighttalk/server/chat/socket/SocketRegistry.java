@@ -59,6 +59,24 @@ public class SocketRegistry {
         }
     }
 
+    /**
+     * 이 사용자의 연결을 모두 닫는다 — 한 계정 한 기기에서 <b>다른 기기가 로그인했을 때</b>.
+     * 먼저 {@code packet}을 보내 앱이 이유를 알게 하고, close 코드 4001로 닫는다.
+     * 등록 해제는 {@code afterConnectionClosed}가 한다.
+     */
+    public void closeAll(String userId, Packet packet, org.springframework.web.socket.CloseStatus status) {
+        Set<WebSocketSession> sessions = sessionsByUser.get(userId);
+        if (sessions == null) return;
+        for (WebSocketSession s : Set.copyOf(sessions)) {
+            try {
+                send(s, objectMapper.writeValueAsString(packet));
+                s.close(status);
+            } catch (IOException | IllegalStateException e) {
+                log.debug("소켓 닫기 실패: {} / {}", s.getId(), e.toString());
+            }
+        }
+    }
+
     public boolean isOnline(String userId) {
         Set<WebSocketSession> sessions = sessionsByUser.get(userId);
         return sessions != null && !sessions.isEmpty();

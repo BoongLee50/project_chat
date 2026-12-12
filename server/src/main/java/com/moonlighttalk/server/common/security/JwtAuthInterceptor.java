@@ -1,5 +1,6 @@
 package com.moonlighttalk.server.common.security;
 
+import com.moonlighttalk.server.auth.service.LoginSessionService;
 import com.moonlighttalk.server.common.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,9 +19,11 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtProvider jwtProvider;
+    private final LoginSessionService loginSessions;
 
-    public JwtAuthInterceptor(JwtProvider jwtProvider) {
+    public JwtAuthInterceptor(JwtProvider jwtProvider, LoginSessionService loginSessions) {
         this.jwtProvider = jwtProvider;
+        this.loginSessions = loginSessions;
     }
 
     @Override
@@ -35,13 +38,16 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         }
 
         String token = header.substring(BEARER_PREFIX.length());
+        JwtProvider.TokenClaims claims;
         try {
-            String userId = jwtProvider.parseUserId(token);
-            AuthContext.set(userId);
-            return true;
+            claims = jwtProvider.parse(token);
         } catch (RuntimeException e) {
             throw new UnauthorizedException("유효하지 않은 토큰입니다.");
         }
+        // 한 계정 한 기기 — 다른 기기가 로그인했으면 SESSION_REPLACED(401).
+        loginSessions.check(claims.userId(), claims.sid());
+        AuthContext.set(claims.userId());
+        return true;
     }
 
     @Override

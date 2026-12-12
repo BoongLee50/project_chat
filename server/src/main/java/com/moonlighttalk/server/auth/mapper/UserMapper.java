@@ -39,4 +39,9 @@ public interface UserMapper {
 
     /** 마지막 접속 시각(V16). 하트비트마다가 아니라 눌러서 쓴다 — {@code LastSeenService}. */
     void touchLastSeen(@Param("id") String id, @Param("at") java.time.LocalDateTime at);
+
+    /** 지금 로그인 세션 ID(V37) — 한 계정 한 기기. 없으면 null. */
+    String findLoginSessionId(@Param("id") String id);
+
+    void updateLoginSessionId(@Param("id") String id, @Param("sid") String sid);
 }

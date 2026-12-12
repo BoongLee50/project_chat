@@ -26,6 +26,7 @@ users
   marketing_agreed_at datetime null  -- 광고성 정보 수신 동의 시각(V34)
   status        enum(ACTIVE, SUSPENDED, BANNED) default ACTIVE
   is_premium    bool default false
+  login_session_id char(36) null          -- 🆕 V37 지금 로그인 세션(한 계정 한 기기 — JWT sid와 같아야 통과)
   premium_until timestamptz null
   created_at    timestamptz
   UNIQUE(provider, provider_uid)
@@ -143,7 +144,7 @@ daily_answer_likes                         -- 좋아요 — 사람마다 한 번
   PK(answer_id, user_id)
 ```
 > 댓글은 포스트와 **한 표**(`comments.target_type = 'DAILY_ANSWER'`, V14)다. 목록 셀의 얼굴 사진은
-> 따로 두지 않고 `user_profiles.photo_key`(얼굴 칸)를 조인한다. **18:05 배치**가 지난 영업일 답을 지운다
+> 따로 두지 않고 `user_profiles.photo_key`(얼굴 칸)를 조인한다. **18시 배치**(18:00:01, 예전 18:05)가 지난 영업일 답을 지운다
 > (질문은 남고, 좋아요는 FK로 함께 지워진다).
 
 ### 1.5 대화 신청 / 대화방 / 메시지
@@ -374,8 +375,8 @@ store_purchases            -- 인앱결제 영수증(V6 추가 — 01 §1.8의 "
 ## 4. 스케줄러(배치)가 건드리는 데이터
 > 🚨 **운영시간 게이트는 폐지됐다**(Plan_3). 24시간 운영이고, 기준은 **영업일 경계 KST 18시**다.
 > 아래 시각은 그 경계 직후에 도는 값이다(`app.scheduler.*-cron`).
-- **18:05** 지난 영업일 posts/post_photos + post_stats/feed_skips + daily_usage + Storage + score 키 초기화. **하루 한마디(posts.one_liner)는 유지**(초기화 제외).
-- **18:20** ① `chat_messages` 보관 만료 FIFO 삭제(**타입 무관 30일**) → ② **비어 버린 방 종료**
+- **18:00:01**(예전 18:05) 지난 영업일 posts/post_photos + post_stats/feed_skips + daily_usage + Storage + score 키 초기화. **하루 한마디(posts.one_liner)는 유지**(초기화 제외).
+- **18:00:01**(예전 18:20) ① `chat_messages` 보관 만료 FIFO 삭제(**타입 무관 30일**) → ② **비어 버린 방 종료**
   (`status='ENDED'` + `active_pair_key=NULL` + 양쪽에 `ROOM_STATE(ended)`). 순서가 있다 — §1.5 참고.
 - **5분** presence 만료 항목 청소(Redis 비활성 시. Redis면 TTL이 처리).
 - **10분** 만료된 `subscriptions`(→EXPIRED, `active_user_id` 해제) · `user_entitlements` · `boost_activations` 정리. 부스트가 1시간짜리라 주기를 짧게 뒀다.

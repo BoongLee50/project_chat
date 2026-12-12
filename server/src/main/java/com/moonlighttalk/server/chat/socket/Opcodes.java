@@ -27,4 +27,6 @@ public final class Opcodes {
     public static final String PRESENCE_UPDATE = "PRESENCE_UPDATE";
     public static final String UNREAD_COUNT = "UNREAD_COUNT";
     public static final String ERROR = "ERROR";
+    /** 다른 기기에서 같은 계정으로 로그인했다 — 이 패킷을 보낸 뒤 서버가 연결을 닫는다(close 4001). */
+    public static final String SESSION_REPLACED = "SESSION_REPLACED";
 }

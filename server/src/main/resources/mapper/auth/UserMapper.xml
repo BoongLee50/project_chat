@@ -60,4 +60,12 @@
         UPDATE users SET last_seen_at = #{at} WHERE id = #{id}
     </update>
 
+    <select id="findLoginSessionId" resultType="string">
+        SELECT login_session_id FROM users WHERE id = #{id}
+    </select>
+
+    <update id="updateLoginSessionId">
+        UPDATE users SET login_session_id = #{sid} WHERE id = #{id}
+    </update>
+
 </mapper>

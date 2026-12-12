@@ -15,6 +15,13 @@ public enum ErrorCode {
 
     // ── auth ───────────────────────────────────────────
     PROVIDER_DISABLED,
+    /**
+     * 같은 계정이 <b>다른 기기에서 로그인</b>해 이 기기의 세션이 끝났다(기획서 261207 2-2, 2026-12-12 재저장).
+     * HTTP 401 · 소켓 {@code AUTH_FAIL.code} · 소켓 {@code SESSION_REPLACED} 패킷으로 온다 —
+     * 앱은 토큰을 지우고 *"다른 기기에서 로그인하여 접속이 종료되었습니다"* 팝업 뒤 타이틀로.
+     * (일반 {@link #UNAUTHORIZED}와 달리 <b>갱신을 시도해도 소용없다</b>.)
+     */
+    SESSION_REPLACED,
 
     // ── profile ────────────────────────────────────────
     NICKNAME_INVALID,

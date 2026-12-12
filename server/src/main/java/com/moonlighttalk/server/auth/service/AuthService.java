@@ -27,13 +27,16 @@ public class AuthService {
     private final UserMapper userMapper;
     private final SocialAuthProviderRegistry socialAuthProviderRegistry;
     private final JwtProvider jwtProvider;
+    private final LoginSessionService loginSessions;
 
     public AuthService(UserMapper userMapper,
                         SocialAuthProviderRegistry socialAuthProviderRegistry,
-                        JwtProvider jwtProvider) {
+                        JwtProvider jwtProvider,
+                        LoginSessionService loginSessions) {
         this.userMapper = userMapper;
         this.socialAuthProviderRegistry = socialAuthProviderRegistry;
         this.jwtProvider = jwtProvider;
+        this.loginSessions = loginSessions;
     }
 
     @Transactional
@@ -71,18 +74,23 @@ public class AuthService {
         }
 
         String status = isNew ? "NEW" : (user.isProfileComplete() ? "ACTIVE" : "PROFILE_REQUIRED");
-        String accessToken = jwtProvider.issueAccessToken(user.getId());
-        String refreshToken = jwtProvider.issueRefreshToken(user.getId());
+        // 한 계정 한 기기 — 새 세션을 열면 같은 계정의 다른 기기는 끊긴다(LoginSessionService).
+        String sid = loginSessions.startNewSession(user.getId());
+        String accessToken = jwtProvider.issueAccessToken(user.getId(), sid);
+        String refreshToken = jwtProvider.issueRefreshToken(user.getId(), sid);
         return new AuthResponse(status, accessToken, refreshToken, new UserSummary(user.getId(), user.getNickname()));
     }
 
     public TokenPairResponse refresh(String refreshToken) {
         String userId;
+        String sid;
         try {
-            if (!jwtProvider.isRefreshToken(refreshToken)) {
+            JwtProvider.TokenClaims claims = jwtProvider.parse(refreshToken);
+            if (!claims.refresh()) {
                 throw new UnauthorizedException("refreshToken이 아닙니다.");
             }
-            userId = jwtProvider.parseUserId(refreshToken);
+            userId = claims.userId();
+            sid = claims.sid();
         } catch (UnauthorizedException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -94,9 +102,11 @@ public class AuthService {
             throw new UnauthorizedException("사용할 수 없는 계정입니다.");
         }
 
+        // 다른 기기가 로그인했으면 갱신도 막는다(SESSION_REPLACED) — 같은 세션 ID로만 다시 발급.
+        loginSessions.check(userId, sid);
         return new TokenPairResponse(
-                jwtProvider.issueAccessToken(userId),
-                jwtProvider.issueRefreshToken(userId)
+                jwtProvider.issueAccessToken(userId, sid),
+                jwtProvider.issueRefreshToken(userId, sid)
         );
     }
 }
