@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/api_exception.dart';
+import '../../../../core/network/session_events.dart';
 import '../../../../core/providers.dart';
 import '../../../profile/data/models/me_profile.dart';
 import '../../data/models/auth_models.dart';
@@ -25,6 +26,10 @@ enum SessionStatus {
 class SessionState {
   /// 영구 정지 계정 — [error]에 이 값이 오면 화면이 `onboardingMsgBanned`(기획서 261128 MSG1)로 보여 준다.
   static const bannedError = 'ACCOUNT_BANNED';
+
+  /// 같은 계정이 **다른 기기에서 로그인**해 이 기기가 밀려났다(기획서 261207 2-2 재저장분 · 2026-12-12) —
+  /// 타이틀 화면이 팝업 `loginSessionReplaced`(제목 없는 [확인])로 보여 준다.
+  static const sessionReplacedError = SessionEvents.replacedCode;
 
   const SessionState({
     required this.status,
@@ -67,6 +72,12 @@ class SessionState {
 class SessionController extends Notifier<SessionState> {
   @override
   SessionState build() {
+    // 다른 기기 로그인 — REST·소켓 어디서 알아도 여기서 한 번만 로그아웃한다.
+    final sub = ref
+        .read(sessionEventsProvider)
+        .replaced
+        .listen((_) => unawaited(_onReplaced()));
+    ref.onDispose(sub.cancel);
     Future.microtask(restore);
     return const SessionState(status: SessionStatus.loading);
   }
@@ -140,6 +151,24 @@ class SessionController extends Notifier<SessionState> {
     state = const SessionState(status: SessionStatus.unauthenticated);
   }
 
+  /// 타이틀이 사유(정지 · 다른 기기 로그인)를 보여 준 뒤 지운다 — 다시 그려도 또 뜨지 않게.
+  void clearError() {
+    if (state.error == null) return;
+    state = SessionState(status: state.status, profile: state.profile);
+  }
+
+  /// 다른 기기에서 같은 계정으로 로그인 — 소켓을 끊고 토큰을 지우고 타이틀로(라우터가 보낸다).
+  /// 이미 로그아웃 상태면 끝낼 세션이 없으니 아무것도 안 한다(여러 요청이 한꺼번에 알려 온다).
+  Future<void> _onReplaced() async {
+    if (state.status == SessionStatus.unauthenticated) return;
+    ref.read(socketClientProvider).disconnect();
+    await ref.read(tokenStorageProvider).clear();
+    state = const SessionState(
+      status: SessionStatus.unauthenticated,
+      error: SessionState.sessionReplacedError,
+    );
+  }
+
   /// [holdUntil]이 있으면 결과를 상태에 반영하기 **전에** 그것을 기다린다(앱 시작의 최소 타이틀 시간).
   Future<void> _loadProfile({Future<void>? holdUntil}) async {
     try {
@@ -158,7 +187,9 @@ class SessionController extends Notifier<SessionState> {
       }
     } on ApiException catch (e) {
       await holdUntil;
-      if (e.isUnauthorized) {
+      if (e.code == SessionEvents.replacedCode) {
+        await _onReplaced();
+      } else if (e.isUnauthorized) {
         await ref.read(tokenStorageProvider).clear();
         state = const SessionState(status: SessionStatus.unauthenticated);
       } else if (state.status == SessionStatus.loading) {

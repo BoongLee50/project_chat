@@ -12,6 +12,7 @@ import '../features/postinfo/data/datasources/post_info_api.dart';
 import '../features/profile/data/datasources/profile_api.dart';
 import 'network/dio_client.dart';
 import 'network/packet.dart';
+import 'network/session_events.dart';
 import 'network/socket_client.dart';
 import 'storage/token_storage.dart';
 
@@ -19,8 +20,18 @@ import 'storage/token_storage.dart';
 
 final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
 
+/// 다른 기기 로그인 등 세션 사건 — 네트워크 층이 알리고 `SessionController`가 듣는다.
+final sessionEventsProvider = Provider<SessionEvents>((ref) {
+  final events = SessionEvents();
+  ref.onDispose(events.dispose);
+  return events;
+});
+
 final dioClientProvider = Provider<DioClient>(
-  (ref) => DioClient(tokenStorage: ref.watch(tokenStorageProvider)),
+  (ref) => DioClient(
+    tokenStorage: ref.watch(tokenStorageProvider),
+    sessionEvents: ref.watch(sessionEventsProvider),
+  ),
 );
 
 final authApiProvider = Provider<AuthApi>(
@@ -68,6 +79,7 @@ final socketClientProvider = Provider<SocketClient>((ref) {
   final client = SocketClient(
     tokenStorage: ref.watch(tokenStorageProvider),
     refreshToken: () => ref.read(dioClientProvider).refreshTokens(),
+    sessionEvents: ref.watch(sessionEventsProvider),
   );
   ref.onDispose(client.dispose);
   return client;

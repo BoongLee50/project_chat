@@ -28,6 +28,7 @@
   "onboardingResidencePick": "選択してください",
   "onboardingResidenceRegionFirst": "先に居住地域を選んでください",
   "onboardingMsgBanned": "ご利用が制限されているアカウントです。",
+  "loginSessionReplaced": "別の端末でログインしたため、\n接続が終了しました",
   "onboardingMsgGender": "先に性別を選択してください。",
   "onboardingMsgAge": "18歳以上の方から登録できます。",
   "onboardingMsgBirthEmpty": "先に生年月日を入力してください。",

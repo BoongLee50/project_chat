@@ -93,6 +93,9 @@ class L10nJa extends L10n {
   String get onboardingMsgBanned => 'ご利用が制限されているアカウントです。';
 
   @override
+  String get loginSessionReplaced => '別の端末でログインしたため、\n接続が終了しました';
+
+  @override
   String get onboardingMsgGender => '先に性別を選択してください。';
 
   @override

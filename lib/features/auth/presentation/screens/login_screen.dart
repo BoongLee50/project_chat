@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/auth_models.dart';
 import '../../data/social/social_sign_in.dart';
@@ -17,14 +18,44 @@ import '../widgets/title_art.dart';
 /// - 로그인 뒤: 새 회원은 **약관 화면**(🚧 미구현 — 지금은 바로 온보딩 STEP 1) → 온보딩 일곱 단계.
 ///
 /// 같은 판의 [자동 로그인] 상태(버튼 없이 타이틀만 가운데)는 [TitleSplashScreen].
-class LoginScreen extends ConsumerWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // 다른 기기 로그인으로 밀려나 이 화면이 **새로 그려진 것**이면 사유가 이미 세션에 담겨 있다 —
+    // 아래 `ref.listen`은 바뀌는 순간만 들으므로 여기서 한 번 본다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(sessionProvider).error ==
+          SessionState.sessionReplacedError) {
+        _showReplaced();
+      }
+    });
+  }
+
+  /// 기획서 261207 2-2(12-12 재저장분) — 밀려난 기기에 *"다른 기기에서 로그인하여 접속이 종료되었습니다"*.
+  /// 알리기만 하는 팝업이라 제목 없는 [확인] 짧은 카드.
+  Future<void> _showReplaced() async {
+    if (!mounted) return;
+    ref.read(sessionProvider.notifier).clearError();
+    await ConfirmDialog.alert(context, L10n.of(context).loginSessionReplaced);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // 로그인 실패 메시지를 스낵바로 표시.
     ref.listen(sessionProvider, (previous, next) {
       final error = next.error;
+      if (error == SessionState.sessionReplacedError) {
+        if (previous?.error != error) _showReplaced();
+        return;
+      }
       if (error != null && error != previous?.error) {
         final message = error == SessionState.bannedError
             ? L10n.of(context).onboardingMsgBanned

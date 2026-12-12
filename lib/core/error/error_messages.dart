@@ -15,6 +15,8 @@ String errorMessage(L10n l10n, ApiException e) {
     // ── 공통 ──────────────────────────────────────────
     'USER_NOT_FOUND' => l10n.errorUserNotFound,
     'UNAUTHORIZED' => l10n.errorUnknown,
+    // 다른 기기에서 같은 계정 로그인(한 계정 한 기기, 2026-12-12) — 보통은 세션이 타이틀로 보내며 팝업을 띄운다.
+    'SESSION_REPLACED' => l10n.loginSessionReplaced,
 
     // ── auth / profile ───────────────────────────────
     'PROVIDER_DISABLED' => l10n.errorProviderDisabled,

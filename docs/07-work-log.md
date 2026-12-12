@@ -455,6 +455,25 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-12 [프로필] — **한 계정 한 기기** 앱 쪽(밀려난 기기에 팝업 → 타이틀) · 타이틀 배경 12-12 판
+
+09 프로필 줄 "그 외 기록 12-12 — 미반영 둘"(사용자 "프로필 쪽에 세션작업 추가되었는데 확인하고 진행").
+
+**1. 한 계정 한 기기**(기획서 261207 2-2 재저장분 — *"동일 계정으로 다른 기기 … 기존 로그인 세션을 종료"* · *"다른 기기에서 로그인하여 접속이 종료되었습니다"* 팝업을 종료되는 기기에). 서버는 `/server`가 끝냄(V37, 01 §1.1).
+- 새 `core/network/session_events.dart`(`SessionEvents.replaced` 스트림 · `sessionEventsProvider`) — 네트워크 층이 알리고 `SessionController`가 듣는다.
+- `DioClient`: 401이고 `code == SESSION_REPLACED`면 **갱신·재시도 안 함** → 토큰 지우고 알림. `/auth/refresh`가 같은 401을 줘도 같다(소켓 AUTH_FAIL 복구 길).
+- `SocketClient`: `SESSION_REPLACED` 패킷 · `AUTH_FAIL{code:SESSION_REPLACED}` · close **4001** → 재연결 없이 끊고 알림(`Op.sessionReplaced` 추가).
+- `SessionController._onReplaced`: 소켓 끊기 · 토큰 지우기 · `unauthenticated` + `error = sessionReplacedError`. **이미 로그아웃 상태면 무시**(여러 요청이 한꺼번에 알려 와도 한 번). 앱 시작 `/me`가 이 코드면 같은 길.
+- `LoginScreen`(ConsumerStatefulWidget으로): 밀려나 **새로 그려질 때** 세션에 담긴 사유를 보고 `ConfirmDialog.alert`(제목 없는 [확인] 짧은 카드) → `clearError()`로 한 번만.
+- 문구 `loginSessionReplaced` — 기획서 그대로 **"다른 기기에서 로그인하여\n접속이 종료되었습니다"**(카드 폭에서 "접/속"으로 끊겨 줄바꿈을 넣음) · 일 「別の端末でログインしたため、\n接続が終了しました」(기획서에 일본어가 없어 지음). `errorMessage`에도 `SESSION_REPLACED` 매핑(l10n 테스트가 잡아 줌).
+- 일반 401(`UNAUTHORIZED` · sid 없는 옛 토큰)은 예전대로 팝업 없이 타이틀.
+- 시험 `test/session_replaced_test.dart`: 401 SESSION_REPLACED → 요청 한 번뿐(재시도 없음) · 토큰 둘 다 지움 · 알림 1회.
+- 확인: 로컬 DB·8080(꺼져 있어서 띄움, Flyway **V37** 적용) · curl로 옛 토큰 `/me`·`/auth/refresh` 둘 다 401 `SESSION_REPLACED` · **에뮬(로컬 시험 빌드)**: '나무'로 로그인 → curl로 같은 계정 로그인 → **곧바로**(소켓) 타이틀 + 팝업 · [확인] 뒤 다시 안 뜸 · 앱을 끈 사이 밀려난 경우 **다음 실행에**(REST) 같은 팝업. 끝나고 에뮬엔 AWS 빌드를 다시 깜.
+
+**2. 타이틀 배경** `back_main_login.png` 12-12 07:00 판(4.0 → 3.7MB, 같은 일러스트를 다시 그림)으로 교체 — 한·일 로고·버튼 셋·자동 로그인 로고를 얹어 보니 자리 그대로(합성 + 에뮬 화면). 코드 변경 없음.
+
+analyze 깨끗 · test **57/57**.
+
 ### 2026-12-12 [그 외] — 빌드는 전부 AWS 테스트 서버로(사용자 결정) · 서버 상태 확인 · 드라이브 대조
 
 사용자: *"서버를 붙였다. 확인해서 기록해 주고, 앞으로 테스트는 로컬에서 할지언정 빌드는 전부 저 서버에 붙여야 한다. 서버 쪽 작업은 무조건 이번에 새로 붙인 AWS에 연결해야 한다."*

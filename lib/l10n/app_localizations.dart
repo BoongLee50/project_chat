@@ -265,6 +265,12 @@ abstract class L10n {
   /// **'이용이 제한된 계정입니다.'**
   String get onboardingMsgBanned;
 
+  /// 한 계정 한 기기 — 다른 기기에서 같은 계정 로그인 때 밀려난 기기에 뜨는 팝업(기획서 261207 2-2, 12-12 재저장분). 서버 코드 SESSION_REPLACED
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 기기에서 로그인하여\n접속이 종료되었습니다'**
+  String get loginSessionReplaced;
+
   /// No description provided for @onboardingMsgGender.
   ///
   /// In ko, this message translates to:

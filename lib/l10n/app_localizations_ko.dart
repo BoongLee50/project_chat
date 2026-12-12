@@ -93,6 +93,9 @@ class L10nKo extends L10n {
   String get onboardingMsgBanned => '이용이 제한된 계정입니다.';
 
   @override
+  String get loginSessionReplaced => '다른 기기에서 로그인하여\n접속이 종료되었습니다';
+
+  @override
   String get onboardingMsgGender => '먼저 성별을 선택해 주세요.';
 
   @override

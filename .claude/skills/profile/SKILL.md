@@ -43,6 +43,11 @@ disable-model-invocation: true
 - 🚨 남의 [프로필 보기]도 이 위젯 — 고치면 둘 다 바뀐다. `ON`은 남 = `PostInfo.online`, 나 = 늘 켬.
 - 프로필에서 여는 사진 편집만 `PhotoCropScreen(confirmLeave: true)` — `<`/뒤로에 [사진 등록] 팝업([네] 등록 · [아니요] 버림). 온보딩 STEP 7·포스트 앨범은 그냥 나간다.
 
+## 🔑 한 계정 한 기기 — 2026-12-12 (07 §4 그날 [프로필])
+
+- 서버 `SESSION_REPLACED`(REST·refresh 401 · 소켓 패킷 · `AUTH_FAIL{code}` · close 4001) → `SessionEvents.replaced` → `SessionController._onReplaced`(토큰 지움, `error = sessionReplacedError`) → `LoginScreen`이 새로 그려질 때 팝업 `loginSessionReplaced`. **갱신을 시도하지 않는다.**
+- 일반 401은 예전대로 팝업 없이 타이틀.
+
 ## 🔑 타이틀 화면 · 온보딩 — 2026-11-21 그림 반영 (07 §4 그날 [프로필])
 
 그래픽 **`달빛톡 드라이브\그래픽 소스\로그인 화면\`** → 에셋 `assets/images/scene_login/{title,step1,step2,step3}/`(+ `title/ja/`). 리소스 표는 `08` §0-4.

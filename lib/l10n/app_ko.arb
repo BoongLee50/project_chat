@@ -36,6 +36,8 @@
   "onboardingResidencePick": "선택해 주세요",
   "onboardingResidenceRegionFirst": "거주 지역을 먼저 선택해 주세요",
   "onboardingMsgBanned": "이용이 제한된 계정입니다.",
+  "loginSessionReplaced": "다른 기기에서 로그인하여\n접속이 종료되었습니다",
+  "@loginSessionReplaced": {"description": "한 계정 한 기기 — 다른 기기에서 같은 계정 로그인 때 밀려난 기기에 뜨는 팝업(기획서 261207 2-2, 12-12 재저장분). 서버 코드 SESSION_REPLACED"},
   "onboardingMsgGender": "먼저 성별을 선택해 주세요.",
   "onboardingMsgAge": "만 18세 이상부터 가입할 수 있습니다.",
   "onboardingMsgBirthEmpty": "먼저 생년월일을 입력해 주세요.",

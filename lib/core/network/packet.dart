@@ -44,6 +44,9 @@ abstract final class Op {
   // S → C
   static const authOk = 'AUTH_OK';
   static const authFail = 'AUTH_FAIL';
+
+  /// 같은 계정이 다른 기기에서 로그인 — 뒤이어 서버가 close 4001(docs/01 §2, 2026-12-12).
+  static const sessionReplaced = 'SESSION_REPLACED';
   static const pong = 'PONG';
   static const chatSentAck = 'CHAT_SENT_ACK';
   static const chatRecv = 'CHAT_RECV';

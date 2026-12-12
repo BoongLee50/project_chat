@@ -3,25 +3,35 @@ import 'package:dio/dio.dart';
 import '../config/app_config.dart';
 import '../error/api_exception.dart';
 import '../storage/token_storage.dart';
+import 'session_events.dart';
 
 /// REST 클라이언트. 요청에 JWT를 붙이고, 401이면 refresh 후 1회 재시도한다.
 /// (docs/03-flutter-structure.md §2 네트워킹 레이어)
+///
+/// 단, 401의 `code`가 `SESSION_REPLACED`(다른 기기에서 같은 계정 로그인)면 **갱신하지 않는다** —
+/// 토큰을 지우고 [SessionEvents.notifyReplaced]로 알린다(docs/01 §1.1, 2026-12-12).
 class DioClient {
-  DioClient({required TokenStorage tokenStorage, Dio? dio})
+  DioClient({
+    required TokenStorage tokenStorage,
+    SessionEvents? sessionEvents,
+    Dio? dio,
+  })
     // ignore: prefer_initializing_formals (named private param은 Dart에서 불가)
     : _tokenStorage = tokenStorage,
-      _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              baseUrl: AppConfig.apiBaseUrl,
-              connectTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 30),
-              contentType: 'application/json',
-              // 4xx도 예외로 던지지 않고 아래 인터셉터/변환에서 일관 처리.
-              validateStatus: (status) => status != null && status < 500,
-            ),
-          ) {
+       // ignore: prefer_initializing_formals
+       _sessionEvents = sessionEvents,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: AppConfig.apiBaseUrl,
+               connectTimeout: const Duration(seconds: 20),
+               receiveTimeout: const Duration(seconds: 30),
+               contentType: 'application/json',
+               // 4xx도 예외로 던지지 않고 아래 인터셉터/변환에서 일관 처리.
+               validateStatus: (status) => status != null && status < 500,
+             ),
+           ) {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -36,6 +46,10 @@ class DioClient {
         onResponse: (response, handler) async {
           // 401이면 refreshToken으로 갱신 후 원 요청을 1회 재시도.
           final isRetry = response.requestOptions.extra['retried'] == true;
+          if (response.statusCode == 401 && _isReplaced(response.data)) {
+            await _onReplaced();
+            return handler.next(response);
+          }
           if (response.statusCode == 401 && !isRetry) {
             final refreshed = await _tryRefresh();
             if (refreshed) {
@@ -55,6 +69,16 @@ class DioClient {
 
   final Dio _dio;
   final TokenStorage _tokenStorage;
+  final SessionEvents? _sessionEvents;
+
+  static bool _isReplaced(Object? body) =>
+      body is Map && body['code'] == SessionEvents.replacedCode;
+
+  /// 다른 기기에서 로그인함 — 토큰을 지우고 알린다(갱신 시도 없음).
+  Future<void> _onReplaced() async {
+    await _tokenStorage.clear();
+    _sessionEvents?.notifyReplaced();
+  }
 
   Dio get raw => _dio;
 
@@ -65,10 +89,9 @@ class DioClient {
     final refreshToken = await _tokenStorage.readRefreshToken();
     if (refreshToken == null) return false;
     try {
-      final res = await Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl)).post(
-        '/auth/refresh',
-        data: {'refreshToken': refreshToken},
-      );
+      final res = await Dio(
+        BaseOptions(baseUrl: AppConfig.apiBaseUrl),
+      ).post('/auth/refresh', data: {'refreshToken': refreshToken});
       final data = res.data;
       if (res.statusCode == 200 && data is Map) {
         await _tokenStorage.save(
@@ -77,8 +100,13 @@ class DioClient {
         );
         return true;
       }
-    } on DioException {
-      // 갱신 실패 → 아래에서 false 반환(호출부가 로그아웃 처리)
+    } on DioException catch (e) {
+      // 갱신 실패 → 아래에서 false 반환(호출부가 로그아웃 처리).
+      // 다른 기기 로그인 때문이면 그 이유를 알린다(소켓 AUTH_FAIL 복구가 여기로 올 수도 있다).
+      if (e.response?.statusCode == 401 && _isReplaced(e.response?.data)) {
+        await _onReplaced();
+        return false;
+      }
     }
     await _tokenStorage.clear();
     return false;
@@ -103,8 +131,7 @@ class DioClient {
     bool noAuth = false,
   }) async {
     return _send(
-      () =>
-          _dio.get(path, queryParameters: query, options: _options(noAuth)),
+      () => _dio.get(path, queryParameters: query, options: _options(noAuth)),
     );
   }
 
@@ -225,8 +252,7 @@ class DioClient {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
       DioExceptionType.receiveTimeout => '서버 응답이 늦어요. 잠시 후 다시 시도해 주세요.',
-      DioExceptionType.connectionError =>
-        '서버에 연결할 수 없어요. 네트워크를 확인해 주세요.',
+      DioExceptionType.connectionError => '서버에 연결할 수 없어요. 네트워크를 확인해 주세요.',
       _ => '통신 중 문제가 발생했어요.',
     };
   }
