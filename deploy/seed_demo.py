@@ -1,8 +1,8 @@
 """바깥 테스트 서버(Lightsail)에 데모 데이터를 넣는다 — 로컬 8080/8081에 넣던 것과 같은 것.
 
     python deploy/seed_demo.py 54.153.129.174          # ① 임시 유저 40명·오늘 포스트·달빛 한마디 + 사진 올리기
-    python deploy/seed_demo.py 54.153.129.174 --me     # ② 내 계정에 대화방·친구·받은 신청 데모(폰에서 가입한 뒤)
-    python deploy/seed_demo.py 54.153.129.174 --me --uid mock-dev-kakao-1a2b3c4d   # 계정을 골라서
+    python deploy/seed_demo.py 54.153.129.174 --me     # ② 가입을 마친 목 계정(최근 둘)에 대화방·친구·받은 신청 데모
+    python deploy/seed_demo.py 54.153.129.174 --me --uid mock-dev-kakao-1a2b3c4d [--uid …]   # 계정을 골라서(최대 둘)
 
 공용 도구 `tools/demo/`를 **고치지 않고** 그대로 불러 쓴다. 그 스크립트들은 이 PC의 mysql.exe로 로컬 DB에
 붙는데, 여기서는 그 자리를 "ssh → 서버의 db 컨테이너 mariadb"로 바꿔 끼운다.
@@ -12,7 +12,11 @@ DB 비밀번호는 서버 컨테이너 안의 환경 변수($MARIADB_PASSWORD)�
   🚨 포스트·한마디는 KST 18:05 배치에 지워진다 — 다음 날 가든이 비면 ①을 다시 돌릴 것.
 - ②는 폰에서 **목 로그인으로 가입(프로필까지)** 한 뒤에 돌린다. 테스트 서버 APK는 **기기별 계정**이라
   (`MOCK_LOGIN_PER_DEVICE` — 토큰이 `dev-kakao-1a2b3c4d`꼴) 공용 SQL이 찾는 `mock-dev-line`이 없다.
-  그래서 SQL의 그 자리를 **가장 최근에 가입을 마친 목 계정**(또는 `--uid`)으로 바꿔 보낸다 — 버튼 종류는 상관없다.
+  그래서 SQL의 그 자리를 **가장 최근에 가입을 마친 목 계정 둘**(또는 `--uid`)로 바꿔 보낸다 — 버튼 종류는 상관없다.
+  · 받은 신청 두 SQL은 원래 두 칸([LINE]·[KAKAO])이라 첫째 → LINE 칸, 둘째 → KAKAO 칸.
+  · `demo_talk`·`demo_friend`·한마디 `--me`는 한 계정용이다(다시 돌리면 먼저 비운다) → 첫째는 그대로 돌리고,
+    둘째는 상대(demo- 유저)는 같이 쓰고 **방·메시지·신청·친구 관계·댓글 ID만 겹치지 않게** 바꿔 한 번 더 넣는다
+    (`demo-b-…`·`temp-word-me2…` — 여전히 공용 CLEANUP의 `demo-%`·`temp-word-%`에 걸려 함께 지워진다).
 """
 import importlib.util
 import io
@@ -41,14 +45,21 @@ REMOTE_SQL = ("cd ~/moonlight && sudo docker compose exec -T db sh -c "
 
 
 LINE_ME = re.compile(r"provider\s*=\s*'LINE'\s+AND\s+provider_uid\s*=\s*'mock-dev-line'")
-ME_ACCOUNT = None  # (provider, provider_uid) — --me 때 정한다
+KAKAO_ME = re.compile(r"provider\s*=\s*'KAKAO'\s+AND\s+provider_uid\s*=\s*'mock-dev-kakao'")
+ME_ACCOUNT = None    # (provider, provider_uid) — 공용 데모의 [LINE] 칸에 들어갈 계정
+KAKAO_ACCOUNT = None  # 받은 신청 SQL의 [KAKAO] 칸에 들어갈 계정(둘째)
+WORD_ME_SUFFIX = ""   # 둘째 계정의 한마디 판 — 'temp-word-me…' ID를 'temp-word-me2…'로
 
 
 def as_me(text):
-    """공용 데모가 찾는 [LINE] 목 계정 자리를 고른 계정으로 바꾼다."""
-    if ME_ACCOUNT is None:
-        return text
-    return LINE_ME.sub("provider = '%s' AND provider_uid = '%s'" % ME_ACCOUNT, text)
+    """공용 데모가 찾는 목 계정 자리를 고른 계정으로 바꾼다."""
+    if ME_ACCOUNT is not None:
+        text = LINE_ME.sub("provider = '%s' AND provider_uid = '%s'" % ME_ACCOUNT, text)
+    if KAKAO_ACCOUNT is not None:
+        text = KAKAO_ME.sub("provider = '%s' AND provider_uid = '%s'" % KAKAO_ACCOUNT, text)
+    if WORD_ME_SUFFIX:
+        text = re.sub(r"'temp-word-me(?=[-'])", "'temp-word-me" + WORD_ME_SUFFIX, text)
+    return text
 
 
 def remote_sql(text):
@@ -58,18 +69,35 @@ def remote_sql(text):
     return p.stdout.strip()
 
 
-def pick_me():
-    if "--uid" in sys.argv:
-        uid = sys.argv[sys.argv.index("--uid") + 1]
-        row = remote_sql("SELECT provider, provider_uid, nickname FROM users WHERE provider_uid = '%s';" % uid.replace("'", ""))
+def pick_accounts():
+    uids = [sys.argv[i + 1].replace("'", "") for i, a in enumerate(sys.argv) if a == "--uid"]
+    if uids:
+        rows = [remote_sql("SELECT provider, provider_uid, nickname FROM users WHERE provider_uid = '%s';" % u) for u in uids]
     else:
-        row = remote_sql("SELECT provider, provider_uid, nickname FROM users WHERE provider_uid LIKE 'mock-%' "
-                         "AND nickname IS NOT NULL AND status = 'ACTIVE' ORDER BY created_at DESC LIMIT 1;")
-    if not row:
+        rows = remote_sql("SELECT provider, provider_uid, nickname FROM users WHERE provider_uid LIKE 'mock-%' "
+                          "AND nickname IS NOT NULL AND status = 'ACTIVE' ORDER BY created_at DESC LIMIT 2;").splitlines()
+    rows = [r for r in rows if r]
+    if not rows:
         sys.exit("가입을 마친 목 계정이 없다 — 폰에서 로그인해 프로필까지 만든 뒤 다시 돌릴 것")
-    provider, uid, nick = row.splitlines()[0].split("\t")
-    print("내 계정: %s · %s · %s" % (nick, provider, uid))
-    return provider, uid
+    accounts = []
+    for r in rows[:2]:
+        provider, uid, nick = r.split("\t")
+        print("계정: %s · %s · %s" % (nick, provider, uid))
+        accounts.append((provider, uid))
+    return accounts
+
+
+# 둘째 계정용: 공용 SQL에서 "나와의 관계" INSERT만 골라 ID를 바꾼다(상대 demo- 유저·CLEANUP은 첫 번째 실행 것을 같이 쓴다).
+REL_TABLES = ("chat_rooms", "chat_messages", "chat_requests", "friendships")
+
+
+def second_account_sql(text):
+    keep = []
+    for stmt in re.split(r";[ \t]*\n", text):
+        body = "\n".join(l for l in stmt.splitlines() if not l.lstrip().startswith("--")).strip()
+        if body.startswith("SET @me") or any(body.startswith("INSERT INTO " + t + " ") for t in REL_TABLES):
+            keep.append(re.sub(r"'demo-(r|m|q|fs)(\d)", r"'demo-b-\1\2", body))
+    return ";\n".join(keep) + ";\n"
 
 
 def load(name):
@@ -91,9 +119,10 @@ def run_with_args(mod, args):
         sys.argv = saved
 
 
-def sql_file(name):
-    out = remote_sql((DEMO / name).read_text(encoding="utf-8"))
-    print("  %s ✓ %s" % (name, out[:200]))
+def sql_file(name, transform=None):
+    text = (DEMO / name).read_text(encoding="utf-8")
+    out = remote_sql(transform(text) if transform else text)
+    print("  %s%s ✓ %s" % (name, " (둘째 계정)" if transform else "", out[:200]))
 
 
 def upload_photos():
@@ -119,12 +148,34 @@ def main():
         print("▶ 사진 올리기")
         upload_photos()
     else:
-        global ME_ACCOUNT
-        ME_ACCOUNT = pick_me()
-        print("▶ 내 계정 데모 — 대화방 · 친구 · 받은 신청 · 한마디 대댓글 판")
-        for f in ["demo_talk.sql", "demo_friend.sql", "temp_received_requests.sql", "temp_friend_requests.sql"]:
+        global ME_ACCOUNT, KAKAO_ACCOUNT, WORD_ME_SUFFIX
+        accounts = pick_accounts()
+        first, second = accounts[0], (accounts[1] if len(accounts) > 1 else None)
+        print("▶ 대화방 · 친구 데모")
+        ME_ACCOUNT = first
+        for f in ["demo_talk.sql", "demo_friend.sql"]:
             sql_file(f)
-        run_with_args(load("seed_word"), ["--me"])
+        if second:
+            ME_ACCOUNT = second
+            for f in ["demo_talk.sql", "demo_friend.sql"]:
+                sql_file(f, second_account_sql)
+        print("▶ 받은 대화·친구 신청(임시 유저 10명씩)")
+        ME_ACCOUNT, KAKAO_ACCOUNT = first, second
+        for f in ["temp_received_requests.sql", "temp_friend_requests.sql"]:
+            sql_file(f)
+        KAKAO_ACCOUNT = None
+        print("▶ 달빛 한마디 대댓글 판")
+        word = load("seed_word")
+        one_me = word.seed_me
+
+        def seed_me_each(*a):
+            global ME_ACCOUNT, WORD_ME_SUFFIX
+            for i, acc in enumerate(accounts):
+                ME_ACCOUNT, WORD_ME_SUFFIX = acc, ("" if i == 0 else str(i + 1))
+                one_me(*a)
+            WORD_ME_SUFFIX = ""
+        word.seed_me = seed_me_each
+        run_with_args(word, ["--me"])
         upload_photos()
 
 

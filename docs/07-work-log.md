@@ -472,6 +472,7 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 - **기기별 목 계정**(같은 날, 사용자 결정 "1번으로"): 목 로그인은 버튼 하나 = 계정 하나라 **테스트 서버를 쓰는 모든 폰이 같은 계정을 나눠 썼다** — 중복 로그인을 막는 장치가 없어(JWT를 서버가 안 들고 있음 · `SocketRegistry`는 계정당 연결 여러 개) 둘 다 붙은 채 메시지·읽음이 섞인다.
   → `MockSocialSignIn`에 **`--dart-define=MOCK_LOGIN_PER_DEVICE=true`** — 토큰 끝에 기기마다 한 번 만든 8자리 번호(보안 저장소)를 붙인다(`dev-kakao-1a2b3c4d` → 서버 `mock-dev-kakao-1a2b3c4d`). 업데이트 설치는 같은 계정, 지우고 새로 깔면 새 계정. **서버 변경 없음**(목은 원래 토큰 = 계정). 로컬 빌드는 기본 꺼짐 — 공용 데모 SQL이 `mock-dev-line`을 찾기 때문.
   → `seed_demo.py --me`는 공용 SQL의 `provider='LINE' AND provider_uid='mock-dev-line'` 자리를 **가장 최근 가입을 마친 목 계정**(또는 `--uid`)으로 바꿔 보낸다(다섯 파일 각 1곳, 남는 곳 없음 확인).
+  → 폰 두 대 가입 뒤 **두 계정 모두에** `--me`(사용자 요청): 공용 `demo_talk`·`demo_friend`·한마디 `--me`는 **한 계정용**(다시 돌리면 먼저 비움)이라, 둘째 계정은 상대(demo- 유저)를 같이 쓰고 **관계 INSERT만 골라 ID를 바꿔**(`demo-b-r1`·`demo-b-fs1`… / 한마디 `temp-word-me2…`) 한 번 더 넣는다 — 여전히 공용 CLEANUP(`demo-%`·`temp-word-%`)에 걸린다. 받은 신청 두 SQL은 원래 두 칸([LINE]·[KAKAO]) → 첫째·둘째. 결과: 루벤스(KAKAO)·붕어팡(GOOGLE) 각각 대화방 3 · 받은 대화 신청 12 · 친구 5 · 받은 친구 신청 12 · 내 한마디 1 + 댓글 8.
   🔜 실서비스 **중복 로그인 정책**(뒤 기기가 앞 기기를 튕길지)은 기획에 추가될 예정(사용자) — 정해지면 서버가 계정마다 현재 기기를 기억해 갱신·소켓에서 확인하는 식.
 - 남은 일: 도메인 · 사진 S3+CloudFront(서명 주소 만료 정각) · 소셜 실키 · 서울 이전.
 
