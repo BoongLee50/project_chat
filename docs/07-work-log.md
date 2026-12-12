@@ -466,7 +466,10 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 - **확인**: Flyway **V1~V36 적용** · `POST /auth/social`(GOOGLE, `dev-google`) → **토큰 발급** · `/ws` 업그레이드 **101** · http → https 308 · 메모리 서버 357MB / DB 99MB / Redis 10MB / Caddy 22MB(여유 740MB).
 - 고친 것: `server-setup.sh`의 crontab 줄이 빈 crontab에서 `set -e`에 걸려 멈췄다 → `|| true`.
 - 폰 APK: release(디버그 키 서명) + `API_BASE_URL=https://54-153-129-174.sslip.io` + `USE_MOCK_LOGIN=true`.
-- 남은 일: DB가 비어 있다(데모·봇 데이터) · 도메인 · 사진 S3+CloudFront(서명 주소 만료 정각) · 소셜 실키 · 서울 이전.
+- **데모 데이터**(같은 날, 사용자 요청 "8080·8081처럼"): `deploy/seed_demo.py` — 공용 `tools/demo/` 스크립트를 **고치지 않고** 불러, mysql 자리를 "ssh → 서버 db 컨테이너 mariadb"로 바꿔 끼운다(DB 비밀번호는 컨테이너 환경 변수로만, 이 PC로 안 가져옴). 사진(`uploads/seed`)은 tar로 서버 볼륨에 푼다.
+  ① 인자 없이: 임시 유저 40 · 오늘 포스트 40(사진 118) · 한마디 답 14·좋아요 56·댓글 33 · 사진 201장(9.2MB) — 바깥 주소로 사진 200 확인. ② `--me`: `demo_talk`·`demo_friend`·`temp_*_requests.sql` + 한마디 `--me` — **폰에서 [LINE] 목 계정으로 가입한 뒤에** 돌린다(그 계정에 붙는 데이터라).
+  ⚠️ 윈도우 콘솔(cp949)에서 도구의 "—" 출력이 죽는다 → 래퍼가 stdout을 UTF-8로.
+- 남은 일: 도메인 · 사진 S3+CloudFront(서명 주소 만료 정각) · 소셜 실키 · 서울 이전.
 
 ### 2026-12-10 [프로필] — 타이틀 배경 `back_main_login` 일러스트 판으로 교체
 
