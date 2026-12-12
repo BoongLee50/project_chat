@@ -387,9 +387,16 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
   Widget build(BuildContext context) {
     final headers = ref.watch(authHeadersProvider).valueOrNull ?? const {};
     final hasPhoto = _photos.isNotEmpty;
-    // 사진이 없으면 clamp 상한이 -1이 되어 ArgumentError가 난다.
-    // index는 hasPhoto인 가지에서만 쓰이므로 빈 경우엔 0으로 둔다.
-    final index = hasPhoto ? _index.clamp(0, _photos.length - 1) : 0;
+    // 🆕 **등록한 사진 뒤에 빈 칸 하나**(수정사항 20261212 — "포스트 화면에서도 비어 있는 칸을 불러와 넣을 수 있게").
+    // 넘겨 가다 빈 칸에 닿으면 그 칸을 눌러 바로 사진을 넣는다. 새 사진은 맨 뒤에 붙으므로
+    // 빈 칸은 하나만 보인다 — 여러 개를 보이면 고른 칸과 들어가는 칸이 달라진다.
+    // 한도(9)가 다 차면 빈 칸은 없다.
+    final slotCount = _photos.length < widget.post.maxPhotos
+        ? _photos.length + 1
+        : _photos.length;
+    final index = slotCount == 0 ? 0 : _index.clamp(0, slotCount - 1);
+    // 지금 보고 있는 칸이 사진인가(아니면 빈 칸).
+    final onPhoto = index < _photos.length;
 
     // 시안(3-1)은 **모든 것이 사진 위에 얹힌 한 장**이다 — 이름·지역·PICK은 좌상단,
     // [메인]·장수·삭제는 우상단, 좋아요·댓글은 좌하단, [포스트 공유하기]는 우하단.
@@ -423,8 +430,8 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (hasPhoto)
-              // 좌/우 탭으로 등록된 사진을 순차 검색(기획서 3-1).
+            if (onPhoto)
+              // 좌/우 탭으로 등록된 사진을 순차 검색(기획서 3-1). 마지막 사진 다음은 빈 칸.
               // ⚠️ **내 포스트는 달빛가든과 다르다** — 가든 카드는 좌우 스와이프가 "사람"이라
               // 사진 넘기기를 창으로 뺐지만, 여기는 겹치는 제스처가 없어 탭으로 넘긴다.
               GestureDetector(
@@ -436,12 +443,26 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
                   final next = details.localPosition.dx > width / 2
                       ? index + 1
                       : index - 1;
-                  setState(() => _index = next.clamp(0, _photos.length - 1));
+                  setState(() => _index = next.clamp(0, slotCount - 1));
                 },
                 child: _AuthedImage(url: _photos[index].url, headers: headers),
               )
             else
-              const _EmptyPhoto(),
+              // 빈 칸 — 누르면 [사진 선택] → [사진 편집] → 이 칸에 등록. 사진이 있으면
+              // 왼쪽 끝(30%)은 앞 사진으로 돌아간다(오른쪽은 더 갈 칸이 없다).
+              // 흰 안내 문구는 빈 상태 그림에 들어 있다 — 새 문구는 기획 확인 중(수정사항 20261212).
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  final width = context.size?.width ?? 1;
+                  if (index > 0 && details.localPosition.dx < width * 0.3) {
+                    setState(() => _index = index - 1);
+                    return;
+                  }
+                  _captureOrExplain();
+                },
+                child: const _EmptyPhoto(),
+              ),
 
             // 가독성 스크림 — 위아래 글자가 사진에 묻히지 않게.
             // ⚠️ IgnorePointer가 없으면 아래 사진의 탭을 전부 먹는다(함정 #38).
@@ -490,7 +511,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
         //
         // 🚨 **PICK은 [TOP] 바로 옆이 아니다.** 시안에서 [TOP]이 308에서 끝나는데
         // PICK은 414에서 시작한다(사이 106). Row로 붙여 두면 시안과 달라진다.
-        if (hasPhoto)
+        if (onPhoto)
           Positioned(
             left: PostArt.topChipAt.dx * cardScale,
             top: PostArt.topChipAt.dy * cardScale,
@@ -512,7 +533,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
           ),
         // 사진 잠금 마크 — 유료 → 무료로 돌아와 한도를 넘은 사진(기획서 261011 3-1).
         // 사진은 그대로 보여 준다(내 사진이다). 남에게 안 나간다는 표시만 붙인다.
-        if (hasPhoto && _photos[index].locked)
+        if (onPhoto && _photos[index].locked)
           Positioned(
             left: PostArt.lockAt.dx * cardScale,
             top: PostArt.lockAt.dy * cardScale,
@@ -526,7 +547,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
             ),
           ),
         // 부스트를 켠 동안만 PICK이 붙는다(기획 3-1).
-        if (hasPhoto)
+        if (onPhoto)
           Positioned(
             left: PostArt.pickAt.dx * cardScale,
             top: PostArt.pickAt.dy * cardScale,
@@ -534,7 +555,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
           ),
 
         // 우상단 — 삭제(시안 `903, 631`). **모서리에 붙지 않는다.**
-        if (hasPhoto)
+        if (onPhoto)
           Positioned(
             right: PostArt.deleteRight * cardScale,
             top: PostArt.deleteTop * cardScale,
