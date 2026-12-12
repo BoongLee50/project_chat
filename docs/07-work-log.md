@@ -469,6 +469,10 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 - **데모 데이터**(같은 날, 사용자 요청 "8080·8081처럼"): `deploy/seed_demo.py` — 공용 `tools/demo/` 스크립트를 **고치지 않고** 불러, mysql 자리를 "ssh → 서버 db 컨테이너 mariadb"로 바꿔 끼운다(DB 비밀번호는 컨테이너 환경 변수로만, 이 PC로 안 가져옴). 사진(`uploads/seed`)은 tar로 서버 볼륨에 푼다.
   ① 인자 없이: 임시 유저 40 · 오늘 포스트 40(사진 118) · 한마디 답 14·좋아요 56·댓글 33 · 사진 201장(9.2MB) — 바깥 주소로 사진 200 확인. ② `--me`: `demo_talk`·`demo_friend`·`temp_*_requests.sql` + 한마디 `--me` — **폰에서 [LINE] 목 계정으로 가입한 뒤에** 돌린다(그 계정에 붙는 데이터라).
   ⚠️ 윈도우 콘솔(cp949)에서 도구의 "—" 출력이 죽는다 → 래퍼가 stdout을 UTF-8로.
+- **기기별 목 계정**(같은 날, 사용자 결정 "1번으로"): 목 로그인은 버튼 하나 = 계정 하나라 **테스트 서버를 쓰는 모든 폰이 같은 계정을 나눠 썼다** — 중복 로그인을 막는 장치가 없어(JWT를 서버가 안 들고 있음 · `SocketRegistry`는 계정당 연결 여러 개) 둘 다 붙은 채 메시지·읽음이 섞인다.
+  → `MockSocialSignIn`에 **`--dart-define=MOCK_LOGIN_PER_DEVICE=true`** — 토큰 끝에 기기마다 한 번 만든 8자리 번호(보안 저장소)를 붙인다(`dev-kakao-1a2b3c4d` → 서버 `mock-dev-kakao-1a2b3c4d`). 업데이트 설치는 같은 계정, 지우고 새로 깔면 새 계정. **서버 변경 없음**(목은 원래 토큰 = 계정). 로컬 빌드는 기본 꺼짐 — 공용 데모 SQL이 `mock-dev-line`을 찾기 때문.
+  → `seed_demo.py --me`는 공용 SQL의 `provider='LINE' AND provider_uid='mock-dev-line'` 자리를 **가장 최근 가입을 마친 목 계정**(또는 `--uid`)으로 바꿔 보낸다(다섯 파일 각 1곳, 남는 곳 없음 확인).
+  🔜 실서비스 **중복 로그인 정책**(뒤 기기가 앞 기기를 튕길지)은 기획에 추가될 예정(사용자) — 정해지면 서버가 계정마다 현재 기기를 기억해 갱신·소켓에서 확인하는 식.
 - 남은 일: 도메인 · 사진 S3+CloudFront(서명 주소 만료 정각) · 소셜 실키 · 서울 이전.
 
 ### 2026-12-10 [프로필] — 타이틀 배경 `back_main_login` 일러스트 판으로 교체
