@@ -7,6 +7,16 @@
 > (`docs/09`에 *"`verify_garden.py`는 저장소에 없다"* 는 하소연이 남아 있었다).
 > 규칙을 확인하는 방법은 규칙만큼 오래 남아야 한다.
 
+## build/ — 빌드해서 드라이브 `빌드` 폴더에 올리기
+
+```bash
+python tools/build/publish_build.py              # 빌드(릴리스 · 목 로그인 · AWS 서버) → 올리기 → 최대 5개 정리
+python tools/build/publish_build.py --no-build   # 이미 만든 app-release.apk만 올리기
+python tools/build/publish_build.py --dry-run    # 무엇을 올리고 지울지 보기만
+```
+
+사용자 결정(2026-12-12): 빌드하면 드라이브 `달빛톡/빌드`에 `YYYYMMDD-N.apk`로 올려 구글 드라이브에 자동으로 들어가게 한다. **최대 5개** — 6개째가 되면 가장 오래된 것(이름의 날짜 → N 순) 하나를 지운다. 이름 규칙에 안 맞는 파일은 건드리지 않는다. 바로 앞 빌드와 바이트까지 같으면 올리지 않는다. 경로는 `MOONLIGHT_BUILD_DIR`로 바꾼다.
+
 ## verify/ — 규칙이 그대로 도는가
 
 로컬 스택이 떠 있어야 한다(`docs/07` §2-2 루틴):
