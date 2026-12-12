@@ -1,0 +1,72 @@
+# 바깥 테스트 서버(AWS Lightsail 한 대)에 올리는 묶음 — 서버 · MariaDB · Redis · Caddy(HTTPS).
+#
+# 서버에서:  cd ~/moonlight && docker compose up -d
+# 앱 jar는 이 PC에서 빌드해 올린다(deploy/deploy.sh). 이미지를 서버에서 빌드하지 않는다(작은 서버에서 gradle은 무겁다).
+# 비밀값은 같은 폴더의 .env(저장소에 없음, .env.example을 복사해 채운다).
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: moonlighttalk
+      MARIADB_USER: moonlighttalk
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--default-time-zone=+09:00"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+
+  app:
+    image: eclipse-temurin:17-jre
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: "-Xms256m -Xmx1g -Duser.timezone=Asia/Seoul"
+      DB_URL: jdbc:mariadb://db:3306/moonlighttalk?useUnicode=true&characterEncoding=utf8
+      DB_USERNAME: moonlighttalk
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?set APP_JWT_SECRET in .env}
+      APP_STORAGE_LOCAL_PATH: /data/uploads
+    command: ["java", "-jar", "/app/app.jar"]
+    volumes:
+      - ./app.jar:/app/app.jar:ro
+      - uploads:/data/uploads
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

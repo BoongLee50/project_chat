@@ -1,0 +1,6 @@
+# HTTPS 앞단. SITE_ADDRESS(.env)의 주소로 Let's Encrypt 인증서를 자동으로 받고 갱신한다.
+# REST와 채팅 소켓(/ws, WebSocket)을 모두 서버(app:8080)로 넘긴다 — Caddy는 WebSocket 업그레이드를 따로 설정 없이 통과시킨다.
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy app:8080
+}

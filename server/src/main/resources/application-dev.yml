@@ -1,3 +1,10 @@
+# 바깥 테스트 서버(AWS Lightsail) 프로필 — deploy/ 의 docker compose가 SPRING_PROFILES_ACTIVE=dev로 띄운다.
+#
+# local과 같은 "목" 기능(목 로그인·목 결제)을 켜 둔다. 실제 소셜 키·스토어 계정이 아직 없어서
+# 폰에서 로그인·구매 흐름을 시험하려면 이게 필요하다.
+# 🚨 진짜 사용자를 받기 전(prod)에는 반드시 꺼야 한다 — 공개 주소에서 dev-* 토큰만 알면 누구나 테스트 계정으로 들어온다.
+#
+# 비밀값(DB 비밀번호·JWT 비밀키)은 이 파일에 넣지 않는다. 서버의 deploy/.env → 환경 변수로 들어온다.
 spring:
   datasource:
     url: ${DB_URL}
@@ -9,13 +16,25 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+server:
+  # Caddy(HTTPS)가 앞에서 받아 넘겨준다 — 원래 주소(https)·클라이언트 IP를 헤더로 받는다.
+  forward-headers-strategy: framework
+
 app:
+  store:
+    mock-purchase-enabled: true
   redis:
     enabled: true
   storage:
     type: ${APP_STORAGE_TYPE:local}
+    local-path: ${APP_STORAGE_LOCAL_PATH:/data/uploads}
     bucket: ${APP_STORAGE_BUCKET:}
+  auth:
+    social:
+      mock:
+        enabled: true
 
 logging:
   level:
     root: INFO
+    com.moonlighttalk.server: INFO
