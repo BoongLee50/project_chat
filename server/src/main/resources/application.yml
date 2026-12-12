@@ -31,7 +31,9 @@ app:
     # ⚠️ 아래 scheduler의 cron 시각도 이 값에 맞춰야 한다.
     rollover-hour: 18
   post:
-    # 오늘의 포스트 — 무료/앨범패스별 사진 수와 하루 교체 횟수(기획서 3장).
+    # 오늘의 포스트 — 사진 수와 하루 교체 횟수(기획서 3장).
+    # 기획서 261207(12-12 다시 저장) 3-1: 등록·편집은 무료·유료 모두 max-photos-pass(9)장까지,
+    # 다른 건 **남에게 보이는 장수**뿐 — 무료 max-photos-free(2) · 유료 max-photos-pass(9).
     max-photos-free: 2
     max-photos-pass: 9
     # Plan_3에서 무료·유료 구분 없이 3회로 통일됐다. 다만 다시 갈릴 수 있어 키는 둘 다 남겨 둔다.

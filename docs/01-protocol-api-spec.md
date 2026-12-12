@@ -95,7 +95,9 @@
 | GET | `/posts/me` | 내 오늘 포스트(사진·대표 사진·남은 한도 · 🆕 `replaceLimit`) | 6 |
 | POST | `/posts:publish` | ~~포스트 공유하기~~ — 261207에서 공유 단계가 빠졌다. 옛 앱 호환으로만 남김(앱은 안 부른다) | 6 |
 
-**제한(Plan_3)**: 사진 무료 2장 / 앨범패스 **9장**, 교체는 양쪽 다 **3회**.
+**제한**: 🆕 **등록·편집은 무료·유료 모두 9장**(`app.post.max-photos-pass`), 다른 건 **남에게 보이는 장수**뿐 —
+무료 2장(`max-photos-free`) · 유료(앨범패스·프라임) 9장(기획서 261207 12-12 다시 저장 3-1). 교체는 양쪽 다 **3회**.
+`GET /posts/me`: `maxPhotos` = 등록 한도(9, 모두 같다) · 🆕 `publicPhotos` = 남에게 보이는 장수(무료 2 · 유료 9).
 운영시간이 폐지돼 **등록 시간 제한은 없다** — 영업일(KST 18시 경계) 안이면 언제든 올린다.
 한도에 걸리면 서버가 `field`에 **숫자를 실어 보내고**(`POST_PHOTO_LIMIT`·`POST_REPLACE_*`)
 클라가 ARB 문구에 끼운다. 설정값이 바뀌어도 문구가 거짓말이 되지 않는다.
@@ -109,9 +111,9 @@
 - `posts.main_photo_id`에는 **FK가 없다**(순환 캐스케이드 회피 — V11). 서버가 읽을 때
   실재를 확인해 떠 있으면 첫 슬롯으로 대신하므로, 클라는 받은 값을 그대로 믿으면 된다.
 
-**사진 잠금(기획서 261011 3-1)** — 유료(앨범패스·프라임)로 9장 올렸다가 **무료로 돌아오면**:
-- 사진은 **지우지 않는다.** `GET /posts/me`는 9장을 다 주고, 각 사진에 **`locked`**(bool)를 싣는다
-  (`photos[] = {id, url, orderIdx, locked}`). `maxPhotos`는 무료 한도(2)로 내려온다.
+**사진 잠금(기획서 261011 3-1 · 261207 12-12)** — 무료 사용자의 3번 칸부터(무료로 9장 올렸든, 유료였다 돌아왔든):
+- 사진은 **지우지 않는다.** `GET /posts/me`는 다 주고, 각 사진에 **`locked`**(bool)를 싣는다
+  (`photos[] = {id, url, orderIdx, locked}`). 자물쇠는 `publicPhotos`번째 칸부터다.
 - 남에게는 **앞 두 칸**(1번 칸 = 메인 + 2번 칸)만 나간다.
   가든 카드 · `GET /users/:id/post-info` · `GET /friends/:id/today-post` 셋 다
   서버 `PostPhotoVisibility.publicKeys`를 거쳐 **잠긴 사진의 URL은 응답에 아예 없다.**
@@ -123,7 +125,7 @@
 **`PUT /posts/album`**(기획서 261207 3-1 [포스트 앨범 관리]) — 본문 `{"items": [{"photoId": "…"} | {"storageKey": "posts/{나}/…"}, …]}`.
 - 칸마다 **둘 중 하나만**(아니면 400 `VALIDATION_FAILED`). `photoId`는 오늘 내 포스트 사진, 중복 금지 · `storageKey`는 `posts/{내 id}/`로 시작(아니면 403 `POST_PHOTO_NOT_MINE`).
 - 첫 칸이 메인(TOP). 순서가 곧 `order_idx`. 빈 목록이면 사진을 다 지운다.
-- 장수 상한 = `max(한도, 지금 장수)`(유료에서 내려와 이미 많으면 그 장수까지 교체 허용) → 넘으면 409 `POST_PHOTO_LIMIT`(field = 한도).
+- 장수 상한 = `max(등록 한도 9, 지금 장수)`(무료·유료 같다 · 설정이 줄어 이미 많으면 그 장수까지 교체 허용) → 넘으면 409 `POST_PHOTO_LIMIT`(field = 한도).
 - **목록에서 빠진 기존 사진 수만큼 교체(삭제) 횟수를 쓴다**(사용자 2026-12-07) — 남은 횟수보다 많으면 409 `POST_REPLACE_LIMIT`/`POST_REPLACE_FREE_LIMIT`(field = 하루 한도)이고 **아무것도 안 바뀐다**.
 - 바뀐 게 없으면(같은 순서·빠진 것·새것 없음) 아무 일도 안 한다(`content_updated_at`도 그대로).
 - 빠진 사진의 파일은 DB 반영 뒤 지운다. 검증: `tools/verify/verify_post_album.py`(30) · `verify_post_lock.py`(16).

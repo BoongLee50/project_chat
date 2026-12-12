@@ -13,9 +13,10 @@ import java.util.List;
  * @param mainPhotoId      달빛가든에 노출할 대표 사진. 사진이 없으면 null
  * @param likes            오늘 달빛가든에서 받은 좋아요 수(기획 3-1)
  * @param comments         오늘 내 포스트에 달린 댓글 수
- * @param maxPhotos        등록 가능한 최대 사진 수(`app.post.max-photos-*`)
+ * @param maxPhotos        등록 가능한 최대 사진 수 — <b>무료·유료 같다</b>(`app.post.max-photos-pass`, 기획서 261207 12-12 3-1)
  * @param replaceRemaining 남은 사진 교체 횟수(`app.post.replace-limit-*`)
  * @param replaceLimit     하루 교체(삭제) 횟수 한도 — 앱이 "다 썼다" 문구에 넣는다([포스트 앨범 관리], 2026-12-09)
+ * @param publicPhotos     남에게 보이는 장수(무료 `max-photos-free` 2 · 유료 9) — 앞에서 이만큼 공개, 그 뒤 칸은 자물쇠
  */
 public record MyPostResponse(
         LocalDate sessionDate,
@@ -26,6 +27,7 @@ public record MyPostResponse(
         int comments,
         int maxPhotos,
         int replaceRemaining,
-        int replaceLimit
+        int replaceLimit,
+        int publicPhotos
 ) {
 }

@@ -113,9 +113,11 @@ public class PostService {
                 // 화면(3-1)에 "달빛가든에서 받은 좋아요·댓글"을 보여준다.
                 postMapper.selectLikes(userId, post.getSessionDate()),
                 commentService.count(CommentTarget.POST, post.getId()),
-                unlimited ? maxPhotosPass : maxPhotosFree,
+                // 기획서 261207(12-12 다시 저장) 3-1: 등록·편집은 무료·유료 모두 9장, 다른 건 남에게 보이는 장수뿐.
+                maxPhotosPass,
                 Math.max(0, (unlimited ? replaceLimitPass : replaceLimitFree) - post.getReplaceCount()),
-                unlimited ? replaceLimitPass : replaceLimitFree
+                unlimited ? replaceLimitPass : replaceLimitFree,
+                unlimited ? maxPhotosPass : maxPhotosFree
         );
     }
 
@@ -130,9 +132,9 @@ public class PostService {
     @Transactional
     public void registerPhoto(String userId, String storageKey) {
         Post post = getOrCreateTodayPost(userId);
-        boolean unlimited = isUnlimited(userId);
 
-        int max = unlimited ? maxPhotosPass : maxPhotosFree;
+        // 등록 한도는 무료·유료 같다(기획서 261207 12-12 3-1) — 무료는 앞 두 칸만 남에게 보인다(PostPhotoVisibility).
+        int max = maxPhotosPass;
         if (postMapper.countPhotos(post.getId()) >= max) {
             // 숫자는 설정값이라 언제든 바뀐다 — 문구에 굳히지 않고 field로 실어 보낸다.
             throw new ApiException(ErrorCode.POST_PHOTO_LIMIT, HttpStatus.CONFLICT,
@@ -202,7 +204,8 @@ public class PostService {
             }
         }
 
-        int limit = unlimited ? maxPhotosPass : maxPhotosFree;
+        // 등록 한도는 무료·유료 같다(기획서 261207 12-12 3-1). 설정을 줄여 이미 더 많으면 그 장수까지(교체만).
+        int limit = maxPhotosPass;
         int cap = Math.max(limit, before.size());
         if (request.items().size() > cap) {
             throw new ApiException(ErrorCode.POST_PHOTO_LIMIT, HttpStatus.CONFLICT,
@@ -412,7 +415,7 @@ public class PostService {
     }
 
     /**
-     * 사진 9장·갤러리 업로드 대상인지. 판정 기준은 <b>앨범패스 엔티틀먼트</b>다
+     * 유료(사진이 남에게 9장까지 보이는) 사용자인지 — 등록 장수는 이제 무료와 같다(기획서 261207 12-12 3-1). 판정 기준은 <b>앨범패스 엔티틀먼트</b>다
      * (프라임 구독 시 source=PRIME으로 함께 발급되므로 구독 여부를 따로 볼 필요가 없다 — 02 §1.7).
      * {@code users.is_premium}은 캐시/호환용이라 여기서 보지 않는다.
      */

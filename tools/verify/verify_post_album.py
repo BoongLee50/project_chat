@@ -5,10 +5,10 @@
   1. 보낸 목록이 곧 슬롯 순서다. **첫 칸 = 메인(TOP)**
   2. 순서만 바꾸거나 더하기만 하면 삭제 횟수를 안 쓴다. 빠진(교체 포함) 장수만큼 하루 3회에서 깐다
   3. 횟수가 모자라면 409 `POST_REPLACE_*` — 아무것도 안 바뀐다
-  4. 장수는 한도까지. 단 유료 → 무료로 돌아와 이미 한도보다 많으면 그 장수까지는 된다(잠긴 사진 교체)
+  4. 장수는 **무료·유료 모두 9장까지**(기획서 261207 12-12 다시 저장 3-1) — 다른 건 남에게 보이는 장수뿐
   5. 남의 사진 · 남의 저장 키 · 같은 사진 두 번 · 둘 다/둘 다 없음은 막힌다
   6. 사진이 들어오면 공개된다([포스트 공유하기]가 없어졌다)
-  7. 남에게는 슬롯 앞 두 장(무료 한도)만 — 메인이 첫 장
+  7. 무료는 남에게 슬롯 앞 두 장만(`publicPhotos` 2) — 메인이 첫 장, 그 뒤 칸은 잠김
 
 사진 행은 DB에 직접 넣는다(파일 없음). 새 사진은 업로드 URL만 받아 키를 쓴다(서버는 파일 존재를 안 본다).
 
@@ -143,21 +143,28 @@ st, _ = save([{'photoId': pid(0)}, {'photoId': pid(2)}])
 check('1장 빼기(남은 1회) → 200', st == 200, st)
 check('남은 0회', me()['replaceRemaining'] == 0)
 
-print('\n[무료 한도] 무료 2장인데 이미 3장 → 3장까지는 된다, 4장은 막힌다')
+print('\n[무료도 9장] 등록 한도는 같고, 남에게 보이는 건 앞 두 칸')
 sql("UPDATE posts SET replace_count = 0 WHERE id = '%s'" % post_id)
-st, _ = save([{'photoId': pid(0)}, {'photoId': pid(2)}, {'storageKey': new_key()}])
-check('유료로 3장 → 200', st == 200, st)
 album_pass(owner, False)
 b = me()
-check('maxPhotos 2', b['maxPhotos'] == 2, b['maxPhotos'])
-check('3번 칸 잠김', [p['locked'] for p in b['photos']] == [False, False, True],
+check('maxPhotos 9 · publicPhotos 2', (b['maxPhotos'], b.get('publicPhotos')) == (9, 2),
+      (b['maxPhotos'], b.get('publicPhotos')))
+st, _ = save([{'photoId': pid(0)}, {'photoId': pid(2)}] + [{'storageKey': new_key()} for _ in range(7)])
+check('무료로 9장 → 200', st == 200, st)
+b = me()
+check('3번 칸부터 잠김', [p['locked'] for p in b['photos']] == [False, False] + [True] * 7,
       [p['locked'] for p in b['photos']])
-third = b['photos'][2]['id']
-st, body = save([{'photoId': pid(0)}, {'photoId': pid(2)}, {'photoId': third}, {'storageKey': new_key()}])
-check('4장 → 409 POST_PHOTO_LIMIT(field 2)',
-      st == 409 and (body or {}).get('code') == 'POST_PHOTO_LIMIT' and body.get('field') == '2', (st, body))
-st, _ = save([{'photoId': third}, {'photoId': pid(0)}, {'storageKey': new_key()}])
-check('잠긴 사진을 맨 앞으로 + 하나 교체(3장) → 200', st == 200, st)
+ids = [p['id'] for p in b['photos']]
+third = ids[2]
+st, body = save([{'photoId': i} for i in ids] + [{'storageKey': new_key()}])
+check('10장 → 409 POST_PHOTO_LIMIT(field 9)',
+      st == 409 and (body or {}).get('code') == 'POST_PHOTO_LIMIT' and body.get('field') == '9', (st, body))
+st, body = call('POST', '/posts/photos', to, {'storageKey': new_key()})
+check('[촬영] 10번째 → 409 POST_PHOTO_LIMIT(field 9)',
+      st == 409 and (body or {}).get('code') == 'POST_PHOTO_LIMIT' and body.get('field') == '9', (st, body))
+st, _ = save([{'photoId': third}] + [{'photoId': i} for i in ids if i != third])
+check('잠긴 사진을 맨 앞으로(9장 그대로) → 200', st == 200, st)
+check('횟수 안 씀', me()['replaceRemaining'] == 3)
 
 print('\n[남에게] 무료 = 슬롯 앞 두 장, 메인이 첫 장')
 st, body = call('GET', '/users/%s/post-info' % owner, tv)

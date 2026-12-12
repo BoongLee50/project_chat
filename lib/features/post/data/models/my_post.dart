@@ -38,7 +38,8 @@ class MyPost {
     required this.maxPhotos,
     required this.replaceRemaining,
     this.replaceLimit = 3,
-  });
+    int? publicPhotos,
+  }) : publicPhotos = publicPhotos ?? maxPhotos;
 
   /// 영업일. **Plan_3부터 KST 18시에 넘어간다**(서버 `app.session.rollover-hour`).
   final String sessionDate;
@@ -59,8 +60,15 @@ class MyPost {
   final int likes;
   final int comments;
 
-  /// 등록 가능한 최대 사진 수. 무료·앨범패스에 따라 서버가 정해 준다.
+  /// 등록 가능한 최대 사진 수 — **무료·유료 같다**(9, 기획서 261207 12-12 3-1). 서버가 정해 준다.
   final int maxPhotos;
+
+  /// 남에게 보이는 장수(무료 2 · 유료 9) — 앞에서 이만큼 공개, 그 뒤 칸은 자물쇠.
+  /// 옛 서버는 안 주므로 [maxPhotos]와 같다고 본다(그때는 둘이 같았다).
+  final int publicPhotos;
+
+  /// 무료인가 — 남에게 보이는 장수가 등록 한도보다 적다.
+  bool get isFree => publicPhotos < maxPhotos;
   final int replaceRemaining;
 
   /// 하루 교체(삭제) 횟수 한도 — "다 썼다" 문구의 숫자. 옛 서버는 안 주므로 기본 3.
@@ -92,5 +100,6 @@ class MyPost {
     maxPhotos: json['maxPhotos'] as int? ?? 2,
     replaceRemaining: json['replaceRemaining'] as int? ?? 0,
     replaceLimit: json['replaceLimit'] as int? ?? 3,
+    publicPhotos: json['publicPhotos'] as int?,
   );
 }

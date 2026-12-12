@@ -45,7 +45,8 @@ Future<Uint8List?> pickAndCropPostPhoto(
 ///
 /// - 3×3 칸. **길게 눌러 끌면 순서가 바뀌고, 1번 칸이 곧 메인(TOP)**이다
 /// - X = 지우기([사진 삭제] 팝업) · 사진 칸 누르기 = 교체 · 빈 칸 `+` = 추가 — 추가·교체는 [사진 선택] → [사진 편집]
-/// - 무료 한도(2)를 넘는 칸에는 자물쇠 — 옮기고 바꿀 수 있지만 남에게는 안 보인다
+/// - 등록은 무료·유료 모두 9장. 무료는 앞 두 칸만 남에게 보이고 그 뒤 칸에는 자물쇠 — 옮기고 바꿀 수 있다
+///   (기획서 261207 12-12 다시 저장 3-1)
 /// - **[등록하기]를 눌러야 실제로 반영**된다. [등록하기]·[나가기] 때 [앨범 등록] 팝업
 /// - 지우거나 바꾼 장수만큼 삭제 하루 3회에서 깐다(사용자 2026-12-07) — 모자라면 그 자리에서 이유를 말한다
 ///
@@ -88,7 +89,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
 
   MyPost get _post => widget.post;
 
-  /// 칸 수 상한 — 한도(무료 2 · 유료 9). 유료에서 무료로 돌아와 이미 더 많으면 그 장수까지(잠긴 사진 교체).
+  /// 칸 수 상한 — 등록 한도(무료·유료 모두 9). 설정이 줄어 이미 더 많으면 그 장수까지(교체만).
   int get _cap => math.max(_post.maxPhotos, _originalOrder.length);
 
   /// 지금까지 빠진(지움·교체) 기존 사진 수 — 등록하면 이만큼 삭제 횟수를 쓴다.
@@ -103,9 +104,8 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     return false;
   }
 
-  /// 무료 한도를 넘는 칸 — 남에게 안 보인다(서버 `PostPhotoVisibility`와 같은 규칙: 앞에서 한도만큼 공개).
-  bool _isLocked(int i) =>
-      _slots.length > _post.maxPhotos && i >= _post.maxPhotos;
+  /// 남에게 보이는 장수를 넘는 칸 — 자물쇠(서버 `PostPhotoVisibility`와 같은 규칙: 앞에서 [MyPost.publicPhotos]만큼 공개).
+  bool _isLocked(int i) => i >= _post.publicPhotos;
 
   void _toast(String message) {
     ScaffoldMessenger.of(context)
@@ -125,7 +125,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     if (slot.id == null) return true; // 이번에 새로 넣은 사진은 횟수와 상관없다
     if (_removedCount + 1 <= _post.replaceRemaining) return true;
     _explain(
-      _post.maxPhotos > 2 ? 'POST_REPLACE_LIMIT' : 'POST_REPLACE_FREE_LIMIT',
+      _post.isFree ? 'POST_REPLACE_FREE_LIMIT' : 'POST_REPLACE_LIMIT',
       _post.replaceLimit,
     );
     return false;
