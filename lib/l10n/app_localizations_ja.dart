@@ -27,6 +27,9 @@ class L10nJa extends L10n {
   String get commonNo => 'いいえ';
 
   @override
+  String get appExitConfirm => '終了しますか？';
+
+  @override
   String get commonDelete => '削除';
 
   @override

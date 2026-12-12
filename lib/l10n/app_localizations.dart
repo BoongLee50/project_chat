@@ -133,6 +133,12 @@ abstract class L10n {
   /// **'아니요'**
   String get commonNo;
 
+  /// 주메뉴 화면(포스트·가든·대화방·친구)에서 백키 — [네]면 앱 종료 (수정사항 20261212)
+  ///
+  /// In ko, this message translates to:
+  /// **'종료하시겠습니까?'**
+  String get appExitConfirm;
+
   /// No description provided for @commonDelete.
   ///
   /// In ko, this message translates to:

@@ -27,6 +27,9 @@ class L10nKo extends L10n {
   String get commonNo => '아니요';
 
   @override
+  String get appExitConfirm => '종료하시겠습니까?';
+
+  @override
   String get commonDelete => '삭제';
 
   @override

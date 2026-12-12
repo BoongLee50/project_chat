@@ -11,6 +11,8 @@
   "commonNo": "아니요",
   "@commonYes": {"description": "공용 확인 팝업(ConfirmDialog)의 [네] — 검은 버튼"},
   "@commonNo": {"description": "공용 확인 팝업(ConfirmDialog)의 [아니요] — 흰 버튼"},
+  "appExitConfirm": "종료하시겠습니까?",
+  "@appExitConfirm": {"description": "주메뉴 화면(포스트·가든·대화방·친구)에서 백키 — [네]면 앱 종료 (수정사항 20261212)"},
   "commonDelete": "삭제",
   "commonRetry": "다시 시도",
   "commonBack": "뒤로",
