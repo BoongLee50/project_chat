@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
@@ -103,7 +104,7 @@ class DailyListScreen extends ConsumerWidget {
                         top: WordArt.questionTextInset.dy * s,
                         width: 620 * s,
                         child: Text(
-                          today?.question ?? '',
+                          keepKoreanWords(today?.question ?? ''),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

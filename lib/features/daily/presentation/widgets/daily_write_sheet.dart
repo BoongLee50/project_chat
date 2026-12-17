@@ -9,10 +9,12 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
-import '../../../../shared/widgets/photo_source_sheet.dart';
 import '../../../../shared/widgets/request_message_input.dart';
+import '../../../onboarding/presentation/widgets/photo_crop_screen.dart';
+import '../../../onboarding/presentation/widgets/photo_pick_sheet.dart';
 import 'word_art.dart';
 
 /// [내 한마디 등록] 시트(기획서 261011 **9-1**, `Scene_Word/Reply Register`).
@@ -23,7 +25,8 @@ import 'word_art.dart';
 /// - 답변글 **200자**(띄어쓰기 포함). 시안의 `0 / 300`은 오류다(2026-10-11 기획자 확인).
 ///   🚨 **코드포인트로 센다** — 서버(`codePointCount`)·DB(`VARCHAR`)와 같은 단위(함정 #82).
 ///   Flutter `maxLength`는 글자 모양 단위라 이모지가 섞이면 앱은 받고 서버는 거절했다.
-/// - 사진 **1장, 선택** — **촬영 / 앨범**에서 고른다(포스트·프로필과 같은 시트). 고르는 즉시 올리고 키만 들고 있다.
+/// - 사진 **1장, 선택** — **앨범 / 촬영**에서 고르고 [사진 편집]에서 맞춘다(프로필과 같은 화면, 기획서 261215).
+///   [완료]를 누르는 즉시 올리고 키만 들고 있다.
 ///   ⚠️ 올린 뒤 `✕`로 닫으면 저장소에 사진이 남는다 — 키가 어디에도 안 붙어 화면에는 안 나온다.
 /// - 그림 한 장(`back_word`)에 초승달·「오늘의 질문」·🔒 잠금 안내·`📷 사진 추가`가 구워져 있다.
 class DailyWriteSheet extends ConsumerStatefulWidget {
@@ -104,31 +107,43 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
       );
   }
 
-  /// 사진 칸·`📷 사진 추가`를 누르면 **촬영 / 앨범**을 고른다 — 포스트·프로필과 같은 시트(`PhotoSourceSheet`).
+  /// 사진 칸·`📷 사진 추가` → **앨범 / 촬영** 고르기 → **[사진 편집]** → [완료]면 올린다(기획서 261215 9-1).
+  /// 고르는 창과 편집 화면 모두 프로필 사진 편집(8-4)과 같은 것이다. 저장하지 않고 나가면
+  /// [사진 등록] 확인 팝업 — [아니요]면 아무것도 바뀌지 않는다(먼저 고른 사진이 있으면 그대로 남는다).
   Future<void> _pickImage() async {
     if (_busy || _uploading) return;
     // 자판을 먼저 내린다 — 안 내리면 시트를 닫은 뒤 포커스가 글칸으로 돌아와 자판이 다시 올라온다(함정 #88).
     FocusScope.of(context).unfocus();
     final l10n = L10n.of(context);
-    final choice = await PhotoSourceSheet.show(
+    final source = await PhotoPickSheet.show(
       context,
       title: l10n.dailyPhotoSheetTitle,
-      subtitle: l10n.dailyPhotoSheetSubtitle,
     );
-    if (choice == null || !mounted) return;
+    if (source == null || !mounted) return;
 
     final file = await ImagePicker().pickImage(
-      source: choice == PhotoSource.camera
-          ? ImageSource.camera
-          : ImageSource.gallery,
-      imageQuality: 85,
+      source: source,
+      // 프로필·포스트와 같은 값 — 편집 화면 메모리를 아끼고, 자를 때 1080 폭으로 맞춘다.
+      maxWidth: 2400,
+      maxHeight: 2400,
+      imageQuality: 92,
     );
     if (file == null || !mounted) return;
 
-    final bytes = await file.readAsBytes();
+    final picked = await file.readAsBytes();
+    if (!mounted) return;
+    final bytes = await PhotoCropScreen.open(
+      context,
+      picked,
+      confirmLeave: true,
+    );
+    if (bytes == null || !mounted) return;
+
     setState(() => _uploading = true);
     try {
-      final key = await ref.read(dailyApiProvider).uploadImage(bytes: bytes);
+      final key = await ref
+          .read(dailyApiProvider)
+          .uploadImage(bytes: bytes, contentType: 'image/png');
       if (!mounted) return;
       setState(() {
         _imageKey = key;
@@ -227,7 +242,7 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
                   right: 70 * s,
                   top: WordArt.sheetQuestionTop * s,
                   child: Text(
-                    widget.question,
+                    keepKoreanWords(widget.question),
                     textAlign: TextAlign.center,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
