@@ -274,7 +274,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final done = await ReportDialog.show(
       context,
       targetUserId: widget.room.partnerId,
-      targetNickname: widget.room.partnerNickname,
     );
     if (done != true || !mounted) return;
     _toast(l10n.chatReportDone);
@@ -286,7 +285,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final done = await BlockDialog.show(
       context,
       targetUserId: widget.room.partnerId,
-      targetNickname: widget.room.partnerNickname,
     );
     if (done != true || !mounted) return;
     _toast(l10n.chatBlockDone(widget.room.partnerNickname));
@@ -297,7 +295,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// 되돌릴 수 없으니 한 번 묻는다(예전에는 누르자마자 나갔다).
   Future<void> _leave() async {
     final l10n = L10n.of(context);
-    final ok = await ConfirmDialog.show(context, l10n.chatLeaveConfirm);
+    final ok = await ConfirmDialog.show(
+      context,
+      l10n.chatLeaveConfirm,
+      title: l10n.chatMenuLeave,
+    );
     if (!ok || !mounted) return;
     final error = await ref
         .read(chatActionsProvider)

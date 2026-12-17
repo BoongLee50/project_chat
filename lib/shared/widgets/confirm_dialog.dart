@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/util/korean_wrap.dart';
 import '../../l10n/app_localizations.dart';
 import 'design_canvas.dart';
 import 'popup_parts.dart';
@@ -13,6 +14,8 @@ import 'popup_parts.dart';
 ///   [아니요]·바깥 누름·뒤로 가기면 `false`.
 /// - [alert] — **[확인] 한 버튼**(검은 버튼). 알리기만 할 때.
 ///   제목이 없으면 **확인 메시지 양식**(짧은 카드 942×602, 2026-12-09), 제목이 있으면 보통 카드.
+/// - 🆕 제목이 있고 본문이 **두 문단**(`\n\n`으로 가름)이면 키 큰 카드 942×1169에 왼쪽 맞춤 —
+///   시안 `팝업창/사용자 차단 팝업` · `대화방 나가기 팝업`(2026-12-16).
 ///
 /// 글자는 전부 폰트(ARB)다 — 버튼 틀에 글자가 없어서 한·일이 문구만으로 바뀐다.
 /// 버튼 이름은 기본이 `commonYes`·`commonNo`·`commonConfirm`(네·아니요·확인 / はい·いいえ·確認)이고,
@@ -109,13 +112,27 @@ class _PopupCard extends StatelessWidget {
   /// (2026-12-09, 938×602). 기획서 261207 2장: "확인 메시지 팝업은 기본적으로 이 형식".
   static const double _shortH = 602;
 
+  /// 🆕 **두 문단 팝업**(사용자 차단 · 대화방 나가기) — 시안 카드 (79, 1285)~2454.
+  static const double _tallH = 1169;
+
+  /// 제목 + 두 문단이면 키 큰 카드.
+  bool get _tall => title != null && message.contains('\n\n');
+
   /// 제목 없는 한 버튼이면 짧은 카드.
   bool get _short => title == null && buttons.length == 1;
 
   @override
   Widget build(BuildContext context) {
     double px(double v) => DesignCanvas.px(context, v);
-    final cardH = _short ? _shortH : _fullH;
+    final cardH = _short ? _shortH : (_tall ? _tallH : _fullH);
+    // 글 칸의 좌우 여백. 두 문단은 시안 왼쪽 189(카드 안 110)에 맞춰 왼쪽만 더 들인다.
+    final side = _tall ? 40.0 : 70.0;
+
+    final body = TextStyle(
+      color: PopupColors.message,
+      fontSize: px(65),
+      height: 1.1,
+    );
 
     final textChildren = <Widget>[
       if (title != null) ...[
@@ -133,16 +150,23 @@ class _PopupCard extends StatelessWidget {
       ],
       // 시안 양식: 여러 줄이면 **줄은 왼쪽 맞춤, 글 덩어리는 가운데**(가장 긴 줄 폭으로 감싼다).
       // 한 줄이면 그냥 가운데다. 줄 간격 71(글자 65) — 양식 두 줄에서 잰 값.
-      Text(
-        message,
-        textAlign: TextAlign.start,
-        textWidthBasis: TextWidthBasis.longestLine,
-        style: TextStyle(
-          color: PopupColors.message,
-          fontSize: px(65),
-          height: 1.1,
+      if (_tall)
+        for (final (i, part) in message.split('\n\n').indexed)
+          Padding(
+            // 첫 문단 1618 → 둘째 1742(한 줄 71 + 사이 53).
+            padding: EdgeInsets.only(left: px(110 - side), top: i == 0 ? 0 : px(53)),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(keepKoreanWords(part), style: body),
+            ),
+          )
+      else
+        Text(
+          message,
+          textAlign: TextAlign.start,
+          textWidthBasis: TextWidthBasis.longestLine,
+          style: body,
         ),
-      ),
     ];
 
     // 🪟 카드는 그림 `frame_popup.png` — 크기 고정(사용자 2026-12-07): 보통 942×1059,
@@ -162,7 +186,7 @@ class _PopupCard extends StatelessWidget {
             // 짧은 카드: 양식의 글 덩어리 가운데(≈180)가 버튼 위 칸 가운데에 오도록 위 여백을 작게.
             padding: _short
                 ? EdgeInsets.fromLTRB(px(70), px(14), px(70), px(118))
-                : EdgeInsets.fromLTRB(px(70), px(110), px(70), px(135)),
+                : EdgeInsets.fromLTRB(px(side), px(110), px(side), px(135)),
             child: Column(
               children: [
                 Expanded(
@@ -170,7 +194,7 @@ class _PopupCard extends StatelessWidget {
                     alignment: title != null ? Alignment.topCenter : Alignment.center,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: SizedBox(width: px(_cardW - 140), child: text),
+                      child: SizedBox(width: px(_cardW - side * 2), child: text),
                     ),
                   ),
                 ),

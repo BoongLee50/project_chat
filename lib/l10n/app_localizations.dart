@@ -1354,7 +1354,7 @@ abstract class L10n {
   /// No description provided for @chatLeaveConfirm.
   ///
   /// In ko, this message translates to:
-  /// **'대화방을 나가면 대화 내용이 모두 사라지고 되돌릴 수 없어요. 나갈까요?'**
+  /// **'대화방에서 나가시겠어요?\n\n대화방에서 나가면 대화목록\n에서 확인할 수 없습니다.'**
   String get chatLeaveConfirm;
 
   /// No description provided for @chatInputHint.
@@ -1716,6 +1716,12 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'대화 신청'**
   String get postInfoRequestChat;
+
+  /// No description provided for @profileViewTalk.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화하기'**
+  String get profileViewTalk;
 
   /// No description provided for @postInfoFriendAdd.
   ///
@@ -2521,71 +2527,35 @@ abstract class L10n {
   /// **'프로필'**
   String get navProfile;
 
-  /// No description provided for @blockConfirmSuffix.
+  /// No description provided for @blockTitle.
   ///
   /// In ko, this message translates to:
-  /// **'님을 차단하시겠습니까?'**
-  String get blockConfirmSuffix;
+  /// **'사용자 차단'**
+  String get blockTitle;
 
-  /// No description provided for @blockDescription.
+  /// No description provided for @blockConfirm.
   ///
   /// In ko, this message translates to:
-  /// **'차단하면 상대방과의 채팅이 중단되고,\n상대방은 더 이상 나에게 메시지를 보낼 수 없습니다.'**
-  String get blockDescription;
-
-  /// No description provided for @blockEffectChat.
-  ///
-  /// In ko, this message translates to:
-  /// **'채팅 차단'**
-  String get blockEffectChat;
-
-  /// No description provided for @blockEffectChatDesc.
-  ///
-  /// In ko, this message translates to:
-  /// **'상대방과의 채팅이 중단되며,\n더 이상 메시지를 주고받을 수 없습니다.'**
-  String get blockEffectChatDesc;
-
-  /// No description provided for @blockEffectProfile.
-  ///
-  /// In ko, this message translates to:
-  /// **'프로필 비공개'**
-  String get blockEffectProfile;
-
-  /// No description provided for @blockEffectProfileDesc.
-  ///
-  /// In ko, this message translates to:
-  /// **'상대방이 내 프로필과 소식을\n볼 수 없게 됩니다.'**
-  String get blockEffectProfileDesc;
-
-  /// No description provided for @blockAction.
-  ///
-  /// In ko, this message translates to:
-  /// **'차단하기'**
-  String get blockAction;
+  /// **'상대방을 차단하시겠습니까?\n\n차단하면 상대방과 더 이상\n대화할 수 없습니다.'**
+  String get blockConfirm;
 
   /// No description provided for @reportSelectReason.
   ///
   /// In ko, this message translates to:
-  /// **'신고 이유를 선택해주세요.'**
+  /// **'신고 이유를 선택해 주세요'**
   String get reportSelectReason;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'신고 이유'**
+  String get reportTitle;
 
   /// No description provided for @reportPrivacyNotice.
   ///
   /// In ko, this message translates to:
-  /// **'공유해 주신 내용은 안전을 위해\n철저히 비밀로 유지됩니다.'**
+  /// **'신고 내용은 안전을 위해\n비밀로 유지됩니다'**
   String get reportPrivacyNotice;
-
-  /// No description provided for @reportDetailHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'어떤 점이 문제였는지 알려주세요.'**
-  String get reportDetailHint;
-
-  /// No description provided for @reportWarning.
-  ///
-  /// In ko, this message translates to:
-  /// **'신고하면 {nickname}님과의 대화가 종료되고 친구 관계도 해제돼요.'**
-  String reportWarning(String nickname);
 
   /// No description provided for @reportAction.
   ///
@@ -2593,47 +2563,41 @@ abstract class L10n {
   /// **'신고하기'**
   String get reportAction;
 
-  /// No description provided for @reportReasonIllegalAd.
-  ///
-  /// In ko, this message translates to:
-  /// **'불법 광고 및 홍보'**
-  String get reportReasonIllegalAd;
-
-  /// No description provided for @reportReasonRomanceScam.
-  ///
-  /// In ko, this message translates to:
-  /// **'로맨스 스캠 (연애 사기)'**
-  String get reportReasonRomanceScam;
-
-  /// No description provided for @reportReasonSexualDeepfake.
-  ///
-  /// In ko, this message translates to:
-  /// **'허위 합성/편집한 성인물'**
-  String get reportReasonSexualDeepfake;
-
   /// No description provided for @reportReasonAbusive.
   ///
   /// In ko, this message translates to:
   /// **'욕설 및 비매너'**
   String get reportReasonAbusive;
 
-  /// No description provided for @reportReasonCoercion.
+  /// No description provided for @reportReasonFalseInfo.
   ///
   /// In ko, this message translates to:
-  /// **'강요 및 협박'**
-  String get reportReasonCoercion;
+  /// **'허위 정보 및 사칭'**
+  String get reportReasonFalseInfo;
 
-  /// No description provided for @reportReasonPrivacyLeak.
+  /// No description provided for @reportReasonHarassment.
   ///
   /// In ko, this message translates to:
-  /// **'개인정보 유출'**
-  String get reportReasonPrivacyLeak;
+  /// **'괴롭힘 및 불쾌한 행동'**
+  String get reportReasonHarassment;
 
-  /// No description provided for @reportReasonOther.
+  /// No description provided for @reportReasonScam.
   ///
   /// In ko, this message translates to:
-  /// **'기타'**
-  String get reportReasonOther;
+  /// **'사기 및 금전 요구'**
+  String get reportReasonScam;
+
+  /// No description provided for @reportReasonSexual.
+  ///
+  /// In ko, this message translates to:
+  /// **'부적절한 성적 행위'**
+  String get reportReasonSexual;
+
+  /// No description provided for @reportReasonSpam.
+  ///
+  /// In ko, this message translates to:
+  /// **'광고 및 스팸'**
+  String get reportReasonSpam;
 
   /// No description provided for @errorUserNotFound.
   ///

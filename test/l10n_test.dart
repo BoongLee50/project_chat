@@ -175,7 +175,7 @@ Map<String, String> _samples(L10n l) => {
   'primeSubInfoSection': l.primeSubInfoSection,
   'primePurchasedHead': l.primePurchasedHead,
   'reportAction': l.reportAction,
-  'blockAction': l.blockAction,
+  'blockTitle': l.blockTitle,
   'navPost': l.navPost,
   'countryJapan': l.countryJapan,
 };

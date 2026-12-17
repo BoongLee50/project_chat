@@ -156,8 +156,11 @@
 | `create/button_write_color.png` · `_normal` | 작성하기 | 418×103 ×2 |
 | `create/button_preview_color.png` · `_normal` | 미리 보기 | 418×103 ×2 |
 | `preview/title_profile.png` | 프로필 | 232×71 |
-| `preview/button_talk.png` · `button_friend.png` | 대화하기 · 친구 신청 | 1542×305 ×2 (그리기 686×136) |
+| `preview/button_longframe.png` | [프로필 보기] 하단 긴 버튼(글자 없음) | 808×139 |
 | `create/region_seoul.png` | 서울 | 210×88 |
+
+🆕 **2026-12-17 [프로필 보기] 하단은 `button_longframe` + 폰트 글자**(시안 `채팅창/채팅창_프로필 보기 화면` 131,2327) — 아래 두 장(`button_talk`·`button_friend`)은 **지웠다**. 일본어 그림도 이제 필요 없다.
+📌 `preview/ja/title_appmains.png`(일본어 로고)는 글자가 흰색이라 **흰 바탕인 이 화면에서 「月あかり」가 안 보인다** — 흰 바탕용 일본어 로고가 필요하다.
 
 🆕 **2026-11-15 `그래픽 소스/프로필 화면/미리보기`에 하단 버튼 두 장** — `button_talk`(대화하기)·`button_friend`(친구 신청).
 남이 보는 [프로필 보기] 하단(`profile_view_screen.dart`의 `_Action`)을 글자 버튼에서 이 그림으로 바꿨다 —

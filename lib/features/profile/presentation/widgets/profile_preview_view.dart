@@ -55,7 +55,7 @@ class ProfilePreviewData {
 ///   상세가 화면보다 길면 세로로 스크롤한다.
 ///
 /// 등록하지 않은 항목(자기소개 · 관심사 · 거주 지역)은 **칸째 그리지 않는다**(8-6).
-/// [bottom]은 남의 프로필일 때만 들어가는 하단 버튼 자리다(`button_talk`/`button_friend`).
+/// [bottom]은 남의 프로필일 때만 들어가는 하단 버튼 자리다(`button_longframe` + 글자).
 class ProfilePreviewView extends StatefulWidget {
   const ProfilePreviewView({
     super.key,

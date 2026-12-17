@@ -69,6 +69,9 @@ KOREAN_DIRS = {
     '대화방 화면': 'scene_talk', '대화방 화면/대화 목록': 'scene_talk/talk_list',
     '대화방 화면/받은 신청': 'scene_talk/application_received',
     '채팅창': 'scene_chat',
+    # 2026-12-16 `채팅창`이 화면별 하위 폴더로 나뉘었다. [프로필 보기]는 프로필 미리보기와 같은 위젯이라 그림도 그 폴더다.
+    '채팅창/채팅창 화면': 'scene_chat',
+    '채팅창/채팅창_프로필 보기 화면': 'scene_profile/preview',
     '친구방 화면': 'scene_friend', '친구방 화면/친구목록': 'scene_friend/friend_list',
     '친구방 화면/받은 신청': 'scene_friend/application_received',
     '프로필 화면': 'scene_profile', '프로필 화면/작성하기': 'scene_profile/create',

@@ -374,7 +374,6 @@ class _OverflowMenu extends ConsumerWidget {
             final done = await ReportDialog.show(
               context,
               targetUserId: info.userId,
-              targetNickname: info.nickname,
             );
             // 신고하면 대화가 끊기므로 이 화면에 남아 있을 이유가 없다.
             if (done == true && context.mounted) Navigator.of(context).pop();
@@ -382,7 +381,6 @@ class _OverflowMenu extends ConsumerWidget {
             final done = await BlockDialog.show(
               context,
               targetUserId: info.userId,
-              targetNickname: info.nickname,
             );
             if (done == true && context.mounted) Navigator.of(context).pop();
           case 'unfriend':

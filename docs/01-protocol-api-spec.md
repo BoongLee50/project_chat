@@ -358,8 +358,9 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 | GET | `/luna/balance` | 보유 루나 | 6 |
 | POST | `/luna/charge` | 루나 충전(결제) | 6 |
 
-**신고 사유 코드**(화면 16): `ILLEGAL_AD`(불법 광고 및 홍보) · `ROMANCE_SCAM`(로맨스 스캠) · `SEXUAL_DEEPFAKE`(허위 합성/편집한 성인물) · `ABUSIVE`(욕설 및 비매너) · `COERCION`(강요 및 협박) · `PRIVACY_LEAK`(개인정보 유출) · `OTHER`(기타 — `detail` 필수).
-화면 문구가 바뀌어도 저장값이 흔들리지 않도록 **코드로 보낸다**. `OTHER`면 `reason: detail` 형태로 합쳐 저장.
+**신고 사유 코드**(시안 `팝업창/사용자 신고 팝업`, 2026-12-17부터 여섯): `ABUSIVE`(욕설 및 비매너) · `FALSE_INFO`(허위 정보 및 사칭) · `HARASSMENT`(괴롭힘 및 불쾌한 행동) · `SCAM`(사기 및 금전 요구) · `SEXUAL`(부적절한 성적 행위) · `SPAM`(광고 및 스팸).
+화면 문구가 바뀌어도 저장값이 흔들리지 않도록 **코드로 보낸다**. 서버는 문자열을 그대로 저장한다(목록 검사 없음).
+옛 앱이 보낸 값(그 전 일곱): `ILLEGAL_AD`(불법 광고 및 홍보) · `ROMANCE_SCAM`(로맨스 스캠) · `SEXUAL_DEEPFAKE`(허위 합성/편집한 성인물) · `ABUSIVE` · `COERCION`(강요 및 협박) · `PRIVACY_LEAK`(개인정보 유출) · `OTHER`(기타 — `OTHER: detail`로 저장). `detail`은 서버가 아직 받지만 지금 앱은 보내지 않는다.
 
 **신고·차단 부수효과(둘 다 동일)** — 2026-09-06 기획서 6-2로 범위가 넓어졌다:
 1. 두 사람 사이의 **대기 중인 대화 신청을 양방향으로 `BLOCKED`** → 양쪽 [받은 신청]에서 사라진다

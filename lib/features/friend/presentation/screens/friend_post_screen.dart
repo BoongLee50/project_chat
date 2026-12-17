@@ -184,7 +184,6 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
         final done = await ReportDialog.show(
           context,
           targetUserId: _friend.userId,
-          targetNickname: _friend.nickname,
         );
         // 신고하면 친구 관계가 끊기므로 이 화면에 남아 있을 이유가 없다.
         if (done == true && mounted) Navigator.of(context).pop();
@@ -193,7 +192,6 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
         final done = await BlockDialog.show(
           context,
           targetUserId: _friend.userId,
-          targetNickname: _friend.nickname,
         );
         if (done == true && mounted) Navigator.of(context).pop();
       case _Manage.unfriend:

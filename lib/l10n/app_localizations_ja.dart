@@ -683,7 +683,7 @@ class L10nJa extends L10n {
   String get chatGifNotReady => 'GIF検索はまだ準備中です。';
 
   @override
-  String get chatLeaveConfirm => 'チャットルームを出ると会話内容がすべて消え、元に戻せません。退出しますか？';
+  String get chatLeaveConfirm => 'ルームを出ますか？\n\n出ると、トーク一覧に\n表示されなくなります。';
 
   @override
   String get chatInputHint => 'メッセージを入力してください';
@@ -887,6 +887,9 @@ class L10nJa extends L10n {
 
   @override
   String get postInfoRequestChat => 'トーク申請';
+
+  @override
+  String get profileViewTalk => 'トークする';
 
   @override
   String get postInfoFriendAdd => '友達申請';
@@ -1352,64 +1355,40 @@ class L10nJa extends L10n {
   String get navProfile => 'プロフィール';
 
   @override
-  String get blockConfirmSuffix => 'さんをブロックしますか？';
+  String get blockTitle => 'ユーザーをブロック';
 
   @override
-  String get blockDescription =>
-      'ブロックすると相手とのチャットが停止し、\n相手はこれ以上あなたにメッセージを送れなくなります。';
+  String get blockConfirm => '相手をブロックしますか？\n\nブロックすると、相手と\n会話できなくなります。';
 
   @override
-  String get blockEffectChat => 'チャットのブロック';
+  String get reportSelectReason => '通報の理由を選んでください';
 
   @override
-  String get blockEffectChatDesc => '相手とのチャットが停止し、\nこれ以上メッセージのやりとりができなくなります。';
+  String get reportTitle => '通報の理由';
 
   @override
-  String get blockEffectProfile => 'プロフィールの非公開';
-
-  @override
-  String get blockEffectProfileDesc => '相手はあなたのプロフィールと投稿を\n見られなくなります。';
-
-  @override
-  String get blockAction => 'ブロックする';
-
-  @override
-  String get reportSelectReason => '通報の理由を選んでください。';
-
-  @override
-  String get reportPrivacyNotice => 'お知らせいただいた内容は、安全のため\n厳重に秘密として扱われます。';
-
-  @override
-  String get reportDetailHint => 'どのような点が問題だったか教えてください。';
-
-  @override
-  String reportWarning(String nickname) {
-    return '通報すると$nicknameさんとの会話が終了し、友だち関係も解除されます。';
-  }
+  String get reportPrivacyNotice => '通報の内容は安全のため\n秘密に保たれます';
 
   @override
   String get reportAction => '通報する';
 
   @override
-  String get reportReasonIllegalAd => '違法な広告・宣伝';
-
-  @override
-  String get reportReasonRomanceScam => 'ロマンス詐欺';
-
-  @override
-  String get reportReasonSexualDeepfake => '偽造・加工された性的コンテンツ';
-
-  @override
   String get reportReasonAbusive => '暴言・マナー違反';
 
   @override
-  String get reportReasonCoercion => '強要・脅迫';
+  String get reportReasonFalseInfo => '虚偽の情報・なりすまし';
 
   @override
-  String get reportReasonPrivacyLeak => '個人情報の流出';
+  String get reportReasonHarassment => '嫌がらせ・不快な行為';
 
   @override
-  String get reportReasonOther => 'その他';
+  String get reportReasonScam => '詐欺・金銭の要求';
+
+  @override
+  String get reportReasonSexual => '不適切な性的行為';
+
+  @override
+  String get reportReasonSpam => '広告・スパム';
 
   @override
   String get errorUserNotFound => 'ユーザーが見つかりません。';

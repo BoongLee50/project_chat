@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,7 +20,7 @@ import '../providers/post_info_provider.dart';
 ///
 /// 🚨 **내 [미리 보기]와 같은 창이다**(기획 2026-10-04 — "다른 유저가 나의 프로필을 눌렀을 때도
 /// 출력되는 창"). 그래서 그림은 프로필 쪽 [ProfilePreviewView] 하나를 함께 쓰고,
-/// 여기는 **남의 것일 때만 붙는 하단 버튼**([대화 신청]/[친구 신청])만 더한다.
+/// 여기는 **남의 것일 때만 붙는 하단 버튼**([대화하기]/[친구 신청])만 더한다.
 /// - 사진: **프로필 사진**(포스트 사진이 아니다) → 열람 제한과 무관하다
 Future<void> showProfileView(BuildContext context, String targetUserId) {
   return Navigator.of(context).push(
@@ -196,9 +198,8 @@ ProfileViewAction profileViewActionOf(PostInfo info, {String? myUserId}) {
 
 /// 하단 버튼 한 칸 — 무엇을 둘지는 [profileViewActionOf]가 정한다.
 ///
-/// 그림은 `그래픽 소스/프로필 화면/미리보기`의 `button_talk`(대화하기)·`button_friend`(친구 신청),
-/// 원본 1542×305 — 시안(`프로필_미리보기 화면 좌표.png`)에선 **왼쪽 197**에서 가운데로 놓여
-/// 686×136으로 그려진다. 🇯🇵 일본어판은 아직 없다(글자가 구워져 있다 — 08 §0-3).
+/// 시안 `채팅창/채팅창_프로필 보기 화면`(2026-12-16): 글자 없는 검은 긴 버튼 `button_longframe`
+/// (131, 2327 · 808×139)에 **폰트 글자**를 얹는다 — 한·일이 문구만으로 바뀐다.
 class _Action extends StatelessWidget {
   const _Action({
     required this.action,
@@ -210,51 +211,68 @@ class _Action extends StatelessWidget {
   final VoidCallback onRequestChat;
   final VoidCallback onRequestFriend;
 
-  static const _dir = 'assets/images/scene_profile/preview';
+  static const _frame =
+      'assets/images/scene_profile/preview/button_longframe.png';
+  static const double _width = 808;
+  static const double _height = 139;
 
-  /// 시안 폭 1080 − 197×2 = 686, 높이는 원본 비율(1542:305)대로.
-  static const double _width = 686;
-  static const double _height = 686 * 305 / 1542;
+  /// 시안에서 버튼 아래로 남는 자리(2640 − 2327 − 139).
+  static const double _below = 174;
 
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final s = DesignCanvas.scaleOf(context);
-    final chat = action == ProfileViewAction.requestChat;
+    final media = MediaQuery.of(context);
+    // 시안(2640)보다 낮은 화면은 모자란 만큼 아래 자리부터 줄인다 — 자기소개 칸을 지킨다.
+    final below = math.max(
+      media.padding.bottom + 24 * s,
+      _below * s - math.max(0.0, 2640 * s - media.size.height),
+    );
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 24 * s),
-        child: Center(
-          child: Semantics(
-            button: true,
-            label: switch (action) {
-              ProfileViewAction.friendPending => l10n.postInfoFriendPending,
-              ProfileViewAction.requestFriend => l10n.postInfoFriendAdd,
-              _ => l10n.postInfoRequestChat,
+    return Padding(
+      padding: EdgeInsets.only(top: 24 * s, bottom: below),
+      child: Center(
+        heightFactor: 1,
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: switch (action) {
+              ProfileViewAction.requestChat => onRequestChat,
+              ProfileViewAction.requestFriend => onRequestFriend,
+              // 막힌 버튼은 죽이지 않고 이유를 말한다 — 서버가 같은 경우에 쓰는 문구.
+              _ => () => ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(content: Text(l10n.errorFriendRequestPending)),
+                ),
             },
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: switch (action) {
-                ProfileViewAction.requestChat => onRequestChat,
-                ProfileViewAction.requestFriend => onRequestFriend,
-                // 막힌 버튼은 죽이지 않고 이유를 말한다 — 서버가 같은 경우에 쓰는 문구.
-                _ => () => ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(content: Text(l10n.errorFriendRequestPending)),
+            child: Opacity(
+              // `신청 대기`는 흐리게 — 대화방 `[원문보기]`와 같은 값(회색 그림이 오면 그걸로).
+              opacity: action == ProfileViewAction.friendPending
+                  ? TalkArt.viewOriginalDisabledOpacity
+                  : 1,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const ArtImage(_frame, width: _width, height: _height),
+                  Text(
+                    switch (action) {
+                      ProfileViewAction.friendPending =>
+                        l10n.postInfoFriendPending,
+                      ProfileViewAction.requestFriend => l10n.postInfoFriendAdd,
+                      _ => l10n.profileViewTalk,
+                    },
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 66 * s,
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                    ),
                   ),
-              },
-              child: ArtImage(
-                chat ? '$_dir/button_talk.png' : '$_dir/button_friend.png',
-                width: _width,
-                height: _height,
-                // `신청 대기`는 흐리게 — 대화방 `[원문보기]`와 같은 값(회색 그림이 오면 그걸로).
-                opacity: action == ProfileViewAction.friendPending
-                    ? TalkArt.viewOriginalDisabledOpacity
-                    : 1,
+                ],
               ),
             ),
           ),
