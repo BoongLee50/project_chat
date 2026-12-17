@@ -5,7 +5,7 @@
   - 폴더 안 빌드 파일은 **최대 5개**. 6개가 되는 순간 가장 오래된 것 하나를 지운다.
   - 빌드는 전부 AWS 테스트 서버(`AppConfig.apiBaseUrl` 기본값)에 붙는다 — 공통 규칙 §5.
 
-    python tools/build/publish_build.py              # 빌드(릴리스 · 목 로그인) → 올리기 → 5개 정리
+    python tools/build/publish_build.py              # 빌드(릴리스 · 기기별 목 로그인) → 올리기 → 5개 정리
     python tools/build/publish_build.py --no-build   # 이미 만든 app-release.apk만 올리기
     python tools/build/publish_build.py --dry-run    # 무엇을 올리고 지울지 보기만
 
@@ -38,7 +38,9 @@ def build() -> None:
     if not flutter:
         sys.exit('flutter를 찾을 수 없다')
     # 기본 주소 = AWS 테스트 서버. 실키가 오기 전까지 릴리스도 목 로그인(서버 dev 프로필과 짝).
-    cmd = [flutter, 'build', 'apk', '--release', '--dart-define=USE_MOCK_LOGIN=true']
+    # 🚨 기기별 목 계정(사용자 2026-12-12)을 빼면 폰들이 한 계정을 나눠 써서, 한 계정 한 기기 규칙에 서로 튕긴다.
+    cmd = [flutter, 'build', 'apk', '--release',
+           '--dart-define=USE_MOCK_LOGIN=true', '--dart-define=MOCK_LOGIN_PER_DEVICE=true']
     print('▶', ' '.join(cmd[1:]))
     subprocess.run(cmd, cwd=ROOT, check=True)
 
