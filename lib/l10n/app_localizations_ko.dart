@@ -820,22 +820,23 @@ class L10nKo extends L10n {
   String get friendRequestTitle => '친구 신청';
 
   @override
-  String friendRequestPrompt(String nickname, int max) {
-    return '$nickname님에게 친구 신청과 함께\n메시지를 보내세요. (최대 $max자)';
-  }
+  String get friendRequestPrompt => '친구 신청과 함께 메시지를 보내보세요';
 
   @override
-  String get friendRequestHint => '메시지를 입력하세요 (선택)';
+  String get friendRequestHint => '메시지를 입력해 주세요 (선택)';
 
   @override
-  String get friendRequestNotice => '상대방이 친구 신청을 수락해야 친구가 될 수 있습니다.';
+  String get friendRequestLeave => '나가기';
 
   @override
-  String get friendRequestIncomingTitle => '친구 신청이 도착했어요';
+  String get friendRequestIncomingTitle => '친구 수락';
+
+  @override
+  String get friendRequestIncomingAccept => '친구 수락';
 
   @override
   String friendRequestIncomingBody(String nickname) {
-    return '$nickname님과 한 걸음 더 가까워져 보세요.\n친구가 되면 서로의 최신 포스트를 만나고,\n언제든지 편하게 이야기를 나눌 수 있어요.';
+    return '$nickname님이 친구 요청을 보냈습니다.';
   }
 
   @override
@@ -896,9 +897,6 @@ class L10nKo extends L10n {
 
   @override
   String get postInfoFriendPending => '신청 대기';
-
-  @override
-  String get postInfoFriendIncoming => '친구 수락';
 
   @override
   String get postInfoFriendLabel => '친구';

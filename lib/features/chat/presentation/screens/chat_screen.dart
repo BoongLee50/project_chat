@@ -228,13 +228,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// [받은 친구 신청] 팝업을 채팅창 위에 바로 출력"*.
   ///
   /// 서버는 친구 신청마다 받는 사람에게 `FRIEND_REQ_INCOMING`을 이미 보낸다 — 채팅창은 **보낸 이가 이 방 상대일 때만** 듣는다.
-  /// [✕]로 닫으면 아무 답도 하지 않는다 — 신청은 [친구] › [받은 신청]에 그대로 남는다.
+  /// 바깥·뒤로 가기로 닫으면 아무 답도 하지 않는다(거절이 아니다) — 신청은 [친구] › [받은 신청]에 그대로 남는다.
   bool _incomingOpen = false;
 
   Future<void> _showIncomingFriendRequest(String friendshipId) async {
     if (_incomingOpen) return;
     _incomingOpen = true;
     try {
+      // 상대의 한마디는 방금 생겼다 — [프로필 보기]가 열려 있어 들고 있던 옛 정보를 쓰면 빈칸이 된다.
+      ref.invalidate(postInfoProvider(widget.room.partnerId));
       final info = await _partnerInfo();
       if (info == null || !mounted) return;
 
@@ -251,6 +253,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _toast(errorMessage(l10n, error));
       } else if (accept) {
         setState(() => _isFriend = true);
+        // [프로필 보기]를 열어 둔 채 수락했으면 그 화면의 [친구 신청] 버튼도 사라져야 한다.
+        ref.invalidate(postInfoProvider(widget.room.partnerId));
         _toast(l10n.chatFriendAccepted(widget.room.partnerNickname));
       }
     } finally {

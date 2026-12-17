@@ -31,6 +31,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -162,7 +164,7 @@ public class FriendService {
                     "이미 친구 요청이 오갔어요. 응답을 기다려 주세요.");
         }
 
-        socketRegistry.sendTo(targetUserId, Packet.of(Opcodes.FRIEND_REQ_INCOMING, Map.of(
+        push(targetUserId, Packet.of(Opcodes.FRIEND_REQ_INCOMING, Map.of(
                 "friendshipId", friendship.getId(),
                 "fromUserId", userId,
                 "fromNickname", me.getNickname() == null ? "" : me.getNickname()
@@ -190,8 +192,8 @@ public class FriendService {
 
         Packet packet = Packet.of(Opcodes.FRIEND_STATE, Map.of(
                 "friendshipId", friendshipId, "state", "accepted", "roomId", roomId));
-        socketRegistry.sendTo(friendship.getRequesterId(), packet);
-        socketRegistry.sendTo(friendship.getAddresseeId(), packet);
+        push(friendship.getRequesterId(), packet);
+        push(friendship.getAddresseeId(), packet);
         return new AcceptFriendResponse(friendshipId, roomId);
     }
 
@@ -209,7 +211,7 @@ public class FriendService {
         }
         friendMapper.delete(friendshipId);
 
-        socketRegistry.sendTo(friendship.getRequesterId(), Packet.of(Opcodes.FRIEND_STATE, Map.of(
+        push(friendship.getRequesterId(), Packet.of(Opcodes.FRIEND_STATE, Map.of(
                 "friendshipId", friendshipId, "state", "rejected")));
     }
 
@@ -227,7 +229,7 @@ public class FriendService {
         }
         friendMapper.delete(friendshipId);
 
-        socketRegistry.sendTo(friendship.getAddresseeId(), Packet.of(Opcodes.FRIEND_STATE, Map.of(
+        push(friendship.getAddresseeId(), Packet.of(Opcodes.FRIEND_STATE, Map.of(
                 "friendshipId", friendshipId, "state", "cancelled")));
     }
 
@@ -358,14 +360,33 @@ public class FriendService {
         ChatRoom room = chatMapper.selectActiveRoomByPairKeyAndType(friendship.getPairKey(), "FRIEND");
         if (room != null) {
             chatMapper.endRoom(room.getId(), LocalDateTime.now());
-            socketRegistry.sendTo(friendship.otherOf(userId), Packet.of(Opcodes.ROOM_STATE, Map.of(
+            push(friendship.otherOf(userId), Packet.of(Opcodes.ROOM_STATE, Map.of(
                     "roomId", room.getId(), "state", "ended")));
         }
-        socketRegistry.sendTo(friendship.otherOf(userId), Packet.of(Opcodes.FRIEND_STATE, Map.of(
+        push(friendship.otherOf(userId), Packet.of(Opcodes.FRIEND_STATE, Map.of(
                 "friendshipId", friendshipId, "state", "removed")));
     }
 
     // ── 내부 ────────────────────────────────────────────────
+
+    /**
+     * 소켓 알림은 <b>저장이 끝난 뒤에</b> 보낸다(트랜잭션 밖이면 바로).
+     *
+     * <p>받는 앱은 알림을 받자마자 한마디·목록을 다시 읽는다 — 저장 전에 보내면 아직 없어
+     * [친구 수락] 팝업의 한마디 칸이 빈 채로 뜬다(대화 신청 {@code ChatService}와 같은 규칙).
+     */
+    private void push(String userId, Packet packet) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            socketRegistry.sendTo(userId, packet);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                socketRegistry.sendTo(userId, packet);
+            }
+        });
+    }
 
     /** 상시 대화방 확보 — 살아있는 방이 있으면 FRIEND로 승격, 없으면 새로 만든다. */
     private String ensureFriendRoom(Friendship friendship) {

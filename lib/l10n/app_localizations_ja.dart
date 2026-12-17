@@ -817,22 +817,23 @@ class L10nJa extends L10n {
   String get friendRequestTitle => '友だちリクエスト';
 
   @override
-  String friendRequestPrompt(String nickname, int max) {
-    return '$nicknameさんへのリクエストに\nメッセージを添えましょう。（最大$max文字）';
-  }
+  String get friendRequestPrompt => 'リクエストにメッセージを添えてみましょう';
 
   @override
-  String get friendRequestHint => 'メッセージを入力（任意）';
+  String get friendRequestHint => 'メッセージを入力してください（任意）';
 
   @override
-  String get friendRequestNotice => '相手が承認すると友だちになります。';
+  String get friendRequestLeave => '閉じる';
 
   @override
-  String get friendRequestIncomingTitle => '友だちリクエストが届きました';
+  String get friendRequestIncomingTitle => '友だちリクエストの承認';
+
+  @override
+  String get friendRequestIncomingAccept => '承認する';
 
   @override
   String friendRequestIncomingBody(String nickname) {
-    return '$nicknameさんともう一歩近づいてみませんか。\n友だちになると最新のポストを見られて、\nいつでも気軽に話せます。';
+    return '$nicknameさんから友だちリクエストが届きました。';
   }
 
   @override
@@ -893,9 +894,6 @@ class L10nJa extends L10n {
 
   @override
   String get postInfoFriendPending => '申請中';
-
-  @override
-  String get postInfoFriendIncoming => '友達承認';
 
   @override
   String get postInfoFriendLabel => '友達';

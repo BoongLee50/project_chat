@@ -1585,34 +1585,40 @@ abstract class L10n {
   /// **'친구 신청'**
   String get friendRequestTitle;
 
-  /// max는 화면의 입력 한도. 실제 검사는 서버가 한다(app.friend.request-message-max-length)
+  /// No description provided for @friendRequestPrompt.
   ///
   /// In ko, this message translates to:
-  /// **'{nickname}님에게 친구 신청과 함께\n메시지를 보내세요. (최대 {max}자)'**
-  String friendRequestPrompt(String nickname, int max);
+  /// **'친구 신청과 함께 메시지를 보내보세요'**
+  String get friendRequestPrompt;
 
   /// No description provided for @friendRequestHint.
   ///
   /// In ko, this message translates to:
-  /// **'메시지를 입력하세요 (선택)'**
+  /// **'메시지를 입력해 주세요 (선택)'**
   String get friendRequestHint;
 
-  /// No description provided for @friendRequestNotice.
+  /// No description provided for @friendRequestLeave.
   ///
   /// In ko, this message translates to:
-  /// **'상대방이 친구 신청을 수락해야 친구가 될 수 있습니다.'**
-  String get friendRequestNotice;
+  /// **'나가기'**
+  String get friendRequestLeave;
 
   /// No description provided for @friendRequestIncomingTitle.
   ///
   /// In ko, this message translates to:
-  /// **'친구 신청이 도착했어요'**
+  /// **'친구 수락'**
   String get friendRequestIncomingTitle;
+
+  /// No description provided for @friendRequestIncomingAccept.
+  ///
+  /// In ko, this message translates to:
+  /// **'친구 수락'**
+  String get friendRequestIncomingAccept;
 
   /// No description provided for @friendRequestIncomingBody.
   ///
   /// In ko, this message translates to:
-  /// **'{nickname}님과 한 걸음 더 가까워져 보세요.\n친구가 되면 서로의 최신 포스트를 만나고,\n언제든지 편하게 이야기를 나눌 수 있어요.'**
+  /// **'{nickname}님이 친구 요청을 보냈습니다.'**
   String friendRequestIncomingBody(String nickname);
 
   /// No description provided for @friendsRoomNotFound.
@@ -1728,12 +1734,6 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'신청 대기'**
   String get postInfoFriendPending;
-
-  /// No description provided for @postInfoFriendIncoming.
-  ///
-  /// In ko, this message translates to:
-  /// **'친구 수락'**
-  String get postInfoFriendIncoming;
 
   /// No description provided for @postInfoFriendLabel.
   ///
