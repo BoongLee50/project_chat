@@ -96,6 +96,7 @@ flutter:
     # 대화방(Scene_Talk). 전달 폴더 이름의 공백만 밑줄로 바꿨다(`Talk List` → `talk_list`).
     - assets/images/scene_talk/talk_list/
     - assets/images/scene_talk/application_received/
+    - assets/images/scene_talk/application_received/ja/
     - assets/images/scene_friend/friend_list/
     - assets/images/scene_friend/application_received/
     # 프로필(Scene_Profile) — 새 UI(2026-12-07)는 `main`(메인) · `face_edit`(얼굴 편집 동그라미). 편집 화면은 온보딩 그림을 쓴다.

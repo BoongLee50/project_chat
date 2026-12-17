@@ -11,13 +11,11 @@ import '../../../postinfo/data/models/post_info.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 import 'talk_art.dart';
 
-// 받은 신청 팝업(대화방 6-2의 [포스트 정보])의 조각들 — **친구 화면도 그대로 쓴다.**
-//
-// 세 팝업이 같은 골격이다(시안 셋을 겹쳐 보면 테두리·패널·버튼 자리가 픽셀까지 같다).
-//   - 대화 받은 신청 팝업     — 편지 · [원문보기] · [프로필]     / [✕] [💬]
+// 흰 패널 팝업의 조각들 — 지금은 **친구 화면 둘**이 쓴다(시안을 겹치면 자리가 픽셀까지 같다).
 //   - 친구 요청 상세(7-2)     — 편지 · [원문보기] · [프로필]     / [✕] [✓]
 //   - 친구 포스트 정보(7-1)   — 연필 · [원문보기] · [친구 관리] / [나가기] [💬] + 관심사 줄
-// 원래 received_request_screen.dart 안에 있던 것을 꺼냈다 — 한곳이어야 셋이 같이 움직인다.
+// 📌 원래 대화방 [받은 신청] 팝업에서 나온 것이다. 그쪽은 2026-12-17(기획서 261215 6-2)에 흰 전체 화면으로
+// 바뀌어 `received_request_screen.dart`가 따로 그린다 — 여기서는 [PopupLockGuide]만 빌려 쓴다.
 
 // ── 사진 ───────────────────────────────────────────────────
 /// 사진 칸 그늘 — 위 55%는 사진 그대로, 이름·나라 줄에서만 60%까지 어두워진다.
@@ -154,7 +152,7 @@ class PopupPhotoArea extends StatelessWidget {
           ),
           IgnorePointer(child: Image.asset(TalkArt.popupTop, fit: BoxFit.fill)),
           // 잠긴 장(2번째부터, 오늘 내 포스트가 없을 때)이면 안내 + [새 사진 등록하기].
-          if (page >= photos.length && photos.isNotEmpty) const _PopupLockGuide(),
+          if (page >= photos.length && photos.isNotEmpty) const PopupLockGuide(),
           Positioned(
             left: TalkArt.backAt.dx * s,
             top: TalkArt.backAt.dy * s,
@@ -250,8 +248,8 @@ class PopupPhotoArea extends StatelessWidget {
 ///
 /// 가든 카드는 탭 화면 안이라 탭만 바꾸면 되지만, 이 팝업은 그 위에 **떠 있는 화면**이다.
 /// 탭이 바뀌면(버튼을 눌렀으면) 떠 있는 화면을 모두 닫아 포스트 탭이 보이게 한다.
-class _PopupLockGuide extends ConsumerWidget {
-  const _PopupLockGuide();
+class PopupLockGuide extends ConsumerWidget {
+  const PopupLockGuide({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

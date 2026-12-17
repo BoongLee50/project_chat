@@ -128,6 +128,8 @@ SKIP_FILES = (
     '친구방 화면/받은 신청/icon_next.png',
     # 대화방도 같은 셀 `>` — "뒤로가기 말고는 대화방에는 화살표가 없음!"(기획사항 9-19), 안 들인다
     '대화방 화면/받은 신청/icon_next.png',
+    # 사진이 들어갈 자리 표시(분홍 네모 1012×1527, 모서리 33) — 앱은 그 크기로 사진을 잘라 그린다(2026-12-17)
+    '대화방 화면/받은 신청/frame_chat_photoarea.png',
 )
 # 상점(신버전)의 짝 없는 하위 폴더는 모두 `scene_shop/item`으로 모은다(위 주석).
 FLATTEN_PREFIX = {'상점 화면 (신버전)': 'scene_shop/item'}
@@ -213,6 +215,9 @@ def describe_change(src, dst):
 SHARED = {
     # 주메뉴 [대화방] N마크 = 대화방 셀의 N(2026-12-17)
     'scene_garden/icon_newmark.png': 'scene_talk/talk_list/icon_newmark.png',
+    # 받은 신청 상세의 `<` · 로고 = 프로필 미리보기 것(2026-12-17)
+    'scene_talk/application_received/button_previewback.png': 'scene_profile/preview/button_previewback.png',
+    'scene_talk/application_received/title_appmains.png': 'scene_profile/preview/title_appmains.png',
     # 신고 팝업의 동그란 체크 둘 = 약관 동의 것(2026-12-16)
     'scene_popup/button_profile_agreement.png': 'scene_login/terms/button_profile_agreement.png',
     'scene_popup/button_profile_disagreement.png': 'scene_login/terms/button_profile_disagreement.png',

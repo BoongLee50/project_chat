@@ -45,7 +45,7 @@
 | 13 | `scene_talk/talk_list/button_list_normal.png` | 대화 목록 | 484×98 |
 | 14 | `scene_talk/talk_list/button_receive_color.png` | 받은 신청 | 484×98 |
 | 15 | `scene_talk/talk_list/button_receive_normal.png` | 받은 신청 | 484×98 |
-| 16 | `scene_talk/application_received/button_view_trans.png` | 원문보기 | 248×72 (11-15 교체, 옛 209×73) |
+| 16 | `scene_friend/application_received/button_view_trans.png` | 원문보기 | 248×72 (친구 팝업·프로필 미리보기용 — 12-17 대화방에서 옮김. 대화방 새 [원문]은 ja 있음) |
 | 17 | `scene_talk/application_received/button_profile.png` | 프로필 | 252×77 (11-15 교체, 옛 256×78) |
 | 18 | `scene_friend/friend_list/title_friends.png` | 친구 | 147×71 |
 | 19 | `scene_friend/friend_list/button_friends_color.png` | 친구 목록 | 484×98 |
@@ -274,7 +274,7 @@
 | 앱 내 이미지 | 로그인·온보딩 배경 **4장**(임시 더미) + **UI 전달본 69장**(2026-09-14) + **대화방 20장**(2026-09-19, `icon_next` 제외) |
 | 포스트·달빛가든 | ✅ **Plan_4 시안 전면 적용**(2026-09-06) — 배경·타이틀·버튼·필터·배지 |
 | 하단 주메뉴 | ✅ **이미지로 교체**(2026-09-06) — 탭 5개 × 아이콘·글자 × 색상/흰색 20장 + 외곽선 |
-| 대화방 | ✅ **Scene_Talk 전면 적용**(2026-09-19) — 배경·타이틀·탭 두 벌·셀 프레임·ON·N·국기 · 받은 신청 팝업(테두리·마개·뒤로·원문보기·프로필·거절·대화하기) |
+| 대화방 | ✅ **Scene_Talk 전면 적용**(2026-09-19) — 배경·타이틀·탭 두 벌·셀 프레임·ON·N·국기 · 받은 신청 상세는 12-17에 흰 전체 화면으로(새 ✕·💬·[원문]·[프로필] 한·일) |
 | 관심사 | 🚨 **버튼·아이콘이 전부 이미지여야 한다**(기획 2026-09-19)인데 **`Interest_movie` 1장뿐**. 칩만 37×2언어 = **74장** + 그룹 아이콘·시트 버튼 → **§0-2** |
 | 앱 아이콘 | ❌ **Flutter 기본 아이콘** 그대로 |
 | 스플래시 | ❌ 기본 흰 화면 |

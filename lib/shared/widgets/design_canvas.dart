@@ -129,6 +129,10 @@ class DesignCanvas {
     'assets/images/scene_word/reply_list/frame_question.png': null,
     'assets/images/scene_word/reply_list/button_myword.png': Size(326, 96),
 
+    // 대화방 받은 신청 상세(12-17) — [원문] · [프로필](한 291×103 / 일 333×103).
+    'assets/images/scene_talk/application_received/button_view_trans.png': null,
+    'assets/images/scene_talk/application_received/button_chatprofile.png': Size(333, 103),
+
     // 상점 프라임 구독(Scene_Shop/PrimeSub) — 전달 이름의 `_kr`/`_jp`가 언어 변형이다.
     // 타이틀 「PRIMEメンバーシップ」은 원문보다 넓고(450 → 532), 배너는 2px 좁다.
     'assets/images/scene_shop/prime_sub/sub_start/title_prime.png': Size(532, 69),

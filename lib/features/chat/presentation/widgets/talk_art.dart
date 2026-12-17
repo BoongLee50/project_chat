@@ -13,6 +13,10 @@ class TalkArt {
   static const String _list = 'assets/images/scene_talk/talk_list';
   static const String _recv = 'assets/images/scene_talk/application_received';
 
+  /// 친구 팝업이 쓰는 **옛 버튼 셋**(원문보기 · ✕ · 💬). 2026-12-17 대화방 [받은 신청] 상세가 새 시안으로
+  /// 바뀌며 같은 이름의 새 그림이 왔는데 친구 시안은 그대로라, 옛 그림을 친구 폴더로 옮겨 갈랐다.
+  static const String _popup = 'assets/images/scene_friend/application_received';
+
   // ── 대화 목록 · 받은 신청 (한 화면, 탭만 바뀐다) ─────────────────
 
   /// 화면 배경. 위쪽에 밤 방 풍경(책·폰·고양이)이 있고 아래는 어둠으로 이어진다.
@@ -115,7 +119,7 @@ class TalkArt {
   static const Size messageSize = Size(89, 64);
   static const double messageLeft = 72 - 24;
 
-  static const String viewOriginal = '$_recv/button_view_trans.png';
+  static const String viewOriginal = '$_popup/button_view_trans.png';
   /// 2026-11-15 `그래픽 소스`에서 209×73 → **248×72**(글자가 커졌다). 자리 `211`은 그대로.
   /// 📌 프로필 미리보기 `_ViewOriginalButton`도 이 그림·크기를 같이 쓴다.
   static const Size viewOriginalSize = Size(248, 72);
@@ -137,10 +141,63 @@ class TalkArt {
   static const double panelTextLeft = 108 - 24;
 
   // 아래 두 버튼 — 패널 아래 `2099`에서 `2168`까지 띄운다.
-  static const String refuse = '$_recv/button_refusal.png';
-  static const String accept = '$_recv/button_accept.png';
+  static const String refuse = '$_popup/button_refusal.png';
+  static const String accept = '$_popup/button_accept.png';
   static const Size decideSize = Size(177, 176);
   static const double refuseLeft = 260;
   static const double acceptLeft = 636;
   static const double panelToButtons = 2168 - 2099;
+}
+
+/// [받은 신청] 상세 — 기획서 261215 6-2의 [포스트 정보](시안 `대화방_받은신청 상세정보_좌표값.png`, 2026-12-17).
+///
+/// 흰 전체 화면이다. 좌표는 **1080×2640 캔버스 픽셀값**.
+/// `frame_chat_photoarea`(분홍 네모)는 사진 자리 표시라 들이지 않았다 — 크기·모서리만 쓴다.
+class RequestDetailArt {
+  const RequestDetailArt._();
+
+  static const String _recv = 'assets/images/scene_talk/application_received';
+  static const String _preview = 'assets/images/scene_profile/preview';
+
+  // 머리 줄 — `<`와 로고는 프로필 미리보기와 같은 그림(SHARED).
+  static const String back = '$_preview/button_previewback.png';
+  static const Size backSize = Size(60, 101);
+  static const Offset backAt = Offset(65, 134);
+  static const String logo = '$_preview/title_appmains.png';
+  static const Size logoSize = Size(283, 113);
+  static const Offset logoAt = Offset(217, 134);
+
+  /// [프로필] — 한국어 291×103(758,137) · 일본어 333×103(714,137). **오른쪽 선이 같다.**
+  static const String profile = '$_recv/button_chatprofile.png';
+  static const Size profileSize = Size(291, 103);
+  static const double profileTop = 137;
+  static const double profileRight = 32;
+
+  // 사진 — 31,305 · 1012×1527, 모서리 33.
+  static const double photoTop = 305;
+  static const double photoMargin = 33;
+  static const double photoRadius = 33;
+
+  /// 사진 위 글자(사진 왼쪽 위 기준) — 이름 87,383 · 나라 87,486 · `1/9` 901,383.
+  /// 글꼴 위 여백만큼 당겨 **글자가 보이는 자리**를 시안에 맞췄다(겹쳐 잼).
+  static const double nameLeft = 87 - 31 - 3;
+  static const double nameTop = 383 - 305 - 8;
+
+  // [원문] 65,1879 → 신청 한마디 65,1986 → 두 버튼 2292.
+  static const String viewOriginal = '$_recv/button_view_trans.png';
+  static const Size viewOriginalSize = Size(203, 72);
+  static const double textLeft = 65;
+  static const double photoToOriginal = 1879 - 305 - 1527;
+  // (한마디도 글꼴 위 여백 9만큼 당긴다)
+  static const double originalToText = 1986 - 1879 - 72 - 9;
+  static const double textArea = 2292 - 1986 + 9;
+
+  // ✕ 214,2292 · 💬 668,2292. 아래로 148 남는다.
+  static const String refuse = '$_recv/button_refusal.png';
+  static const Size refuseSize = Size(197, 198);
+  static const double refuseLeft = 214;
+  static const String accept = '$_recv/button_accept.png';
+  static const Size acceptSize = Size(197, 200);
+  static const double acceptLeft = 668;
+  static const double below = 2640 - 2292 - 200;
 }
