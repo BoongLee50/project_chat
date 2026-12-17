@@ -468,6 +468,7 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 - 확인: 서버 시험(가짜 FCM) `verify_push_chat_request.py` **17/17** · `FcmClientTest` 3 · 앱 시험 **102/102** · analyze 깨끗 · 디버그·릴리스 APK 빌드 됨 · 설정 파일이 있을 때 gradle 처리도 됨(가짜 파일로 보고 지움) · **에뮬**(8081 + 시험용 DB, 끝나고 지움): 떠 있음 0건 · 내려감 1건 · 다시 올림 0건 · 꺼짐 1건, 팝업·N마크 나옴.
   ⚠️ **진짜 FCM으로 폰에 알림이 뜨는 것은 못 봤다**(열쇠 없음) — 실제 알림 모양·눌러서 들어오기는 열쇠를 넣은 뒤 폰으로 확인할 것.
 - 공용 파일: `pubspec.yaml`(firebase_core · firebase_messaging → **완전 재빌드**) · `android/` 설정 · `application.yml` · `app.dart` · `chat_request_popup.dart` · `packet.dart` · 서버 `ChatService`(대화방·채팅창과 공유, 보내는 줄만).
+- **AWS 배포함**(12-18 00:31, V38 적용) — `/me/push-token` 등록·해제 200, 토큰 없이 401. 로그에 "FCM 키가 없어 푸시를 끈다"(정상).
 - 같이 확인: AWS 18시 배치 12-13~17 매일 18:00:01에 돌았다 · DB 백업 매일 04:30 · 디스크 11% · 배포본 = 최신 커밋.
 
 ### 2026-12-18 [프로필] — 가입 STEP 1 성별 버튼 그림 넷 교체(수정사항 12-17 `<로그인>`)
