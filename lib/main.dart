@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,16 +22,8 @@ Future<void> main() async {
   //
   // 색을 못 정하는 대신 **아이콘 밝기**는 지정할 수 있다. 배경이 어두우니 밝은 아이콘.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light, // 안드로이드
-      statusBarBrightness: Brightness.dark, // iOS
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
-      systemNavigationBarDividerColor: Colors.transparent,
-    ),
-  );
+  // (첫 화면이 그려지기 전 몫 — 그 뒤로는 `DalbittokApp`이 같은 값을 앱 전체의 기본으로 둔다)
+  SystemChrome.setSystemUIOverlayStyle(DalbittokApp.systemBars);
 
   // 폰트 라이선스(OFL)는 폰트와 함께 배포해야 한다 — 앱의 라이선스 목록에 올린다.
   LicenseRegistry.addLicense(() async* {

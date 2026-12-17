@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -19,6 +20,19 @@ import 'theme/app_theme.dart';
 /// 생기면 [locale]에 사용자 선택을 넣고, 바꾼 뒤엔 타이틀 화면으로 돌아가 그림·글자를 다시 그린다.
 class DalbittokApp extends ConsumerWidget {
   const DalbittokApp({super.key});
+
+  /// 시스템 바 기본값 — 어두운 앱이라 **밝은 글자**, 바탕은 투명.
+  ///
+  /// 흰 화면은 자기 자리에 `AnnotatedRegion(SystemUiOverlayStyle.dark)`를 둔다 — 안쪽 것이 이긴다.
+  /// 그 화면이 닫히면 저절로 이 기본값으로 돌아오므로, 화면마다 `dispose`에서 되돌릴 필요가 없다.
+  static const systemBars = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light, // 안드로이드
+    statusBarBrightness: Brightness.dark, // iOS
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarDividerColor: Colors.transparent,
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +58,10 @@ class DalbittokApp extends ConsumerWidget {
       // 넓은 창(태블릿·펼친 폴드·가로)에서는 세로 화면을 가운데 상자로(PortraitFrame) — 폰은 그대로.
       builder: (context, child) => Theme(
         data: AppTheme.darkFor(Localizations.localeOf(context).languageCode),
-        child: PortraitFrame(child: child!),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: systemBars,
+          child: PortraitFrame(child: child!),
+        ),
       ),
       routerConfig: ref.watch(routerProvider),
     );
