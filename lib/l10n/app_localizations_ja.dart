@@ -447,42 +447,35 @@ class L10nJa extends L10n {
   String get gardenEmptyDetail => 'フィルターを変えるか、しばらくしてからご確認ください。';
 
   @override
-  String gardenChatRequestTitle(String nickname) {
-    return '$nicknameさんに会話をリクエスト';
-  }
-
-  @override
-  String get gardenChatRequestHint => '最初のあいさつを送ってみましょう';
-
-  @override
-  String get gardenChatRequestSent => '会話をリクエストしました。相手の返事をお待ちください。';
-
-  @override
   String get gardenChatRequestShort => '会話リクエスト';
 
   @override
-  String gardenChatRequestPrompt(String nickname) {
-    return '$nicknameさんに会話をリクエストしてみましょう。\n相手が承認すると会話を始められます。';
+  String gardenChatRequestAsk(String nickname) {
+    return '$nicknameさんに会話をリクエストしますか？';
   }
 
   @override
-  String gardenChatRequestFree(int count) {
-    return '会話リクエスト（無料$count回）';
+  String get gardenChatRequestHint => 'メッセージを入力してください（任意）';
+
+  @override
+  String get gardenChatRequestLeave => '閉じる';
+
+  @override
+  String get gardenChatRequestSent => '会話リクエストを送りました';
+
+  @override
+  String get gardenChatRequestSentBody => '相手が承認すると会話を始められます';
+
+  @override
+  String get gardenChatIncomingTitle => '会話リクエストの承認';
+
+  @override
+  String gardenChatIncomingBody(String nickname) {
+    return '$nicknameさんから会話リクエストが届きました。承認しますか？';
   }
 
   @override
-  String gardenChatRequestFreeNotice(int count) {
-    return '1日$count回まで無料でリクエストできます。';
-  }
-
-  @override
-  String get gardenChatRequestResetNotice => '無料回数は毎日18時にリセットされます。✨';
-
-  @override
-  String get gardenChatRequestPrimeNotice => 'プライムなら会話リクエスト無制限！';
-
-  @override
-  String get gardenChatRequestUnlimited => '会話リクエストを無制限に送れます。';
+  String get gardenChatIncomingAccept => '承認する';
 
   @override
   String gardenPhotoLockedTitle(int count) {

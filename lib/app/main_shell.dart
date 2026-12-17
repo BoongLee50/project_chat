@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../shared/widgets/confirm_dialog.dart';
 import '../shared/widgets/main_bottom_nav.dart';
 import 'chat_request_mark.dart';
+import 'chat_request_popup.dart';
 
 /// 지금 보이는 탭 번호.
 ///
@@ -109,31 +110,34 @@ class _MainShellState extends ConsumerState<MainShell> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack();
       },
-      child: Scaffold(
-        body: SafeArea(
-          // 주메뉴가 있으면 아래 여백은 주메뉴 쪽 SafeArea가 맡는다.
-          bottom: !showNav,
-          child: IndexedStack(
-            index: _index,
-            children: const [
-              HomeScreen(),
-              GardenScreen(),
-              ChatRoomsScreen(),
-              FriendsScreen(),
-              ProfileScreen(),
-            ],
+      // 앱을 쓰는 중에 대화 신청이 오면 [대화 요청 수락] 팝업을 띄운다(기획서 261215 4-3).
+      child: ChatRequestPopupHost(
+        child: Scaffold(
+          body: SafeArea(
+            // 주메뉴가 있으면 아래 여백은 주메뉴 쪽 SafeArea가 맡는다.
+            bottom: !showNav,
+            child: IndexedStack(
+              index: _index,
+              children: const [
+                HomeScreen(),
+                GardenScreen(),
+                ChatRoomsScreen(),
+                FriendsScreen(),
+                ProfileScreen(),
+              ],
+            ),
           ),
+          bottomNavigationBar: showNav
+              ? SafeArea(
+                  top: false,
+                  child: MainBottomNav(
+                    selected: _index,
+                    onTap: _select,
+                    chatMark: chatMark,
+                  ),
+                )
+              : null,
         ),
-        bottomNavigationBar: showNav
-            ? SafeArea(
-                top: false,
-                child: MainBottomNav(
-                  selected: _index,
-                  onTap: _select,
-                  chatMark: chatMark,
-                ),
-              )
-            : null,
       ),
     );
   }

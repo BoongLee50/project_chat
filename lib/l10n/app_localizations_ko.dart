@@ -449,42 +449,35 @@ class L10nKo extends L10n {
   String get gardenEmptyDetail => '필터를 바꾸거나 잠시 후 다시 확인해 주세요.';
 
   @override
-  String gardenChatRequestTitle(String nickname) {
-    return '$nickname님에게 대화 신청';
-  }
-
-  @override
-  String get gardenChatRequestHint => '첫 인사를 남겨보세요';
-
-  @override
-  String get gardenChatRequestSent => '대화 신청을 보냈어요. 상대의 응답을 기다려 주세요.';
-
-  @override
   String get gardenChatRequestShort => '대화 신청';
 
   @override
-  String gardenChatRequestPrompt(String nickname) {
-    return '$nickname님에게 대화를 신청해 보세요.\n상대방이 수락해야 대화를 시작할 수 있어요.';
+  String gardenChatRequestAsk(String nickname) {
+    return '$nickname님에게 대화를 신청할까요?';
   }
 
   @override
-  String gardenChatRequestFree(int count) {
-    return '대화 신청 (무료 $count회)';
+  String get gardenChatRequestHint => '메시지를 입력해 주세요 (선택)';
+
+  @override
+  String get gardenChatRequestLeave => '나가기';
+
+  @override
+  String get gardenChatRequestSent => '대화 신청을 보냈습니다';
+
+  @override
+  String get gardenChatRequestSentBody => '상대방이 수락하면 대화를 시작할 수 있어요';
+
+  @override
+  String get gardenChatIncomingTitle => '대화 요청 수락';
+
+  @override
+  String gardenChatIncomingBody(String nickname) {
+    return '$nickname님이 대화를 신청했어요. 수락하시겠어요?';
   }
 
   @override
-  String gardenChatRequestFreeNotice(int count) {
-    return '하루 $count회까지 무료로 대화 신청할 수 있어요.';
-  }
-
-  @override
-  String get gardenChatRequestResetNotice => '무료 횟수는 매일 18시에 다시 채워져요. ✨';
-
-  @override
-  String get gardenChatRequestPrimeNotice => 'Prime 구독 시 대화 신청 무제한!';
-
-  @override
-  String get gardenChatRequestUnlimited => '대화 신청을 무제한으로 보낼 수 있어요.';
+  String get gardenChatIncomingAccept => '대화 수락';
 
   @override
   String gardenPhotoLockedTitle(int count) {

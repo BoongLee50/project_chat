@@ -425,13 +425,20 @@ class _FitText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = MediaQuery.textScalerOf(context);
+    // 🚨 그릴 때 덧씌워지는 글꼴·자간까지 넣고 재야 한다 — 빼고 재면 "들어간다"고 보고 끝을 …로 자른다.
+    final measured = TextSpan(
+      style: DefaultTextStyle.of(context).style,
+      children: [span],
+    );
+    final locale = Localizations.maybeLocaleOf(context);
     return LayoutBuilder(
       builder: (context, box) {
         final line = (span.style?.fontSize ?? 14) * (span.style?.height ?? 1.2);
         var k = 1.0;
         while (k > minScale) {
           final p = TextPainter(
-            text: span,
+            text: measured,
+            locale: locale,
             textDirection: Directionality.of(context),
             textScaler: TextScaler.linear(base.scale(1) * k),
           )..layout(maxWidth: box.maxWidth);

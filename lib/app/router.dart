@@ -14,6 +14,7 @@ import '../features/onboarding/presentation/screens/photo_step_screen.dart';
 import '../features/onboarding/presentation/screens/residence_step_screen.dart';
 import '../features/onboarding/presentation/screens/terms_step_screen.dart';
 import 'main_shell.dart';
+import 'open_popups.dart';
 
 /// 라우트 경로 상수.
 abstract final class Routes {
@@ -45,6 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: refresh,
+    observers: [ref.read(openPopupsProvider)],
     redirect: (context, state) {
       final status = ref.read(sessionProvider).status;
       final location = state.matchedLocation;

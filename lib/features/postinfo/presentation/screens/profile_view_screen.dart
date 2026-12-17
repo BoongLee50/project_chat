@@ -6,11 +6,10 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
-import '../../../chat/presentation/providers/chat_provider.dart';
-import '../../../chat/presentation/widgets/chat_request_dialog.dart';
 import '../../../chat/presentation/widgets/talk_art.dart';
 import '../../../friend/presentation/providers/friend_provider.dart';
 import '../../../friend/presentation/widgets/friend_request_dialog.dart';
+import '../../../garden/presentation/widgets/chat_request_flow.dart';
 import '../../../profile/presentation/widgets/profile_preview_view.dart';
 import '../../data/models/post_info.dart';
 import '../providers/post_info_provider.dart';
@@ -93,20 +92,13 @@ class _BodyState extends ConsumerState<_Body> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _requestChat() async {
-    final l10n = L10n.of(context);
-    final message = await showChatRequestDialog(context, info: _info);
-    if (message == null || !mounted) return;
-    final error = await ref
-        .read(chatActionsProvider)
-        .requestChat(_info.userId, message);
-    if (!mounted) return;
-    if (error != null) {
-      _toast(errorMessage(l10n, error));
-      return;
-    }
-    showChatRequestSentToast(context);
-  }
+  Future<void> _requestChat() => runChatRequestFlow(
+    context,
+    ref,
+    userId: _info.userId,
+    info: _info,
+    onError: _toast,
+  );
 
   /// 친구 신청 — 한마디(100자)를 함께 보낸다. 비워도 보낼 수 있다.
   Future<void> _requestFriend() async {

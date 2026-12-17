@@ -919,65 +919,59 @@ abstract class L10n {
   /// **'필터를 바꾸거나 잠시 후 다시 확인해 주세요.'**
   String get gardenEmptyDetail;
 
-  /// No description provided for @gardenChatRequestTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'{nickname}님에게 대화 신청'**
-  String gardenChatRequestTitle(String nickname);
-
-  /// No description provided for @gardenChatRequestHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'첫 인사를 남겨보세요'**
-  String get gardenChatRequestHint;
-
-  /// No description provided for @gardenChatRequestSent.
-  ///
-  /// In ko, this message translates to:
-  /// **'대화 신청을 보냈어요. 상대의 응답을 기다려 주세요.'**
-  String get gardenChatRequestSent;
-
   /// No description provided for @gardenChatRequestShort.
   ///
   /// In ko, this message translates to:
   /// **'대화 신청'**
   String get gardenChatRequestShort;
 
-  /// No description provided for @gardenChatRequestPrompt.
+  /// No description provided for @gardenChatRequestAsk.
   ///
   /// In ko, this message translates to:
-  /// **'{nickname}님에게 대화를 신청해 보세요.\n상대방이 수락해야 대화를 시작할 수 있어요.'**
-  String gardenChatRequestPrompt(String nickname);
+  /// **'{nickname}님에게 대화를 신청할까요?'**
+  String gardenChatRequestAsk(String nickname);
 
-  /// count는 오늘 남은 무료 신청 횟수(서버가 준다)
+  /// No description provided for @gardenChatRequestHint.
   ///
   /// In ko, this message translates to:
-  /// **'대화 신청 (무료 {count}회)'**
-  String gardenChatRequestFree(int count);
+  /// **'메시지를 입력해 주세요 (선택)'**
+  String get gardenChatRequestHint;
 
-  /// No description provided for @gardenChatRequestFreeNotice.
+  /// No description provided for @gardenChatRequestLeave.
   ///
   /// In ko, this message translates to:
-  /// **'하루 {count}회까지 무료로 대화 신청할 수 있어요.'**
-  String gardenChatRequestFreeNotice(int count);
+  /// **'나가기'**
+  String get gardenChatRequestLeave;
 
-  /// No description provided for @gardenChatRequestResetNotice.
+  /// No description provided for @gardenChatRequestSent.
   ///
   /// In ko, this message translates to:
-  /// **'무료 횟수는 매일 18시에 다시 채워져요. ✨'**
-  String get gardenChatRequestResetNotice;
+  /// **'대화 신청을 보냈습니다'**
+  String get gardenChatRequestSent;
 
-  /// No description provided for @gardenChatRequestPrimeNotice.
+  /// No description provided for @gardenChatRequestSentBody.
   ///
   /// In ko, this message translates to:
-  /// **'Prime 구독 시 대화 신청 무제한!'**
-  String get gardenChatRequestPrimeNotice;
+  /// **'상대방이 수락하면 대화를 시작할 수 있어요'**
+  String get gardenChatRequestSentBody;
 
-  /// No description provided for @gardenChatRequestUnlimited.
+  /// No description provided for @gardenChatIncomingTitle.
   ///
   /// In ko, this message translates to:
-  /// **'대화 신청을 무제한으로 보낼 수 있어요.'**
-  String get gardenChatRequestUnlimited;
+  /// **'대화 요청 수락'**
+  String get gardenChatIncomingTitle;
+
+  /// No description provided for @gardenChatIncomingBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'{nickname}님이 대화를 신청했어요. 수락하시겠어요?'**
+  String gardenChatIncomingBody(String nickname);
+
+  /// No description provided for @gardenChatIncomingAccept.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 수락'**
+  String get gardenChatIncomingAccept;
 
   /// No description provided for @gardenPhotoLockedTitle.
   ///

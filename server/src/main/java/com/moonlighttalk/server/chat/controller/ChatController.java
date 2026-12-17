@@ -26,10 +26,9 @@ public class ChatController {
     }
 
     /**
-     * 신청 팝업이 열리기 전에 필요한 안내 — 남은 무료 횟수 · 루나 · 글자 수(기획 4-3).
+     * 신청 팝업이 열리기 전에 필요한 안내 — 남은 무료 횟수 · 글자 수(기획 4-3).
      *
-     * <p>화면이 `대화 신청 (무료 2회)`처럼 숫자를 적어야 하는데, 이 값이 없으면
-     * 숫자를 코드에 굳히게 된다.
+     * <p>다 썼으면 화면이 팝업을 열지 않고 이유를 먼저 말한다.
      */
     @GetMapping("/chat-requests/quota")
     public ChatRequestQuotaDto requestQuota(@CurrentUserId String userId) {

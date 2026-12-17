@@ -7,7 +7,7 @@ class ChatApi {
 
   final DioClient _client;
 
-  /// 대화 신청 — 하루 무료 2회 후 루나 5 차감(서버 판정).
+  /// 대화 신청 — 하루 무료 3회(프라임 무제한), 다 쓰면 거절(서버 판정). 한마디는 비워도 된다.
   Future<void> createRequest({
     required String targetUserId,
     required String message,
@@ -16,7 +16,7 @@ class ChatApi {
     body: {'targetUserId': targetUserId, 'message': message},
   );
 
-  /// 신청 팝업이 열리기 전 안내(남은 무료 횟수·루나·글자 수).
+  /// 신청 팝업이 열리기 전 안내(남은 무료 횟수·글자 수).
   Future<ChatRequestQuota> requestQuota() async {
     final data = await _client.get('/chat-requests/quota');
     return ChatRequestQuota.fromJson(Map<String, dynamic>.from(data as Map));

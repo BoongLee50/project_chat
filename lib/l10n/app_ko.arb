@@ -241,45 +241,29 @@
   "gardenLoadFailed": "피드를 불러오지 못했어요.",
   "gardenEmptyTitle": "지금은 보여줄 포스트가 없어요.",
   "gardenEmptyDetail": "필터를 바꾸거나 잠시 후 다시 확인해 주세요.",
-  "gardenChatRequestTitle": "{nickname}님에게 대화 신청",
-  "@gardenChatRequestTitle": {
-    "placeholders": {
-      "nickname": {
-        "type": "String"
-      }
-    }
-  },
-  "gardenChatRequestHint": "첫 인사를 남겨보세요",
-  "gardenChatRequestSent": "대화 신청을 보냈어요. 상대의 응답을 기다려 주세요.",
   "gardenChatRequestShort": "대화 신청",
-  "gardenChatRequestPrompt": "{nickname}님에게 대화를 신청해 보세요.\n상대방이 수락해야 대화를 시작할 수 있어요.",
-  "@gardenChatRequestPrompt": {
+  "gardenChatRequestAsk": "{nickname}님에게 대화를 신청할까요?",
+  "@gardenChatRequestAsk": {
     "placeholders": {
       "nickname": {
         "type": "String"
       }
     }
   },
-  "gardenChatRequestFree": "대화 신청 (무료 {count}회)",
-  "@gardenChatRequestFree": {
-    "description": "count는 오늘 남은 무료 신청 횟수(서버가 준다)",
+  "gardenChatRequestHint": "메시지를 입력해 주세요 (선택)",
+  "gardenChatRequestLeave": "나가기",
+  "gardenChatRequestSent": "대화 신청을 보냈습니다",
+  "gardenChatRequestSentBody": "상대방이 수락하면 대화를 시작할 수 있어요",
+  "gardenChatIncomingTitle": "대화 요청 수락",
+  "gardenChatIncomingBody": "{nickname}님이 대화를 신청했어요. 수락하시겠어요?",
+  "@gardenChatIncomingBody": {
     "placeholders": {
-      "count": {
-        "type": "int"
+      "nickname": {
+        "type": "String"
       }
     }
   },
-  "gardenChatRequestFreeNotice": "하루 {count}회까지 무료로 대화 신청할 수 있어요.",
-  "@gardenChatRequestFreeNotice": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "gardenChatRequestResetNotice": "무료 횟수는 매일 18시에 다시 채워져요. ✨",
-  "gardenChatRequestPrimeNotice": "Prime 구독 시 대화 신청 무제한!",
-  "gardenChatRequestUnlimited": "대화 신청을 무제한으로 보낼 수 있어요.",
+  "gardenChatIncomingAccept": "대화 수락",
   "gardenPhotoLockedTitle": "사진 {count}장이 더 있어요",
   "@gardenPhotoLockedTitle": {
     "placeholders": {

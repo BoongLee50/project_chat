@@ -296,27 +296,28 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 ### 1.5 대화 신청 (하이브리드: 생성=REST, 도착알림=소켓)
 | Method | Path | 설명 | 화면 |
 |--------|------|------|------|
-| POST | `/chat-requests` | 대화 신청(targetUserId, message ≤100자) — **하루 무료 2회**(프라임 무제한) | 10 |
+| POST | `/chat-requests` | 대화 신청(targetUserId, message ≤100자 · **비워도 된다**) — **하루 무료 3회**(프라임 무제한) | 10 |
 | GET | `/chat-requests/quota` | 신청 전 안내 `{ freeRemaining, freePerDay, maxLength, unlimited }` — 판정이 아니라 안내 | 10 |
 
 **한마디 100자**(기획사항 2026-09-19 — **친구 신청과 통일**, V26). *"공백, 이모지, 특수문자까지 모두 문구로
 취급. 줄바꾸기는 불가."* → 서버는 **코드포인트**로 세고(앞뒤 공백은 다듬은 뒤), 줄바꿈은 **공백으로 바꿔**
 저장한다(거절하지 않는다). 넘치면 `VALIDATION_FAILED`(400) + `field`에 **한도 숫자**. 친구 신청도 같다.
 
-**하루 무료 2회 · KST 18시(영업일) 초기화 · 프라임 무제한 — 루나는 없다**(기획서 261111 4-3, 2026-11-15 반영).
+**하루 무료 3회 · KST 18시(영업일) 초기화 · 프라임 무제한 — 루나는 없다**(기획서 261215 4-3, 2026-12-17 반영. 그전 2회).
+**한마디는 선택** — 비우거나 안 보내면 빈 글자로 저장한다(261215 시안 "(선택)").
 무료분을 다 쓰면 **409 `CHAT_REQUEST_FREE_EXHAUSTED`**(`field` = 하루 횟수) — 문구는 [MSG NUM2]
 *"오늘의 무료 대화 신청을 모두 사용했어요. 프라임 멤버십 회원은 대화 신청을 제한 없이 자유롭게 이용할 수 있어요."*
 앱은 안내에서 `freeRemaining = 0`이면 **버튼을 죽이지 않고** 누를 때 같은 문장을 띄운다(한마디를 쓰기 전에).
 차단·신고 대상·거절 1일은 [MSG NUM1](`CHAT_TARGET_BLOCKED` · `CHAT_REQUEST_REJECTED_COOLDOWN`).
 🗑 예전 규칙(하루 10회 + 이후 루나 5, `LUNA_INSUFFICIENT`)은 없앴다 — `chat_requests.luna_cost` 칼럼은 지난 기록 때문에 남고 이제 늘 0.
-검증 `tools/verify/verify_chat_request_free.py`(17건).
+검증 `tools/verify/verify_chat_request_free.py`(20건).
 성공 시 서버가 상대에게 `CHAT_REQ_INCOMING` 소켓 푸시 + 내 [보낸신청] 목록 생성.
 
 ### 1.6 대화방 (초기 로드=REST, 갱신=소켓)
 | Method | Path | 설명 | 화면 |
 |--------|------|------|------|
 | GET | `/chat/rooms` | 대화 목록(상대 **프로필 사진**·이름·나이·국가·접속 · 마지막 **글** · 마지막 **메시지 시각** · 안 읽은 수) | 11 |
-| GET | `/chat/rooms/received` | 받은 신청 목록(상대 정보 · 한마디 · 신청 시각 · **`viewed`**) | 11 |
+| GET | `/chat/rooms/received` | 받은 신청 목록(상대 정보 · 한마디 · 신청 시각 · **`viewed`** · `partnerGender` · `partnerRegion` 지역 코드 — [대화 요청 수락] 팝업용, 없으면 `null`) | 11 |
 | GET | `/chat/rooms/sent` | 보낸 신청 목록 | 12 |
 | GET | `/chat/rooms/:id/messages?cursor=` | 대화 히스토리(페이징) | 13 |
 | POST | `/chat/rooms/:id:accept` | 신청 수락 → 매칭 대화로 이동 | 11 |
@@ -454,7 +455,7 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 | S→C | `CHAT_RECV` | `{ roomId, messageId, senderId, type, body, audioUrl, audioDurationMs, ts }` | 메시지 수신 |
 | C→S | `CHAT_READ` | `{ roomId, lastMessageId }` | 읽음 처리 |
 | S→C | `CHAT_READ_RECEIPT` | `{ roomId, readerId, lastMessageId }` | 읽음 수신 |
-| S→C | `CHAT_REQ_INCOMING` | `{ requestId, fromUser }` | 새 대화 신청 도착 |
+| S→C | `CHAT_REQ_INCOMING` | `{ requestId, fromUser }` | 새 대화 신청 도착 — **커밋 뒤에** 보낸다. 앱은 `/chat/rooms/received`에서 이 id를 찾아 [대화 요청 수락] 팝업을 띄운다 |
 | S→C | `FRIEND_REQ_INCOMING` | `{ friendshipId, fromUserId, fromNickname }` | 새 친구 요청 도착. 받는 이가 **보낸 이와의 채팅창**에 있으면 앱이 [받은 친구 신청] 팝업을 그 위에 바로 띄운다(기획 5-1) |
 | S→C | `FRIEND_STATE` | `{ friendshipId, state: accepted\|rejected\|cancelled\|removed, roomId? }` | 친구 관계 변화 |
 | S→C | `ROOM_STATE` | `{ roomId, state: accepted\|rejected\|ended }` | 대화방 상태 변화 |

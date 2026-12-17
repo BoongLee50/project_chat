@@ -16,6 +16,8 @@
         <result property="partnerBirthYear" column="partner_birth_year"/>
         <result property="partnerCountry" column="partner_country"/>
         <result property="partnerPhotoKey" column="partner_photo_key"/>
+        <result property="partnerGender" column="partner_gender"/>
+        <result property="partnerRegion" column="partner_region"/>
     </resultMap>
 
     <resultMap id="RoomResultMap" type="com.moonlighttalk.server.chat.entity.ChatRoom">
@@ -82,7 +84,10 @@
 
     <select id="selectReceivedRequests" resultMap="RequestResultMap">
         SELECT r.*, u.nickname AS partner_nickname, u.birth_year AS partner_birth_year,
-               u.country AS partner_country, p.photo_key AS partner_photo_key
+               u.country AS partner_country, p.photo_key AS partner_photo_key,
+               u.gender AS partner_gender,
+               (SELECT ur.code FROM user_regions ur
+                 WHERE ur.user_id = u.id LIMIT 1) AS partner_region
         FROM chat_requests r
                  JOIN users u ON u.id = r.from_user
                  LEFT JOIN user_profiles p ON p.user_id = u.id

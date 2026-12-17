@@ -33,4 +33,6 @@ public class ChatRequestEntity {
     private Integer partnerBirthYear;
     private String partnerCountry;
     private String partnerPhotoKey;
+    private String partnerGender;
+    private String partnerRegion;
 }

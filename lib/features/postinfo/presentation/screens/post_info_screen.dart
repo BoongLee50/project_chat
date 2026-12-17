@@ -11,8 +11,8 @@ import '../../../../shared/widgets/authed_image.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../chat/presentation/screens/chat_screen.dart';
-import '../../../chat/presentation/widgets/chat_request_dialog.dart';
 import '../../../friend/presentation/providers/friend_provider.dart';
+import '../../../garden/presentation/widgets/chat_request_flow.dart';
 import '../../../moderation/presentation/widgets/block_dialog.dart';
 import '../../../moderation/presentation/widgets/report_dialog.dart';
 import '../../../profile/data/models/profile_catalog.dart';
@@ -150,21 +150,13 @@ class _BodyState extends ConsumerState<_Body> {
     );
   }
 
-  Future<void> _requestChat() async {
-    final l10n = L10n.of(context);
-    final message = await showChatRequestDialog(context, info: _info);
-    if (message == null || !mounted) return;
-
-    final error = await ref
-        .read(chatActionsProvider)
-        .requestChat(_info.userId, message);
-    if (!mounted) return;
-    if (error != null) {
-      _toast(errorMessage(l10n, error));
-      return;
-    }
-    showChatRequestSentToast(context);
-  }
+  Future<void> _requestChat() => runChatRequestFlow(
+    context,
+    ref,
+    userId: _info.userId,
+    info: _info,
+    onError: _toast,
+  );
 
   @override
   Widget build(BuildContext context) {

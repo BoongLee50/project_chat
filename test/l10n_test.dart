@@ -49,8 +49,8 @@ void main() {
   test('placeholder가 값을 실제로 끼워 넣는다', () {
     expect(ko.homeAlbumPassRemaining(3), contains('3'));
     expect(ja.homeAlbumPassRemaining(3), contains('3'));
-    expect(ko.gardenChatRequestTitle('하늘'), contains('하늘'));
-    expect(ja.gardenChatRequestTitle('そら'), contains('そら'));
+    expect(ko.gardenChatRequestAsk('하늘'), contains('하늘'));
+    expect(ja.gardenChatRequestAsk('そら'), contains('そら'));
   });
 
   test('모델·enum 라벨이 언어를 따라간다', () {

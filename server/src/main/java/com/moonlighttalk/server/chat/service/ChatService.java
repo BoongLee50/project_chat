@@ -25,6 +25,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -37,7 +39,7 @@ import java.util.UUID;
  * 대화 신청 / 대화방 / 메시지 (기획서 4-3·5장, 01 문서 §1.5~1.6, §2).
  *
  * <p>대화 신청은 <b>하이브리드</b>: 생성은 REST(루나 차감 트랜잭션), 상대에게 도착 알림은 소켓.
- * 하루 무료 2회 후 건당 루나 5 차감. 무제한 대화신청 권리(UNLIMITED_CHAT_REQ)가 있으면 무차감.
+ * 하루 무료 3회(기획서 261215 4-3), 다 쓰면 거절. 무제한 대화신청 권리(UNLIMITED_CHAT_REQ)가 있으면 세지 않는다.
  */
 @Service
 public class ChatService {
@@ -61,7 +63,7 @@ public class ChatService {
     private final PresenceService presenceService;
 
     /**
-     * 하루에 공짜로 보낼 수 있는 대화 신청 수 — 기획서 261111 4-3 *"하루에 2회까지 무료.
+     * 하루에 공짜로 보낼 수 있는 대화 신청 수 — 기획서 261215 4-3 *"하루에 3회까지 무료.
      * 하루 무료분은 사용여부와 상관없이 KST기준 18시 초기화"*. 영업일(`currentSessionDate`)로 세므로
      * 18시에 저절로 0이 된다. 다 쓰면 <b>더 보낼 수 없다</b>(루나 폐지 — 예전엔 루나 5를 뺐다).
      */
@@ -102,7 +104,7 @@ public class ChatService {
                         EntitlementService entitlementService,
                         FriendMapper friendMapper,
                         PresenceService presenceService,
-                        @Value("${app.chat.free-requests-per-day:2}") int freeRequestsPerDay,
+                        @Value("${app.chat.free-requests-per-day:3}") int freeRequestsPerDay,
                         @Value("${app.chat.voice-max-duration-ms:30000}") int voiceMaxDurationMs,
                         @Value("${app.chat.rejection-cooldown-hours:24}")
                         int rejectionCooldownHours,
@@ -131,11 +133,12 @@ public class ChatService {
 
     // ── 대화 신청 ───────────────────────────────────────────
 
-    /** 대화 신청 생성 — 하루 무료 2회(프라임 무제한), 다 쓰면 거절. 성공 시 상대에게 소켓 알림. */
+    /** 대화 신청 생성 — 하루 무료 3회(프라임 무제한), 다 쓰면 거절. 성공 시 상대에게 소켓 알림.
+     * 한마디는 <b>선택</b>이다(261215 시안 "메시지를 입력해 주세요 (선택)") — 비우면 빈 글자로 저장한다. */
     @Transactional
     public void createRequest(String userId, String targetUserId, String rawMessage) {
         // 줄바꿈 불가 · 공백/이모지/특수문자도 한 글자(기획사항 2026-09-19). 친구 신청과 같은 규칙.
-        String message = RequestMessages.normalize(rawMessage);
+        String message = rawMessage == null ? "" : RequestMessages.normalize(rawMessage);
         // 애노테이션(@Size)으로 막으면 일반 VALIDATION_FAILED가 나가서 화면이
         // "몇 자까지인지"를 말해 줄 수 없다(댓글 50자에서 겪은 일).
         if (RequestMessages.length(message) > requestMessageMaxLength) {
@@ -201,12 +204,29 @@ public class ChatService {
         // 전환율(Engage) 반영 — 대화 신청도 분자에 포함(기획서 4-1)
         gardenMapper.incrementStat(targetUserId, sessionTime.currentSessionDate(), "requests", 1);
 
-        socketRegistry.sendTo(targetUserId, Packet.of(Opcodes.CHAT_REQ_INCOMING, Map.of(
+        // 받는 앱은 이 알림을 받자마자 목록을 다시 읽어 [대화 요청 수락] 팝업을 띄운다 —
+        // 저장이 끝나기 전에 보내면 목록에 아직 없어 팝업이 안 뜰 수 있다.
+        Packet incoming = Packet.of(Opcodes.CHAT_REQ_INCOMING, Map.of(
                 "requestId", requestId,
                 "fromUserId", userId,
                 "fromNickname", me.getNickname() == null ? "" : me.getNickname(),
                 "message", message
-        )));
+        ));
+        afterCommit(() -> socketRegistry.sendTo(targetUserId, incoming));
+    }
+
+    /** 트랜잭션이 저장된 뒤에 실행한다(트랜잭션 밖이면 바로). */
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
 
     /**
@@ -537,7 +557,8 @@ public class ChatService {
                 r.getPartnerNickname(), age(r.getPartnerBirthYear()), r.getPartnerCountry(),
                 photoUrl(r.getPartnerPhotoKey()), r.getCreatedAt(),
                 presenceService.isOnline(r.getFromUser()),
-                r.getViewedAt() != null);
+                r.getViewedAt() != null,
+                r.getPartnerGender(), r.getPartnerRegion());
     }
 
     private ChatMessageDto toMessageDto(ChatMessage m) {

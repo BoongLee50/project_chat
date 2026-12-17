@@ -75,9 +75,8 @@ class ChatRoomSummary {
 
 /// 대화 신청을 하기 **전에** 팝업이 알아야 하는 것(기획 4-3 img09).
 ///
-/// 시안의 버튼은 `대화 신청 (무료 2회)`처럼 남은 횟수를 적고, 안내 상자는
-/// "처음 N회 무료 · 이후 M 루나 · Prime이면 무제한"을 말한다.
-/// 이 값이 없으면 화면이 **숫자를 지어내게** 된다.
+/// 다 썼으면 팝업을 열지 않고 이유를 먼저 말하고([exhausted]), 한마디 글자 수([maxLength])를 여기서 얻는다.
+/// 261215 시안부터 팝업에 남은 횟수는 적지 않는다.
 ///
 /// 🚨 이건 안내일 뿐 판정이 아니다 — 실제 차감·차단은 보낼 때 서버가 다시 본다.
 class ChatRequestQuota {
@@ -93,7 +92,7 @@ class ChatRequestQuota {
   final int maxLength;
   final bool unlimited;
 
-  /// 오늘 무료분을 다 써서 **더 못 보내는가**(기획서 261111 4-3 — 하루 2회, 루나로 더 사는 길은 없다).
+  /// 오늘 무료분을 다 써서 **더 못 보내는가**(기획서 261215 4-3 — 하루 3회, 루나로 더 사는 길은 없다).
   bool get exhausted => !unlimited && freeRemaining <= 0;
 
   factory ChatRequestQuota.fromJson(Map<String, dynamic> json) =>
@@ -122,6 +121,8 @@ class ChatRequest {
     this.partnerOnline = false,
     this.createdAt,
     this.viewed = true,
+    this.partnerGender,
+    this.partnerRegion,
   });
 
   final String id;
@@ -149,6 +150,10 @@ class ChatRequest {
   /// 열어 봤는데도 N이 안 사라지는 편이 훨씬 거슬린다.
   final bool viewed;
 
+  /// [대화 요청 수락] 팝업용 — 사진이 없을 때의 얼굴 그림(`MALE`/`FEMALE`)과 활동 지역 **코드**.
+  final String? partnerGender;
+  final String? partnerRegion;
+
   String get flag => switch (partnerCountry) {
     'KR' => '🇰🇷',
     'JP' => '🇯🇵',
@@ -170,6 +175,8 @@ class ChatRequest {
         ? null
         : parseServerTime(json['createdAt']),
     viewed: json['viewed'] as bool? ?? true,
+    partnerGender: json['partnerGender'] as String?,
+    partnerRegion: json['partnerRegion'] as String?,
   );
 }
 
