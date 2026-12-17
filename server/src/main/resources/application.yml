@@ -175,6 +175,11 @@ app:
     presence-sweep-ms: 300000
     # 배치를 수동 실행하는 개발용 엔드포인트(운영에서는 절대 켜지 말 것).
     dev-trigger-enabled: false
+  push:
+    fcm:
+      # 🔐 Firebase 서비스 계정 키(JSON) 파일 경로 — 저장소에 넣지 않는다. 비었거나 파일이 없으면 푸시만 꺼진다.
+      credentials-file: ${FCM_CREDENTIALS_FILE:}
+      base-url: https://fcm.googleapis.com
   presence:
     # 마지막 접속 시각(users.last_seen_at)을 사람당 몇 초에 한 번만 쓸 것인가.
     # 하트비트마다 쓰면 접속자 수만큼 초당 UPDATE가 생긴다. 친구 목록이 보여 주는 건

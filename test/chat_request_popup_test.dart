@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/app/chat_request_popup.dart';
 import 'package:project_chat/app/open_popups.dart';
+import 'package:project_chat/app/push_notifications.dart';
 import 'package:project_chat/app/theme/app_theme.dart';
 import 'package:project_chat/core/error/api_exception.dart';
 import 'package:project_chat/core/network/packet.dart';
@@ -134,6 +135,19 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('대화 요청 수락'), findsNothing);
     expect(api.accepted, isEmpty);
+  });
+
+  testWidgets('푸시를 누르고 들어오면 그 신청이 뜬다 — 한 번만', (t) async {
+    await start(t);
+    api.received = [_req('r1', '지우'), _req('r2', '하나')];
+    final container = ProviderScope.containerOf(host);
+    container.read(pushedChatRequestProvider.notifier).state = 'r2';
+    await t.pumpAndSettle();
+    expect(find.text('하나 27'), findsOneWidget);
+    expect(container.read(pushedChatRequestProvider), isNull);
+    await t.tap(find.text('나가기'));
+    await t.pumpAndSettle();
+    expect(find.text('대화 요청 수락'), findsNothing);
   });
 
   testWidgets('[대화 수락]은 수락하고, 막히면 이유를 말한다', (t) async {

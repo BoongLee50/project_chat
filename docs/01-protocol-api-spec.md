@@ -58,6 +58,14 @@
   앱은 `SESSION_REPLACED`면 **갱신을 시도하지 말고** 토큰을 지운 뒤 팝업 *"다른 기기에서 로그인하여 접속이 종료되었습니다"* → 타이틀(일반 `UNAUTHORIZED`와 구별).
   sid가 없는 옛 토큰(이 기능 전 발급)은 일반 401 `UNAUTHORIZED` — 다시 로그인하면 된다. 끄기: `app.auth.single-session.enabled=false`.
   ⚠️ 지금 세션은 서버 메모리에도 들고 있다(요청마다 DB를 안 읽게) — 서버가 여러 대가 되면 Redis로 옮길 것.
+- 🆕 **대화 요청 푸시**(기획서 261215 4-3, 2026-12-18 · V38 `push_tokens`):
+  | Method | Path | 본문 | |
+  |---|---|---|---|
+  | PUT | `/me/push-token` | `{token, platform: ANDROID\|IOS, lang: ko\|ja}` | 로그인 뒤·토큰이 바뀔 때. **계정당 하나**(한 계정 한 기기) — 다른 기기가 로그인하면 지워진다 |
+  | DELETE | `/me/push-token` | — | 해제 |
+  **보내는 때**: 대화 신청이 저장된 뒤, 받는 사람의 앱이 **화면에 떠 있지 않으면**(소켓 없음 · `APP_STATE{active:false}` · 프레즌스 60초 끊김). 떠 있으면 소켓 `CHAT_REQ_INCOMING`만.
+  글: ko *"OOO님이 이야기를 나누고 싶어해요"*(기획서) / ja *"OOOさんがあなたとお話ししたがっています"*(번역 — 검수 전). 한마디 내용은 싣지 않는다.
+  data `{type:"CHAT_REQUEST", requestId}` — 앱은 누르고 들어오면 그 신청의 [대화 요청 수락] 팝업을 띄운다.
 - provider별 client-id/secret/검증 URL과 사용 여부(`app.auth.social.{provider}.enabled`)는 서버 설정 파일로 관리. 키가 아직 없는 provider는 `enabled: false`로 꺼두고, 발급되는 대로 설정만 켜서 순차 오픈. [05 서버구조 §9.1](05-server-structure.md#91-소셜-로그인-실-구현-설정-파일-기반) 참고.
 
 ### 1.2 온보딩 / 프로필
@@ -450,6 +458,7 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 | S→C | `AUTH_OK` / `AUTH_FAIL` | `{}` / `{code}` | 인증 결과. `code`가 `SESSION_REPLACED`면 다른 기기에서 로그인함(§1.1) — 갱신하지 말 것 |
 | S→C | `SESSION_REPLACED` | `{ code }` | 🆕 같은 계정이 다른 기기에서 로그인 — 보낸 뒤 서버가 close 4001로 닫는다(§1.1) |
 | C→S | `PING` / S→C `PONG` | `{}` | heartbeat/프레즌스 |
+| C→S | `APP_STATE` | `{ active }` | 🆕 앱이 화면에 떠 있는가 — 내려갈 때 `false`, 돌아올 때 `true`. 안 보내면 떠 있는 것으로 본다. `false`면 대화 요청을 푸시로 보낸다(§1.1) |
 | C→S | `ROOM_SUBSCRIBE` | `{ roomId }` | 채팅창 진입 |
 | C→S | `CHAT_SEND` | `{ roomId, type?, body, audioKey?, audioDurationMs?, seq }` | 메시지 전송. `type`은 `TEXT`(기본)/`VOICE` |
 | S→C | `CHAT_SENT_ACK` | `{ seq, messageId, type, audioUrl, audioDurationMs, ts }` | 전송 확인 |

@@ -45,10 +45,13 @@ services:
       REDIS_HOST: redis
       APP_JWT_SECRET: ${APP_JWT_SECRET:?set APP_JWT_SECRET in .env}
       APP_STORAGE_LOCAL_PATH: /data/uploads
+      # 대화 요청 푸시(FCM) — 파일이 없으면 푸시만 꺼진다.
+      FCM_CREDENTIALS_FILE: /run/moonlight-secrets/fcm.json
     command: ["java", "-jar", "/app/app.jar"]
     volumes:
       - ./app.jar:/app/app.jar:ro
       - uploads:/data/uploads
+      - ./secrets:/run/moonlight-secrets:ro
 
   caddy:
     image: caddy:2

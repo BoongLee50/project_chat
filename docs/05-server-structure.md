@@ -272,6 +272,14 @@ garden/translate/
 
 ---
 
+### 9.3 푸시 (FCM, 2026-12-18)
+- `push/` — `FcmClient`(FCM HTTP v1 직접 호출, firebase-admin 안 씀) · `PushService`(따로 둔 스레드에서 보냄, 실패해도 신청은 멀쩡 · 다시 안 보냄) · `PushTokenController`.
+- **비용 0**: FCM은 무료(iOS도 FCM이 APNs로 넘겨준다), 서버는 요청 하나만 내보낸다 — AWS SNS 같은 유료 서비스를 거치지 않는다.
+- 🔐 키 = Firebase **서비스 계정 JSON** 파일. `app.push.fcm.credentials-file`(`FCM_CREDENTIALS_FILE`) — **비었거나 파일이 없으면 푸시만 꺼진다**(로컬 기본).
+  AWS: PC의 `deploy/secrets/fcm.json`(.gitignore)을 `deploy.sh`가 서버 `~/moonlight/secrets/`로 올린다.
+- 앱: `lib/app/push_notifications.dart`. `android/app/google-services.json`이 있을 때만 Firebase가 켜진다(없어도 빌드된다).
+- 검증: `tools/verify/verify_push_chat_request.py`(가짜 FCM) · `FcmClientTest`.
+
 ## 10. CORS 설정 (임시 전체 오픈)
 
 Spring Security를 쓰지 않으므로(§11) CORS는 순수 Spring MVC 방식으로 설정한다.

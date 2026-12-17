@@ -88,6 +88,11 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     }
                     registry.send(session, Packet.of(Opcodes.PONG, seq, Map.of()));
                 }
+                case Opcodes.APP_STATE -> {
+                    requireAuth(userId);
+                    session.getAttributes().put(SocketRegistry.ATTR_ACTIVE,
+                            data.path("active").asBoolean(true));
+                }
                 case Opcodes.ROOM_SUBSCRIBE -> {
                     requireAuth(userId);
                     // 현재 보고 있는 방을 세션에 기록(향후 방별 최적화에 사용)

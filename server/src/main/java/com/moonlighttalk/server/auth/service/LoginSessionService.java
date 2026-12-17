@@ -6,6 +6,7 @@ import com.moonlighttalk.server.chat.socket.Packet;
 import com.moonlighttalk.server.chat.socket.SocketRegistry;
 import com.moonlighttalk.server.common.exception.ApiException;
 import com.moonlighttalk.server.common.response.ErrorCode;
+import com.moonlighttalk.server.push.mapper.PushTokenMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -41,13 +42,16 @@ public class LoginSessionService {
 
     private final UserMapper userMapper;
     private final SocketRegistry socketRegistry;
+    private final PushTokenMapper pushTokens;
     private final boolean enabled;
     private final Map<String, String> current = new ConcurrentHashMap<>();
 
     public LoginSessionService(UserMapper userMapper, SocketRegistry socketRegistry,
+                               PushTokenMapper pushTokens,
                                @Value("${app.auth.single-session.enabled:true}") boolean enabled) {
         this.userMapper = userMapper;
         this.socketRegistry = socketRegistry;
+        this.pushTokens = pushTokens;
         this.enabled = enabled;
     }
 
@@ -57,6 +61,8 @@ public class LoginSessionService {
         userMapper.updateLoginSessionId(userId, sid);
         current.put(userId, sid);
         if (enabled) {
+            // 옛 기기에 푸시가 가지 않게 — 새 기기는 들어오면서 자기 토큰을 등록한다.
+            pushTokens.deleteByUser(userId);
             socketRegistry.closeAll(userId,
                     Packet.of(Opcodes.SESSION_REPLACED, Map.of("code", ErrorCode.SESSION_REPLACED.name())),
                     CLOSE_REPLACED);

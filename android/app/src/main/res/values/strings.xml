@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 기본은 일본어(앱과 같은 규칙), 한국어는 values-ko -->
+    <string name="push_channel_chat_request">会話リクエスト</string>
+</resources>

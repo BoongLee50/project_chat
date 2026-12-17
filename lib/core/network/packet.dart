@@ -41,6 +41,9 @@ abstract final class Op {
   static const chatSend = 'CHAT_SEND';
   static const chatRead = 'CHAT_READ';
 
+  /// 앱이 화면에 떠 있는가 `{active}` — 내려가 있으면 서버가 대화 요청을 푸시로 보낸다(기획서 261215 4-3).
+  static const appState = 'APP_STATE';
+
   // S → C
   static const authOk = 'AUTH_OK';
   static const authFail = 'AUTH_FAIL';

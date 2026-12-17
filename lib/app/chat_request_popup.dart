@@ -13,6 +13,7 @@ import '../features/chat/presentation/screens/chat_screen.dart';
 import '../features/chat/presentation/widgets/chat_request_dialog.dart';
 import '../l10n/app_localizations.dart';
 import 'open_popups.dart';
+import 'push_notifications.dart';
 
 /// 앱을 쓰는 중에 대화 신청이 오면 **[대화 요청 수락] 팝업**을 띄운다(기획서 261215 4-3).
 ///
@@ -20,6 +21,8 @@ import 'open_popups.dart';
 /// - **앱이 화면에 떠 있으면** 어느 화면에서든 띄운다(채팅창 포함). 내려가 있을 때 온 것은 돌아오면 띄운다.
 /// - 다른 팝업·시트를 쓰는 중이면 **그것이 닫힌 뒤** 띄운다.
 /// - 기다리는 동안 여러 개가 오면 **마지막 하나만** — 나머지는 [받은 신청]과 주메뉴 N마크가 알려 준다.
+///
+/// 푸시를 누르고 들어오면 **그 신청의 팝업**을 띄운다([pushedChatRequestProvider], /server 2026-12-18).
 ///
 /// [대화 수락] = 수락하고 바로 채팅창 · [나가기]·바깥·뒤로 = 창만 닫는다(신청은 목록에 남는다).
 class ChatRequestPopupHost extends ConsumerStatefulWidget {
@@ -45,6 +48,19 @@ class _ChatRequestPopupHostState extends ConsumerState<ChatRequestPopupHost>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _popups.addListener(_later);
+    // 푸시를 눌러 앱이 켜졌으면 로그인이 끝나 여기까지 온 지금 띄운다(첫 화면이 그려진 뒤).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _takePushed(ref.read(pushedChatRequestProvider));
+    });
+  }
+
+  void _takePushed(String? id) {
+    if (id == null) return;
+    ref.read(pushedChatRequestProvider.notifier).state = null;
+    _waiting = id;
+    // N마크도 지금 목록으로 — 앱이 자는 동안 소켓 알림을 놓쳤을 수 있다.
+    ref.invalidate(receivedRequestsProvider);
+    _later();
   }
 
   @override
@@ -136,6 +152,8 @@ class _ChatRequestPopupHostState extends ConsumerState<ChatRequestPopupHost>
       _waiting = packet!.data['requestId'] as String?;
       _show();
     });
+    // 앱이 내려가 있다가 푸시를 눌러 돌아왔다. (build 중이 아니라 사건 뒤에 불린다)
+    ref.listen(pushedChatRequestProvider, (_, id) => _takePushed(id));
     return widget.child;
   }
 }

@@ -28,6 +28,9 @@ public class SocketRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(SocketRegistry.class);
 
+    /** 세션 속성 — 앱이 화면에 떠 있는가(Boolean, {@code APP_STATE}). */
+    static final String ATTR_ACTIVE = "appActive";
+
     /** 전송 대기 한도 — 넘으면 세션을 닫는다(느린 클라이언트가 서버 메모리를 먹지 않도록). */
     private static final int SEND_TIME_LIMIT_MS = 5_000;
     private static final int BUFFER_SIZE_LIMIT_BYTES = 128 * 1024;
@@ -80,6 +83,17 @@ public class SocketRegistry {
     public boolean isOnline(String userId) {
         Set<WebSocketSession> sessions = sessionsByUser.get(userId);
         return sessions != null && !sessions.isEmpty();
+    }
+
+    /**
+     * 앱이 화면에 떠 있는 연결이 있는가. 앱은 내려가도 한동안 소켓을 붙들고 있어서
+     * {@link #isOnline}만으로는 "쓰는 중"을 알 수 없다 — 앱이 {@code APP_STATE}로 알려 준다.
+     * 알린 적이 없으면(이 기능 전 앱) 떠 있는 것으로 본다.
+     */
+    public boolean isActive(String userId) {
+        Set<WebSocketSession> sessions = sessionsByUser.get(userId);
+        return sessions != null && sessions.stream().anyMatch(s ->
+                s.isOpen() && !Boolean.FALSE.equals(s.getAttributes().get(ATTR_ACTIVE)));
     }
 
     /** 특정 사용자의 모든 세션으로 패킷 전송(끊긴 세션은 조용히 무시). */

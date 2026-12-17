@@ -293,7 +293,7 @@
   - 루나로 사는 개별 상품(부스트·패스)은 IAP 불필요(내부 재화 소비)
   - ⚠️ 정책·수수료·외부결제 허용 범위는 국가별/시기별 변동 → 착수 시 최신 정책 재확인
 - [ ] 광고 SDK(AdMob 등) 연동 — '광고 제거' 혜택과 짝
-- [ ] 푸시(FCM/APNs)
+- [ ] 푸시(FCM/APNs) — 🆕 2026-12-18 **대화 요청 푸시 코드 끝**(앱·서버, 05 §9.3). 남은 것: Firebase 프로젝트(무료) → `google-services.json` + 서비스 계정 키 · iOS는 Apple Developer 계정의 APNs 키와 Mac 빌드
 - [ ] iOS 빌드 (Mac + Xcode + CocoaPods)
 
 ---

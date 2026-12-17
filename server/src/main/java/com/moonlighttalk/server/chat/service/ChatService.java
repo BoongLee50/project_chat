@@ -19,6 +19,7 @@ import com.moonlighttalk.server.friend.service.FriendRelations;
 import com.moonlighttalk.server.garden.mapper.GardenMapper;
 import com.moonlighttalk.server.luna.service.LunaService;
 import com.moonlighttalk.server.presence.PresenceService;
+import com.moonlighttalk.server.push.service.PushService;
 import com.moonlighttalk.server.store.service.EntitlementService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -61,6 +62,7 @@ public class ChatService {
     private final EntitlementService entitlementService;
     private final FriendMapper friendMapper;
     private final PresenceService presenceService;
+    private final PushService pushService;
 
     /**
      * 하루에 공짜로 보낼 수 있는 대화 신청 수 — 기획서 261215 4-3 *"하루에 3회까지 무료.
@@ -104,6 +106,7 @@ public class ChatService {
                         EntitlementService entitlementService,
                         FriendMapper friendMapper,
                         PresenceService presenceService,
+                        PushService pushService,
                         @Value("${app.chat.free-requests-per-day:3}") int freeRequestsPerDay,
                         @Value("${app.chat.voice-max-duration-ms:30000}") int voiceMaxDurationMs,
                         @Value("${app.chat.rejection-cooldown-hours:24}")
@@ -116,6 +119,7 @@ public class ChatService {
         this.chatMapper = chatMapper;
         this.friendMapper = friendMapper;
         this.presenceService = presenceService;
+        this.pushService = pushService;
         this.userMapper = userMapper;
         this.gardenMapper = gardenMapper;
         this.lunaService = lunaService;
@@ -212,7 +216,15 @@ public class ChatService {
                 "fromNickname", me.getNickname() == null ? "" : me.getNickname(),
                 "message", message
         ));
-        afterCommit(() -> socketRegistry.sendTo(targetUserId, incoming));
+        String nickname = me.getNickname() == null ? "" : me.getNickname();
+        afterCommit(() -> {
+            socketRegistry.sendTo(targetUserId, incoming);
+            // 앱을 안 쓰는 중이면 푸시로(기획서 261215 4-3 "수신자가 비활성 상태이면 푸시 발송").
+            // 프레즌스도 본다 — 전파가 끊겨 소켓만 남은 폰은 60초면 빠진다.
+            if (!socketRegistry.isActive(targetUserId) || !presenceService.isOnline(targetUserId)) {
+                pushService.chatRequest(targetUserId, requestId, nickname);
+            }
+        });
     }
 
     /** 트랜잭션이 저장된 뒤에 실행한다(트랜잭션 밖이면 바로). */

@@ -31,6 +31,13 @@ users
   created_at    timestamptz
   UNIQUE(provider, provider_uid)
 
+push_tokens                               -- 🆕 V38 대화 요청 푸시(FCM) 기기 토큰. 계정당 한 줄(한 계정 한 기기)
+  user_id     uuid PK/FK -> users (cascade)
+  token       varchar(512) UNIQUE          -- 같은 폰에서 계정을 바꾸면 옛 계정 줄을 지운다
+  platform    enum(ANDROID, IOS)
+  lang        char(2)                      -- 푸시 글 언어(ko / ja)
+  updated_at  datetime
+
 user_profiles
   user_id     uuid PK/FK -> users
   photo_key   text null                    -- **얼굴 사진** 스토리지 key(URL 아님 — post_photos와 동일하게 응답 시점에 다운로드 URL 계산). 목록·셀이 쓴다

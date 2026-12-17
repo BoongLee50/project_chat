@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/portrait_frame.dart';
+import 'push_notifications.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -21,6 +22,8 @@ class DalbittokApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 대화 요청 푸시 — 로그인에 맞춰 토큰을 등록하고, 앱이 떠 있는지를 서버에 알린다.
+    ref.watch(pushNotificationsProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => L10n.of(context).appTitle,
       debugShowCheckedModeBanner: false,

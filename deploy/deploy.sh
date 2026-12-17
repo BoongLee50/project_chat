@@ -21,7 +21,13 @@ JAR=$(ls -t "$ROOT"/server/build/libs/*.jar | grep -v -- '-plain' | head -1)
 echo "   $JAR"
 
 echo "▶ 파일 올리기 → $HOST"
-"${SSH[@]}" "mkdir -p ~/moonlight"
+"${SSH[@]}" "mkdir -p ~/moonlight && install -d -m 700 ~/moonlight/secrets"
+# 🔐 푸시 키(Firebase 서비스 계정) — deploy/secrets/fcm.json 이 있을 때만 올린다(.gitignore). 한 번 올리면 서버에 남는다.
+if [ -f "$ROOT/deploy/secrets/fcm.json" ]; then
+  scp -i "$KEY" -q "$ROOT/deploy/secrets/fcm.json" "$USER_AT:~/moonlight/secrets/fcm.json"
+  "${SSH[@]}" "chmod 600 ~/moonlight/secrets/fcm.json"
+  echo "   푸시 키도 올렸다"
+fi
 scp -i "$KEY" -q "$ROOT/deploy/docker-compose.yml" "$ROOT/deploy/Caddyfile" \
   "$ROOT/deploy/server-setup.sh" "$ROOT/deploy/backup.sh" "$USER_AT:~/moonlight/"
 scp -i "$KEY" -q "$JAR" "$USER_AT:~/moonlight/app.jar.new"

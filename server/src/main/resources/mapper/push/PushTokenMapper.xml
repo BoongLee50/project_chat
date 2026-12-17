@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.moonlighttalk.server.push.mapper.PushTokenMapper">
+
+    <resultMap id="PushTargetMap" type="com.moonlighttalk.server.push.dto.PushTarget">
+        <constructor>
+            <arg column="token" javaType="java.lang.String"/>
+            <arg column="lang" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <delete id="deleteTokenOfOthers">
+        DELETE FROM push_tokens WHERE token = #{token} AND user_id != #{userId}
+    </delete>
+
+    <insert id="upsert">
+        INSERT INTO push_tokens (user_id, token, platform, lang)
+        VALUES (#{userId}, #{token}, #{platform}, #{lang})
+        ON DUPLICATE KEY UPDATE token = VALUES(token), platform = VALUES(platform), lang = VALUES(lang)
+    </insert>
+
+    <select id="findByUser" resultMap="PushTargetMap">
+        SELECT token, lang FROM push_tokens WHERE user_id = #{userId}
+    </select>
+
+    <delete id="deleteByUser">
+        DELETE FROM push_tokens WHERE user_id = #{userId}
+    </delete>
+
+    <delete id="deleteByToken">
+        DELETE FROM push_tokens WHERE token = #{token}
+    </delete>
+</mapper>

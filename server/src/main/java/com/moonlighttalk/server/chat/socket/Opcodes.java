@@ -12,6 +12,8 @@ public final class Opcodes {
     public static final String ROOM_SUBSCRIBE = "ROOM_SUBSCRIBE";
     public static final String CHAT_SEND = "CHAT_SEND";
     public static final String CHAT_READ = "CHAT_READ";
+    /** 앱이 화면에 떠 있는가 {@code {active}} — 내려가 있으면 대화 요청을 푸시로 보낸다(기획서 261215 4-3). */
+    public static final String APP_STATE = "APP_STATE";
 
     // S → C
     public static final String AUTH_OK = "AUTH_OK";
