@@ -11,10 +11,25 @@ import 'design_canvas.dart';
 ///
 /// 좌표는 시안(`달빛가든 화면_좌표값.png`)의 1080 캔버스 픽셀값을 그대로 옮겼다(2026-12-01 판 — 친구·프로필 아이콘이 커졌다).
 class MainBottomNav extends StatelessWidget {
-  const MainBottomNav({super.key, required this.selected, required this.onTap});
+  const MainBottomNav({
+    super.key,
+    required this.selected,
+    required this.onTap,
+    this.chatMark = false,
+  });
 
   final int selected;
   final ValueChanged<int> onTap;
+
+  /// [대화방] 아이콘 오른쪽 위의 **N마크** — 새 대화 신청이 왔다(기획서 261215 4-3).
+  /// 언제 켜고 끄는지는 셸이 정한다(`app/chat_request_mark.dart`).
+  final bool chatMark;
+
+  /// 그림은 대화방 목록 셀의 N과 같은 것(전달본 바이트까지 같다).
+  static const String _newMark = 'assets/images/scene_talk/talk_list/icon_newmark.png';
+
+  /// 시안 `달빛가든_대화 신청 수신 마크_좌표값.png`의 `552, 2315` — 외곽선(23, 2295) 기준.
+  static const Offset _newMarkAt = Offset(529, 20);
 
   /// 주메뉴 그림은 **달빛가든 폴더로 전달됐다**(전용이 아니라 모든 화면이 쓴다).
   static const String _dir = 'assets/images/scene_garden';
@@ -95,6 +110,12 @@ class MainBottomNav extends StatelessWidget {
               ),
               for (var i = 0; i < _specs.length; i++)
                 ..._itemLayers(context, i, fs),
+              if (chatMark)
+                Positioned(
+                  left: _newMarkAt.dx * fs,
+                  top: _newMarkAt.dy * fs,
+                  child: ArtImage(_newMark, width: 54, height: 55, scale: fs),
+                ),
               // 탭 영역은 그림 위치와 무관하게 **다섯 칸으로 균등 분할**한다.
               // 아이콘·글자 폭이 탭마다 달라 그대로 쓰면 누르기 어려운 칸이 생긴다.
               for (var i = 0; i < _specs.length; i++)

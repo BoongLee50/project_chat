@@ -10,6 +10,7 @@ import '../features/profile/presentation/screens/profile_screen.dart';
 import '../l10n/app_localizations.dart';
 import '../shared/widgets/confirm_dialog.dart';
 import '../shared/widgets/main_bottom_nav.dart';
+import 'chat_request_mark.dart';
 
 /// 지금 보이는 탭 번호.
 ///
@@ -100,6 +101,8 @@ class _MainShellState extends ConsumerState<MainShell> {
 
     // 프로필 탭은 주메뉴가 사라지고 화면 전체가 프로필이다(수정사항 20261212).
     final showNav = _index != MainTab.profile;
+    // 주메뉴가 숨어도 계속 지켜본다 — 프로필에서 돌아왔을 때 바로 보이게.
+    final chatMark = ref.watch(chatRequestMarkProvider);
 
     return PopScope(
       canPop: false,
@@ -124,7 +127,11 @@ class _MainShellState extends ConsumerState<MainShell> {
         bottomNavigationBar: showNav
             ? SafeArea(
                 top: false,
-                child: MainBottomNav(selected: _index, onTap: _select),
+                child: MainBottomNav(
+                  selected: _index,
+                  onTap: _select,
+                  chatMark: chatMark,
+                ),
               )
             : null,
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'design_canvas.dart';
+import 'popup_parts.dart';
 
 /// 🪟 **공용 확인 팝업** — 이 앱의 "묻고 답 받는" 팝업은 전부 이것 하나로 띄운다(사용자 2026-11-28).
 ///
@@ -40,11 +41,11 @@ class ConfirmDialog {
         title: title,
         message: message,
         buttons: [
-          _PopupButton.black(
+          PopupButton.black(
             label: yesLabel ?? l10n.commonYes,
             onTap: () => Navigator.of(ctx).pop(true),
           ),
-          _PopupButton.white(
+          PopupButton.white(
             label: noLabel ?? l10n.commonNo,
             onTap: () => Navigator.of(ctx).pop(false),
           ),
@@ -68,7 +69,7 @@ class ConfirmDialog {
         title: title,
         message: message,
         buttons: [
-          _PopupButton.black(
+          PopupButton.black(
             label: okLabel ?? l10n.commonConfirm,
             onTap: () => Navigator.of(ctx).pop(),
           ),
@@ -83,18 +84,9 @@ class ConfirmDialog {
   ) =>
       showDialog<T>(
         context: context,
-        // 시안의 회색 바탕(153,149,149) = 흰 화면 위 검정 40%.
-        barrierColor: const Color(0x66000000),
+        barrierColor: PopupColors.barrier,
         builder: builder,
       );
-}
-
-/// 시안 색.
-abstract final class _C {
-  static const title = Color(0xFF515152);
-  static const message = Color(0xFF4F4E4E);
-  static const onBlack = Colors.white;
-  static const onWhite = Color(0xFF333A4C);
 }
 
 class _PopupCard extends StatelessWidget {
@@ -108,11 +100,10 @@ class _PopupCard extends StatelessWidget {
   final String message;
   final List<Widget> buttons;
 
-  static const _frameAsset = 'assets/images/scene_popup/frame_popup.png';
-  static const double _cardW = 942;
+  static const double _cardW = PopupFrame.width;
 
   /// 카드 그림 그대로의 높이 — [네]/[아니요] · 제목이 있는 팝업.
-  static const double _fullH = 1059;
+  static const double _fullH = PopupFrame.imageHeight;
 
   /// 🆕 **확인 메시지 팝업**(제목 없는 [확인] 한 버튼) — 시안 `팝업창/확인 메세지 팝업/확인 메세지 팝업 양식.png`
   /// (2026-12-09, 938×602). 기획서 261207 2장: "확인 메시지 팝업은 기본적으로 이 형식".
@@ -132,7 +123,7 @@ class _PopupCard extends StatelessWidget {
           title!,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: _C.title,
+            color: PopupColors.title,
             fontSize: px(78),
             fontWeight: FontWeight.w700,
             height: 1.2,
@@ -147,7 +138,7 @@ class _PopupCard extends StatelessWidget {
         textAlign: TextAlign.start,
         textWidthBasis: TextWidthBasis.longestLine,
         style: TextStyle(
-          color: _C.message,
+          color: PopupColors.message,
           fontSize: px(65),
           height: 1.1,
         ),
@@ -166,7 +157,7 @@ class _PopupCard extends StatelessWidget {
       height: px(cardH),
       child: Stack(
         children: [
-          Positioned.fill(child: _frame(px(_cardW), px(_fullH), px(cardH))),
+          Positioned.fill(child: PopupFrame(height: cardH)),
           Padding(
             // 짧은 카드: 양식의 글 덩어리 가운데(≈180)가 버튼 위 칸 가운데에 오도록 위 여백을 작게.
             padding: _short
@@ -203,78 +194,6 @@ class _PopupCard extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Material(type: MaterialType.transparency, child: card),
-        ),
-      ),
-    );
-  }
-
-  /// 카드 그림을 [h] 높이로 그린다. 그림보다 낮으면 **위·아래 반쪽씩** 잘라 붙인다 —
-  /// 가운데는 흰 면뿐이라 이음매가 보이지 않고, 둥근 모서리는 늘거나 찌그러지지 않는다.
-  static Widget _frame(double w, double fullH, double h) {
-    Widget img() => Image.asset(_frameAsset, width: w, height: fullH, fit: BoxFit.fill);
-    if (h >= fullH) return img();
-    Widget half(Alignment a) => ClipRect(
-          child: OverflowBox(
-            alignment: a,
-            minHeight: fullH,
-            maxHeight: fullH,
-            child: img(),
-          ),
-        );
-    final top = h / 2;
-    return Column(
-      children: [
-        SizedBox(height: top, child: half(Alignment.topCenter)),
-        SizedBox(height: h - top, child: half(Alignment.bottomCenter)),
-      ],
-    );
-  }
-}
-
-/// 버튼 틀 그림(742×139, 글자 없음) 위에 폰트로 이름을 얹는다.
-class _PopupButton extends StatelessWidget {
-  const _PopupButton._(this.asset, this.textColor, this.label, this.onTap);
-
-  factory _PopupButton.black({required String label, required VoidCallback onTap}) =>
-      _PopupButton._('assets/images/scene_popup/button_popup_black.png', _C.onBlack, label, onTap);
-
-  factory _PopupButton.white({required String label, required VoidCallback onTap}) =>
-      _PopupButton._('assets/images/scene_popup/button_popup_white.png', _C.onWhite, label, onTap);
-
-  final String asset;
-  final Color textColor;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    double px(double v) => DesignCanvas.px(context, v);
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: px(742),
-          height: px(139),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned.fill(child: Image.asset(asset, fit: BoxFit.fill)),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: px(68),
-                  fontWeight: FontWeight.w700,
-                  height: 1.0,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

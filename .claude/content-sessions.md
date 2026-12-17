@@ -174,6 +174,10 @@
     카드는 **화면 아래쪽**(아래 여백 186), 버튼은 카드 아래에 붙는다. 글이 칸보다 길면 글만 줄어든다.
     🆕 **제목 없는 [확인] 한 버튼 = "확인 메시지 팝업"은 짧은 카드 942×602**(사용자 2026-12-09 · 시안 `팝업창/확인 메세지 팝업/확인 메세지 팝업 양식.png` · 기획서 261207 2장 "확인 메시지 팝업은 기본적으로 이 형식"). 제목이 있는 한 버튼은 보통 카드. 본문이 여러 줄이면 줄은 왼쪽 맞춤·덩어리는 가운데(양식대로).
     버튼 기본 이름 `commonYes`·`commonNo`·`commonConfirm`(네·아니요·확인 / はい·いいえ·確認). 상황에 맞는 이름은 `yesLabel`·`noLabel`·`okLabel`로 — **그 문구도 ko·ja 둘 다 ARB에.**
+  - 🆕 **얼굴 + 메시지 팝업은 `PersonPopup`**(2026-12-17, `lib/shared/widgets/person_popup.dart`) — 친구 신청·수락 · 대화 신청·대화 요청 수락이 함께 쓴다. 따로 그리지 말 것.
+    `PersonPopup.compose(...)` → 쓴 글(빈 글자일 수 있음), 닫으면 `null` · `PersonPopup.incoming(...)` → [수락] `true` / 흰 버튼 `false` / **바깥·뒤로는 `null`(거절로 다루지 말 것)**. 상대는 `PopupPerson(nickname, age, region: ProfileCatalog.regionLabel(…), photoUrl, female)`, 글자는 부르는 쪽이 ARB(ko·ja)에서.
+  - 🆕 높이가 다른 흰 팝업(신고 등)은 `popup_parts.dart`의 **`PopupFrame(height: 시안높이)` · `PopupButton.black/.white`** 로 — 카드·버튼 그림을 새로 들이지 않는다.
+  - 🆕 큰 글씨 한국어가 낱말 중간에서 줄이 바뀌면 **`keepKoreanWords(글)`**(`core/util/korean_wrap.dart`) — 보여 주는 글에만(저장·전송 금지).
   - 🚨 **새로 "묻는/알리는" 팝업을 만들 때 `showDialog`·`AlertDialog`로 따로 그리지 말 것.** 기획이 따로 그림을 준 특별한 팝업(상점 구매 완료, 신청 한마디 입력 등)만 예외.
   - 시안 `팝업창/사진 삭제 팝업/사진제거 팝업창_좌표값.png` 좌표(카드 (79, 1395) · 제목 78 · 본문 65 · 버튼 742×139 · 글자 68)를 맞춰 둠 — 바꾸면 모든 화면이 바뀐다(공용 파일)
 - 🚨 **앱은 세로 고정**(2026-10-05) — 폰을 눕혀도 돌지 않는다. `main.dart`(`setPreferredOrientations`) +

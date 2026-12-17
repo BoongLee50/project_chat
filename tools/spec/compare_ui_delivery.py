@@ -49,6 +49,15 @@ KOREAN_DIRS = {
     '팝업창/확인 메세지 팝업': 'scene_popup',
     # `포스트 앨범 등록 팝업`은 시안뿐(2026-12-02) — 그림이 오면 여기로(포스트 세션이 정함, 12-07)
     '팝업창/포스트 앨범 등록 팝업': 'scene_popup/album_register',
+    # 2026-12-16 흰 팝업 여덟 — 카드·버튼은 공용 사본, 얼굴·메시지 칸은 네 폴더가 같은 파일(PersonPopup)
+    '팝업창/친구 신청 팝업': 'scene_popup',
+    '팝업창/친구 수락 팝업': 'scene_popup',
+    '팝업창/대화 신청 팝업': 'scene_popup',
+    '팝업창/대화 요청 수락 팝업': 'scene_popup',
+    '팝업창/대화 신청 발송 확인 팝업': 'scene_popup',
+    '팝업창/사용자 신고 팝업': 'scene_popup',
+    '팝업창/사용자 차단 팝업': 'scene_popup',
+    '팝업창/대화방 나가기 팝업': 'scene_popup',
     '포스트 화면': 'scene_post',
     # 2026-12-01 `포스트 화면`이 화면별 하위 폴더로 나뉘었다 — 메인은 예전 그대로 `scene_post`.
     '포스트 화면/포스트 메인 화면': 'scene_post',
@@ -199,6 +208,11 @@ def describe_change(src, dst):
 # - **그 폴더 판만 바뀌어 오면** `🟠 공용 그림 다름`으로 따로 알린다 — 고치면 그 한 벌을 쓰는 화면이 **전부** 바뀐다.
 #   두 화면이 같이 바뀌어도 되는지 보고, 안 되면 그때 따로 들여 가른다(그리고 이 표에서 그 줄을 지운다).
 SHARED = {
+    # 주메뉴 [대화방] N마크 = 대화방 셀의 N(2026-12-17)
+    'scene_garden/icon_newmark.png': 'scene_talk/talk_list/icon_newmark.png',
+    # 신고 팝업의 동그란 체크 둘 = 약관 동의 것(2026-12-16)
+    'scene_popup/button_profile_agreement.png': 'scene_login/terms/button_profile_agreement.png',
+    'scene_popup/button_profile_disagreement.png': 'scene_login/terms/button_profile_disagreement.png',
     # 새 프로필 UI(2026-12-07, 프로필) — 편집 화면은 온보딩 그림을 그대로 쓴다. [완료]는 로그인 STEP 7 폴더에 먼저 왔다(12-02).
     'scene_profile/main/button_back.png': 'scene_talk/application_received/button_back.png',
     'scene_profile/nickname/button_back.png': 'scene_talk/application_received/button_back.png',
