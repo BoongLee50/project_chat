@@ -1717,12 +1717,6 @@ abstract class L10n {
   /// **'대화 신청'**
   String get postInfoRequestChat;
 
-  /// No description provided for @profileViewTalk.
-  ///
-  /// In ko, this message translates to:
-  /// **'대화하기'**
-  String get profileViewTalk;
-
   /// No description provided for @postInfoFriendAdd.
   ///
   /// In ko, this message translates to:

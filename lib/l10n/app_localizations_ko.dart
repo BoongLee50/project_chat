@@ -892,9 +892,6 @@ class L10nKo extends L10n {
   String get postInfoRequestChat => '대화 신청';
 
   @override
-  String get profileViewTalk => '대화하기';
-
-  @override
   String get postInfoFriendAdd => '친구 신청';
 
   @override

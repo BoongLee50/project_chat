@@ -20,7 +20,7 @@ import '../providers/post_info_provider.dart';
 ///
 /// 🚨 **내 [미리 보기]와 같은 창이다**(기획 2026-10-04 — "다른 유저가 나의 프로필을 눌렀을 때도
 /// 출력되는 창"). 그래서 그림은 프로필 쪽 [ProfilePreviewView] 하나를 함께 쓰고,
-/// 여기는 **남의 것일 때만 붙는 하단 버튼**([대화하기]/[친구 신청])만 더한다.
+/// 여기는 **남의 것일 때만 붙는 하단 버튼**([대화 신청]/[친구 신청])만 더한다.
 /// - 사진: **프로필 사진**(포스트 사진이 아니다) → 열람 제한과 무관하다
 Future<void> showProfileView(BuildContext context, String targetUserId) {
   return Navigator.of(context).push(
@@ -200,6 +200,7 @@ ProfileViewAction profileViewActionOf(PostInfo info, {String? myUserId}) {
 ///
 /// 시안 `채팅창/채팅창_프로필 보기 화면`(2026-12-16): 글자 없는 검은 긴 버튼 `button_longframe`
 /// (131, 2327 · 808×139)에 **폰트 글자**를 얹는다 — 한·일이 문구만으로 바뀐다.
+/// 글자는 시안의 "대화하기"가 아니라 기획서대로 **[대화 신청]**(사용자 2026-12-17 — 누르면 신청을 보내는 것이라서).
 class _Action extends StatelessWidget {
   const _Action({
     required this.action,
@@ -262,7 +263,7 @@ class _Action extends StatelessWidget {
                       ProfileViewAction.friendPending =>
                         l10n.postInfoFriendPending,
                       ProfileViewAction.requestFriend => l10n.postInfoFriendAdd,
-                      _ => l10n.profileViewTalk,
+                      _ => l10n.postInfoRequestChat,
                     },
                     maxLines: 1,
                     style: TextStyle(

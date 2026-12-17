@@ -889,9 +889,6 @@ class L10nJa extends L10n {
   String get postInfoRequestChat => 'トーク申請';
 
   @override
-  String get profileViewTalk => 'トークする';
-
-  @override
   String get postInfoFriendAdd => '友達申請';
 
   @override
