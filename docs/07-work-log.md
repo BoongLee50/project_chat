@@ -461,6 +461,7 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 - 보고 있는 방은 목록에서도 바로 읽음(`ChatRoomsController.enterRoom/leaveRoom`) — 서버가 읽음을 적기 전에 목록이 먼저 와도 N이 안 켜진다.
 - 🚨 함께 찾음: **한 번 들어간 방은 나온 뒤에 온 메시지까지 읽음으로 보내** N이 안 켜졌다(`chatMessagesProvider`가 계속 살아 있어서). → `autoDispose`. 들어올 때마다 새로 읽고 구독하며, 보내는 중에 나가도 끝까지 보낸다(`_keepUntil`).
 - 확인: `test/chat_rooms_refresh_test.dart` 4개(앞의 셋은 고치기 전에 실패) · 앱 시험 162 · 에뮬+로컬 서버에서 상대가 보낸 글로 네 경우.
+- 📦 빌드 `20261224-2.apk`를 드라이브에 올림(커밋 fc18d1e — 수정사항 12-24 전부 + 이 고침, 폴더에 3개).
 
 ### 2026-12-24 [그 외] — 수정사항 12-24 뒤 전체 확인
 
