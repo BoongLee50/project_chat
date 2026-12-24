@@ -27,6 +27,15 @@ class PostArt {
   static const String emptyBackground = '$_dir/back_nopost.png';
   static const Size emptySize = Size(1022, 1790);
 
+  /// 둘째 칸부터의 빈 칸 — [emptyBackground] 한국어판에서 **글자 세 줄만 지운 그림**(같은 규격, 카메라는 남김).
+  /// 문구는 폰트로 얹는다(ARB `homeEmptySlotHint` — 수정사항 12-24의 임시 문구, 정식은 나중 기획안).
+  /// 📌 전달받은 그림이 아니라 여기서 만든 것이다 — 원본 배경이 바뀌면 다시 만들거나 그림을 받을 것.
+  static const String emptyBlankBackground = '$_dir/back_nopost_blank.jpg';
+
+  /// 문구 한 줄의 자리 — 원본의 첫 줄(「오늘의 포스트를 시작하려면」)과 같은 높이·크기.
+  static const Rect emptySlotTextRect = Rect.fromLTWH(111, 610, 800, 80);
+  static const double emptySlotFontSize = 44;
+
   static const String title = '$_dir/title_post.png';
   static const Size titleSize = Size(232, 66);
   /// 참고화면 실측 104(좌표값 표기는 106). 머리글 칸은 [DesignCanvas.headerTop](102)에서 시작한다.

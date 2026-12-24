@@ -307,6 +307,9 @@ class L10nKo extends L10n {
   String get homeEmptyHint => '달빛 아래의 지금을 포스트해 보세요.\n새로운 대화의 시작이 될 수 있어요.';
 
   @override
+  String get homeEmptySlotHint => '사진을 추가해주세요';
+
+  @override
   String get homeAlbumPass => '포스트 앨범';
 
   @override

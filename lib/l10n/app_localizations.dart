@@ -673,6 +673,12 @@ abstract class L10n {
   /// **'달빛 아래의 지금을 포스트해 보세요.\n새로운 대화의 시작이 될 수 있어요.'**
   String get homeEmptyHint;
 
+  /// No description provided for @homeEmptySlotHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 추가해주세요'**
+  String get homeEmptySlotHint;
+
   /// No description provided for @homeAlbumPass.
   ///
   /// In ko, this message translates to:

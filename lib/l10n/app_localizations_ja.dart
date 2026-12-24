@@ -306,6 +306,9 @@ class L10nJa extends L10n {
   String get homeEmptyHint => '月明かりの下の今をポストしてみましょう。\n新しい会話のきっかけになるかもしれません。';
 
   @override
+  String get homeEmptySlotHint => '写真を追加してください';
+
+  @override
   String get homeAlbumPass => 'ポストアルバム';
 
   @override

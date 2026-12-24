@@ -346,6 +346,9 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
     if (_busy || _photos.isEmpty) return;
     // Plan_4에서 확인 팝업이 생겼다 — 사진 삭제는 되돌릴 수 없다.
     // 제목 「사진 삭제」는 시안(`팝업창/사진 삭제 팝업`), 본문은 기획서 3-1 문구(공통 규칙 §5 문구 정본).
+    // 지울 사진은 **묻기 전에** 정한다 — 팝업이 떠 있는 동안 앱에 복귀하면 목록이 새로 읽혀
+    // (18시가 지났으면 비어서) 엉뚱한 사진을 지우거나 빈 목록에서 고르게 된다.
+    final target = _photos[_index.clamp(0, _photos.length - 1)];
     final l10n = L10n.of(context);
     final ok = await ConfirmDialog.show(
       context,
@@ -354,7 +357,6 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
-    final target = _photos[_index.clamp(0, _photos.length - 1)];
     final error = await ref
         .read(myPostProvider.notifier)
         .deletePhoto(target.id);
@@ -453,7 +455,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
             else
               // 빈 칸 — 누르면 [사진 선택] → [사진 편집] → 이 칸에 등록. 사진이 있으면
               // 왼쪽 끝(30%)은 앞 사진으로 돌아간다(오른쪽은 더 갈 칸이 없다).
-              // 흰 안내 문구는 빈 상태 그림에 들어 있다 — 새 문구는 기획 확인 중(수정사항 20261212).
+              // 문구는 첫 칸(빈 포스트)과 둘째 칸부터가 다르다(수정사항 20261224).
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (details) {
@@ -464,7 +466,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
                   }
                   _captureOrExplain();
                 },
-                child: const _EmptyPhoto(),
+                child: hasPhoto ? const _EmptySlot() : const _EmptyPhoto(),
               ),
 
             // 가독성 스크림 — 위아래 글자가 사진에 묻히지 않게.
@@ -942,6 +944,51 @@ class _EmptyPhoto extends StatelessWidget {
       fit: BoxFit.cover,
       alignment: Alignment.center,
       filterQuality: FilterQuality.medium,
+    );
+  }
+}
+
+/// 사진이 있을 때 그 뒤에 붙는 빈 칸(둘째 칸부터) — 「사진을 추가해주세요」.
+///
+/// 수정사항 20261224의 **임시 문구**다. 정식 문구가 오면 ARB `homeEmptySlotHint`만 바꾼다.
+class _EmptySlot extends StatelessWidget {
+  const _EmptySlot();
+
+  @override
+  Widget build(BuildContext context) {
+    // 그림과 글자를 **한 판(원본 규격)**으로 묶어 늘린다 — 카드 비율이 달라 위아래가 잘려도 글자가 카메라를 따라간다.
+    return FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox.fromSize(
+        size: PostArt.emptySize,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              PostArt.emptyBlankBackground,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
+            ),
+            Positioned.fromRect(
+              rect: PostArt.emptySlotTextRect,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  L10n.of(context).homeEmptySlotHint,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: PostArt.emptySlotFontSize,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -96,6 +96,7 @@
   "homePullToRefresh": "下に引いて更新してください。",
   "homeEmptyGreeting": "{nickname}さん",
   "homeEmptyHint": "月明かりの下の今をポストしてみましょう。\n新しい会話のきっかけになるかもしれません。",
+  "homeEmptySlotHint": "写真を追加してください",
   "homeAlbumPass": "ポストアルバム",
   "homeAlbumPassRemaining": "残り{days}日",
   "homeAlbumPassMaxPhotos": "最大{count}枚まで登録可能",
