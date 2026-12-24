@@ -133,11 +133,19 @@ class _FriendGrid extends StatelessWidget {
     final list = friends.valueOrNull ?? const <Friend>[];
 
     if (friends.isLoading && list.isEmpty) return const CellLoading();
-    if (friends.hasError && list.isEmpty) {
-      return CellEmpty(message: l10n.friendsLoadFailed);
-    }
     if (list.isEmpty) {
-      return CellEmpty(message: '${l10n.friendsEmpty}\n${l10n.friendsEmptyHint}');
+      // 탭 아래 여백(45)은 격자가 품고 있다 — 안내 글만 뜰 때는 여기서 넣어야
+      // [받은 신청]·대화방의 빈 화면과 글 높이가 같다.
+      return Padding(
+        padding: EdgeInsets.only(
+          top: (499 - 356 - TalkArt.tabSize.height) * s,
+        ),
+        child: CellEmpty(
+          message: friends.hasError
+              ? l10n.friendsLoadFailed
+              : '${l10n.friendsEmpty}\n${l10n.friendsEmptyHint}',
+        ),
+      );
     }
 
     return GridView.builder(
