@@ -221,9 +221,8 @@ def describe_change(src, dst):
 SHARED = {
     # 주메뉴 [대화방] N마크 = 대화방 셀의 N(2026-12-17)
     'scene_garden/icon_newmark.png': 'scene_talk/talk_list/icon_newmark.png',
-    # 받은 신청 상세의 `<` · 로고 = 프로필 미리보기 것(2026-12-17)
+    # 받은 신청 상세의 `<` = 프로필 미리보기 것(2026-12-17). 로고는 12-23 수정사항으로 빠졌다
     'scene_talk/application_received/button_previewback.png': 'scene_profile/preview/button_previewback.png',
-    'scene_talk/application_received/title_appmains.png': 'scene_profile/preview/title_appmains.png',
     # 신고 팝업의 동그란 체크 둘 = 약관 동의 것(2026-12-16)
     'scene_popup/button_profile_agreement.png': 'scene_login/terms/button_profile_agreement.png',
     'scene_popup/button_profile_disagreement.png': 'scene_login/terms/button_profile_disagreement.png',

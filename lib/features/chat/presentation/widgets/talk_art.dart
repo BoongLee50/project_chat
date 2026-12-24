@@ -159,16 +159,10 @@ class RequestDetailArt {
   static const String _recv = 'assets/images/scene_talk/application_received';
   static const String _preview = 'assets/images/scene_profile/preview';
 
-  // 머리 줄 — `<`와 로고는 프로필 미리보기와 같은 그림(SHARED).
+  // 머리 줄 — `<`는 프로필 미리보기와 같은 그림(SHARED). 로고는 없다(수정사항 12-23).
   static const String back = '$_preview/button_previewback.png';
   static const Size backSize = Size(60, 101);
   static const Offset backAt = Offset(65, 134);
-  static const String logo = '$_preview/title_appmains.png';
-  static const Size logoSize = Size(371, 95);
-
-  /// 한국어는 새 로고(12-24 시안 204,140), 일본어는 새 판이 올 때까지 옛 로고·옛 자리.
-  static Offset logoAt(bool ja) =>
-      ja ? const Offset(217, 134) : const Offset(204, 140);
 
   /// [프로필] — 한국어 291×103(758,137) · 일본어 333×103(714,137). **오른쪽 선이 같다.**
   static const String profile = '$_recv/button_chatprofile.png';

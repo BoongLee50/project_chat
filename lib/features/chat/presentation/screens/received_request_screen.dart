@@ -25,7 +25,7 @@ import 'chat_screen.dart';
 
 /// 받은 신청 상세 — 기획서 261215 6-2의 **[포스트 정보]**(시안 `대화방_받은신청 상세정보`, 2026-12-17).
 ///
-/// 흰 전체 화면: `<` · 로고 · `[프로필]` / **포스트 사진**(좌우로 넘긴다, `1/9` · 이름·나이 · 나라·지역) /
+/// 흰 전체 화면: `<` · `[프로필]` / **포스트 사진**(좌우로 넘긴다, `1/9` · 이름·나이 · 나라·지역) /
 /// `[원문]` · **신청 한마디** / `[✕ 거절하기]` · `[💬 대화하기]`.
 ///
 /// - 🚨 **번역은 무조건 공짜**(기획사항 2026-09-19). 서버 scope `REQUEST`로 부른다 — 쿼터를 세지 않는다.
@@ -279,7 +279,8 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
   }
 }
 
-/// 머리 줄 — `<` · 로고 · `[프로필]`. 아래 끝이 사진 윗변(305)이다.
+/// 머리 줄 — `<` · `[프로필]`. 아래 끝이 사진 윗변(305)이다.
+/// 로고는 뺐다(수정사항 12-23 "타이틀 아이콘 제거").
 class _Header extends StatelessWidget {
   const _Header({required this.drop, required this.onProfile});
 
@@ -292,23 +293,11 @@ class _Header extends StatelessWidget {
     final s = DesignCanvas.scaleOf(context);
     // `<`가 가늘어 손가락이 빗나가기 쉽다 — 누르는 자리만 넓히고 그림은 시안 자리에 둔다.
     const pad = 30.0;
-    final logoAt = RequestDetailArt.logoAt(
-      Localizations.localeOf(context).languageCode == 'ja',
-    );
 
     return SizedBox(
       height: RequestDetailArt.photoTop * s + drop,
       child: Stack(
         children: [
-          Positioned(
-            left: logoAt.dx * s,
-            top: logoAt.dy * s + drop,
-            child: ArtImage(
-              RequestDetailArt.logo,
-              width: RequestDetailArt.logoSize.width,
-              height: RequestDetailArt.logoSize.height,
-            ),
-          ),
           Positioned(
             left: (RequestDetailArt.backAt.dx - pad) * s,
             top: (RequestDetailArt.backAt.dy - pad) * s + drop,

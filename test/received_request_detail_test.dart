@@ -148,7 +148,11 @@ void main() {
     }
 
     at(art(RequestDetailArt.back), 65, 134);
-    at(art(RequestDetailArt.logo), 204, 140);
+    // 로고는 없다(수정사항 12-23 "타이틀 아이콘 제거").
+    expect(
+      art('assets/images/scene_profile/preview/title_appmains.png'),
+      findsNothing,
+    );
     at(art(RequestDetailArt.profile), 758, 137);
     at(art(RequestDetailArt.viewOriginal), 65, 1879);
     at(art(RequestDetailArt.refuse), 214, 2292);
@@ -157,16 +161,21 @@ void main() {
     expect(find.text('한국, 서울특별시'), findsOneWidget);
   });
 
-  testWidgets('일본어 로고는 새 판이 올 때까지 옛 자리', (t) async {
+  testWidgets('일본어 — 로고 없음 · [프로필]은 714에서 시작', (t) async {
     await open(t, lang: 'ja');
     await shot(t, 'detail_ja');
+    expect(
+      art('assets/images/scene_profile/preview/ja/title_appmains.png'),
+      findsNothing,
+    );
     final r = rect(
       t,
-      art('assets/images/scene_profile/preview/ja/title_appmains.png'),
+      art(
+        'assets/images/scene_talk/application_received/ja/button_chatprofile.png',
+      ),
     );
-    expect(r.left, closeTo(217, 2));
-    expect(r.top, closeTo(134, 2));
-    expect(r.width, closeTo(365, 2));
+    expect(r.left, closeTo(714, 2));
+    expect(r.top, closeTo(137, 2));
   });
 
   testWidgets('[원문] — 번역문이 기본, 누르면 원문, 다시 누르면 번역문', (t) async {
