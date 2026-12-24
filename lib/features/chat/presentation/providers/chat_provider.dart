@@ -9,12 +9,16 @@ import '../../data/models/chat_models.dart';
 
 /// 대화방 목록(매칭 대화). 소켓 이벤트가 오면 자동 갱신된다.
 class ChatRoomsController extends AsyncNotifier<List<ChatRoomSummary>> {
+  /// 지금 채팅창을 보고 있는 방 — 서버가 읽음을 적기 전에 목록이 먼저 읽혀 와도 N을 켜지 않는다.
+  String? _openRoomId;
+
   @override
   Future<List<ChatRoomSummary>> build() async {
     // 방 상태 변화·새 메시지·미확인 수 변경 시 목록을 다시 읽는다.
     final sub = ref.listen(socketPacketProvider, (previous, next) {
       final op = next.valueOrNull?.op;
       if (op == Op.chatRecv ||
+          op == Op.chatSentAck || // 내가 보낸 것도 마지막 글 · 시간 · 순서를 바꾼다.
           op == Op.roomState ||
           op == Op.unreadCount ||
           op == Op.chatReqIncoming ||
@@ -26,11 +30,33 @@ class ChatRoomsController extends AsyncNotifier<List<ChatRoomSummary>> {
     });
     ref.onDispose(sub.close);
 
-    return ref.read(chatApiProvider).rooms();
+    return _load();
   }
 
   Future<void> refresh() async {
-    state = await AsyncValue.guard(() => ref.read(chatApiProvider).rooms());
+    state = await AsyncValue.guard(_load);
+  }
+
+  Future<List<ChatRoomSummary>> _load() async =>
+      _readOpenRoom(await ref.read(chatApiProvider).rooms());
+
+  List<ChatRoomSummary> _readOpenRoom(List<ChatRoomSummary> rooms) => [
+    for (final r in rooms) r.roomId == _openRoomId ? r.asRead() : r,
+  ];
+
+  /// 채팅창이 열렸다. 목록에는 [showOpenRoomRead]가 반영한다.
+  void enterRoom(String roomId) => _openRoomId = roomId;
+
+  /// 채팅창이 닫혔다 — 이제부터 이 방에 오는 메시지는 안 읽은 것이다.
+  void leaveRoom(String roomId) {
+    if (_openRoomId == roomId) _openRoomId = null;
+  }
+
+  /// 보고 있는 방의 N을 목록에서 끈다.
+  void showOpenRoomRead() {
+    final rooms = state.valueOrNull;
+    if (rooms == null || _openRoomId == null) return;
+    state = AsyncValue.data(_readOpenRoom(rooms));
   }
 }
 
@@ -51,11 +77,16 @@ final receivedRequestsProvider = FutureProvider<List<ChatRequest>>((ref) {
 });
 
 /// 채팅방 하나의 메시지 목록 — 히스토리(REST) + 실시간 수신(소켓)을 합친다.
+///
+/// 🚨 **채팅창을 닫으면 함께 사라져야 한다**(autoDispose). 살아 있으면 방에서 나온 뒤에 온 메시지까지
+/// 읽음으로 보내 [대화 목록]에 N이 안 켜진다(2026-12-24 전체 확인에서 찾음).
 class ChatMessagesController
-    extends FamilyAsyncNotifier<List<ChatMessage>, String> {
+    extends AutoDisposeFamilyAsyncNotifier<List<ChatMessage>, String> {
   @override
   Future<List<ChatMessage>> build(String roomId) async {
     final socket = ref.read(socketClientProvider);
+    final rooms = ref.read(chatRoomsProvider.notifier)..enterRoom(roomId);
+    ref.onDispose(() => rooms.leaveRoom(roomId));
 
     // 방 구독(서버가 읽음 처리도 함께 수행).
     socket.send(Op.roomSubscribe, {'roomId': roomId});
@@ -75,7 +106,9 @@ class ChatMessagesController
     });
     ref.onDispose(sub.close);
 
-    return ref.read(chatApiProvider).messages(roomId);
+    final messages = await ref.read(chatApiProvider).messages(roomId);
+    rooms.showOpenRoomRead();
+    return messages;
   }
 
   void _append(ChatMessage message) {
@@ -89,7 +122,9 @@ class ChatMessagesController
   Future<ApiException?> send(String body, String myUserId) async {
     final text = body.trim();
     if (text.isEmpty) return null;
-    return _deliver(ChatMessageType.text, {'body': text}, myUserId);
+    return _keepUntil(
+      () => _deliver(ChatMessageType.text, {'body': text}, myUserId),
+    );
   }
 
   /// 음성 메시지 전송 — 파일을 먼저 올리고, 받은 key를 소켓으로 보낸다.
@@ -100,7 +135,7 @@ class ChatMessagesController
     required List<int> bytes,
     required int durationMs,
     required String myUserId,
-  }) async {
+  }) => _keepUntil(() async {
     final String audioKey;
     try {
       audioKey = await ref
@@ -113,7 +148,7 @@ class ChatMessagesController
       'audioKey': audioKey,
       'audioDurationMs': durationMs,
     }, myUserId);
-  }
+  });
 
   /// 사진 메시지 전송(수정사항 12-24) — 순서는 [sendVoice]와 같다.
   /// 가로·세로를 함께 보내 받는 쪽이 사진을 받기 전에 자리를 잡게 한다.
@@ -122,7 +157,7 @@ class ChatMessagesController
     required int width,
     required int height,
     required String myUserId,
-  }) async {
+  }) => _keepUntil(() async {
     final String imageKey;
     try {
       imageKey = await ref
@@ -136,6 +171,16 @@ class ChatMessagesController
       'imageWidth': width,
       'imageHeight': height,
     }, myUserId);
+  });
+
+  /// 보내는 중에 채팅창을 닫아도 끝까지 보낸다 — 사진·음성은 올리는 데 시간이 걸린다.
+  Future<T> _keepUntil<T>(Future<T> Function() work) async {
+    final link = ref.keepAlive();
+    try {
+      return await work();
+    } finally {
+      link.close();
+    }
   }
 
   /// 소켓으로 보내고, 서버가 확정한 id·시각으로 목록에 넣는다(낙관적 표시 대신 정확성 우선).
@@ -192,7 +237,7 @@ class ChatMessagesController
 }
 
 final chatMessagesProvider =
-    AsyncNotifierProvider.family<
+    AsyncNotifierProvider.autoDispose.family<
       ChatMessagesController,
       List<ChatMessage>,
       String

@@ -55,6 +55,26 @@ class ChatRoomSummary {
     _ => '',
   };
 
+  /// 다 읽은 방 — 안 읽은 수만 0으로.
+  ChatRoomSummary asRead() => unreadCount == 0
+      ? this
+      : ChatRoomSummary(
+          roomId: roomId,
+          type: type,
+          partnerId: partnerId,
+          partnerNickname: partnerNickname,
+          unreadCount: 0,
+          partnerAge: partnerAge,
+          partnerCountry: partnerCountry,
+          partnerPhotoUrl: partnerPhotoUrl,
+          partnerGender: partnerGender,
+          lastMessage: lastMessage,
+          lastMessageType: lastMessageType,
+          lastMessageAt: lastMessageAt,
+          partnerOnline: partnerOnline,
+          friendRelation: friendRelation,
+        );
+
   factory ChatRoomSummary.fromJson(Map<String, dynamic> json) =>
       ChatRoomSummary(
         roomId: json['roomId'] as String,
