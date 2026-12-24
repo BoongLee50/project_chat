@@ -111,23 +111,27 @@ class _BodyState extends ConsumerState<_Body> {
         .read(friendActionsProvider)
         .request(_info.userId, message: message.isEmpty ? null : message);
     if (!mounted) return;
-    _notice(error == null ? l10n.friendsRequestSent : errorMessage(l10n, error));
+    _notice(
+      error == null ? l10n.friendsRequestSent : errorMessage(l10n, error),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // `[원문보기]`는 **상대와 내 나라가 다를 때만 눌린다** — 같으면 흐리게 자리만(2026-10-05).
-    // 어느 한쪽 나라를 모르면 누를 수 있게 둔다(못 누르는 이유를 댈 수 없다).
+    // `[원문보기]`는 **상대와 내 나라가 다를 때만 보인다**(기획 답 2026-12-24 — 같은 나라는 미노출).
+    // 어느 한쪽 나라를 모르면 보인다.
     final myCountry = ref.watch(sessionProvider).profile?.country;
     final partnerCountry = _info.country;
-    final viewOriginalEnabled = myCountry == null || partnerCountry == null
-        ? true
-        : myCountry != partnerCountry;
+    final showViewOriginal =
+        myCountry == null ||
+        partnerCountry == null ||
+        myCountry != partnerCountry;
 
     return ProfilePreviewView(
-      viewOriginalEnabled: viewOriginalEnabled,
+      showViewOriginal: showViewOriginal,
       data: ProfilePreviewData(
         nickname: _info.nickname,
+        gender: _info.gender,
         age: _info.age,
         country: _info.country,
         online: _info.online,

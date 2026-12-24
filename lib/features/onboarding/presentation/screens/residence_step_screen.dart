@@ -18,12 +18,12 @@ import '../widgets/onboarding_frame.dart';
 /// 세 줄: **거주 국가 · 거주 지역 · 세부 지역**. 칸 그림은 고른 줄이 보라(`selectregion`), 안 고른 줄이 회색.
 /// 이름표·값은 글자다. 줄을 누르면 고르는 시트가 뜬다(🚧 시트 그림은 아직 없다 — 코드로 그린다).
 ///
-/// - 거주 국가는 처음에 **앱 언어의 나라**로 골라 둔다(한국어 → 한국, 그 밖 → 일본). 바꿀 수 있다 —
+/// - 거주 국가도 지역·세부처럼 **「선택해 주세요」로 시작**한다(수정사항 20261224 — 앱 언어의 나라로 채워 두던 것을 없앰).
 ///   이것이 `users.country`가 되고, 앱 언어(타이틀 버튼)와는 다른 것이다.
 /// - 지역·세부 지역은 프로필 **활동 지역**과 같은 3단계 목록(`ProfileCatalog.areasOf`, 드라이브 `region_options.xlsx`,
 ///   2026-11-28)이고, **세부 지역 코드**가 활동 지역 1곳으로 저장된다(남이 보는 프로필도 나중에 세부까지 보여 준다).
-/// - 순서를 지킨다: 나라를 바꾸면 지역·세부가, 지역을 바꾸면 세부가 비워진다. 지역을 안 고르고 세부를 누르면
-///   막지 않고 먼저 지역을 고르라고 말한다. 세 줄을 다 골라야 넘어간다.
+/// - 순서를 지킨다: 나라를 바꾸면 지역·세부가, 지역을 바꾸면 세부가 비워진다. 앞 줄을 안 고르고 다음 줄을 누르면
+///   막지 않고 먼저 고를 것(나라 · 지역)을 말한다. 세 줄을 다 골라야 넘어간다.
 ///
 /// [edit]면 **프로필 [거주 지역 수정]**(`프로필 화면. 프로필_거주지역 수정 화면`, 2026-12-07) — 지금 나라·지역·세부를 채워 열고,
 /// 같은 규칙(세 줄 다)을 거쳐 [완료]에서 `PUT /me/residence`(나라 + 세부 지역 한 곳)로 저장하고 닫는다.
@@ -59,14 +59,7 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
           (code == null ? null : ProfileCatalog.countryOf(code));
       _region = code == null ? null : ProfileCatalog.areaOf(code)?.code;
       _place = code == null ? null : ProfileCatalog.placeOf(code)?.code;
-      return;
     }
-    // 첫 진입이면 앱 언어의 나라로 골라 둔다(첫 프레임 뒤 — build 중 상태 변경 금지).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || ref.read(onboardingProvider).country != null) return;
-      final ko = Localizations.localeOf(context).languageCode == 'ko';
-      ref.read(onboardingProvider.notifier).setCountry(ko ? 'KR' : 'JP');
-    });
   }
 
   Future<String?> _pick(List<(String, String)> options, String? current) {
@@ -157,7 +150,10 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
     }
 
     Future<void> pickRegion() async {
-      if (country == null) return;
+      if (country == null) {
+        notice(l10n.onboardingMsgCountry);
+        return;
+      }
       final code = await _pick([
         for (final area in ProfileCatalog.areasOf(country))
           (area.code, ProfileCatalog.areaLabel(l10n, area.code)),
@@ -166,6 +162,10 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
     }
 
     Future<void> pickDetail() async {
+      if (country == null) {
+        notice(l10n.onboardingMsgCountry);
+        return;
+      }
       final area = region == null ? null : ProfileCatalog.areaOf(region);
       if (area == null) {
         notice(l10n.onboardingResidenceRegionFirst);
@@ -216,7 +216,7 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
           ? Navigator.of(context).pop()
           : context.go(Routes.onboardingBirth),
       onNext: () async {
-        // 기획서 261128 MSG5 · 6 · 7(국가는 앱 언어의 나라로 미리 골라 두어 MSG5는 거의 안 나온다 — 사용자 2026-11-28).
+        // 기획서 261128 MSG5 · 6 · 7.
         if (country == null) return l10n.onboardingMsgCountry;
         if (region == null) return l10n.onboardingMsgRegion;
         if (place == null) return l10n.onboardingMsgDetail;

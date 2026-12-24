@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/person_face.dart';
 import '../../../chat/presentation/widgets/talk_art.dart';
 import '../../../garden/presentation/widgets/garden_art.dart';
 import '../../../onboarding/presentation/screens/interest_step_screen.dart';
@@ -15,6 +16,7 @@ import '../../data/models/profile_catalog.dart';
 class ProfilePreviewData {
   const ProfilePreviewData({
     required this.nickname,
+    this.gender,
     this.age,
     this.country,
     this.online = false,
@@ -25,6 +27,9 @@ class ProfilePreviewData {
   });
 
   final String nickname;
+
+  /// MALE | FEMALE — 큰 사진이 없을 때 얼굴 그림을 고른다.
+  final String? gender;
   final int? age;
 
   /// KR | JP
@@ -62,17 +67,16 @@ class ProfilePreviewView extends StatefulWidget {
     required this.data,
     this.onBack,
     this.bottom,
-    this.viewOriginalEnabled,
+    this.showViewOriginal = false,
   });
 
   final ProfilePreviewData data;
   final VoidCallback? onBack;
   final Widget? bottom;
 
-  /// `[원문보기]` — **남의 프로필일 때만** 준다(`null`이면 버튼이 없다 = 내 미리 보기).
-  /// `true`면 상대와 내 나라가 달라 누를 수 있고, `false`면 같은 나라라 흐리게 자리만 지킨다
-  /// (대화방·친구의 `[원문보기]`와 같은 규칙, 2026-10-05 사용자 결정).
-  final bool? viewOriginalEnabled;
+  /// `[원문보기]`를 보이는가 — **남의 프로필이고 나라가 다를 때만**(내 미리 보기와 같은 나라 사람은 안 보인다,
+  /// 기획 답 2026-12-24 — 10-05의 "같은 나라면 흐리게"를 뒤집음).
+  final bool showViewOriginal;
 
   static const _dir = 'assets/images/scene_profile/preview';
 
@@ -215,7 +219,7 @@ class _ProfilePreviewViewState extends State<ProfilePreviewView> {
                       child: _Body(
                         data: data,
                         detail: _detail,
-                        viewOriginalEnabled: widget.viewOriginalEnabled,
+                        showViewOriginal: widget.showViewOriginal,
                         onDetail: () => _showDetail(s),
                       ),
                     ),
@@ -246,13 +250,13 @@ class _Body extends StatelessWidget {
     required this.data,
     required this.detail,
     required this.onDetail,
-    this.viewOriginalEnabled,
+    required this.showViewOriginal,
   });
 
   final ProfilePreviewData data;
   final bool detail;
   final VoidCallback onDetail;
-  final bool? viewOriginalEnabled;
+  final bool showViewOriginal;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +294,7 @@ class _Body extends StatelessWidget {
             onDetail: detail || !hasDetail ? null : onDetail,
           ),
         ),
-        if (viewOriginalEnabled != null) ...[
+        if (showViewOriginal) ...[
           // 소개 바로 위 오른쪽 — 번역되는 글(자기소개)에 붙는 버튼이다. 시안에는 자리가 없어
           // 대화방·친구 팝업처럼 글 위 줄에 둔다.
           SizedBox(height: 30 * s),
@@ -298,13 +302,13 @@ class _Body extends StatelessWidget {
             padding: EdgeInsets.only(right: 29 * s),
             child: Align(
               alignment: Alignment.centerRight,
-              child: _ViewOriginalButton(enabled: viewOriginalEnabled!),
+              child: const _ViewOriginalButton(),
             ),
           ),
         ],
         if (hasIntro) ...[
           // 카드 아랫변(1874) → 소개(1953).
-          SizedBox(height: (viewOriginalEnabled == null ? 79 : 24) * s),
+          SizedBox(height: (showViewOriginal ? 24 : 79) * s),
           Padding(
             padding: EdgeInsets.fromLTRB(65 * s, 0, 65 * s, 0),
             child: Text(
@@ -404,6 +408,7 @@ class _PhotoCard extends StatelessWidget {
     final s = DesignCanvas.scaleOf(context);
     final l10n = L10n.of(context);
     final url = data.mainPhotoUrl;
+    final empty = NoPhotoPanel(gender: data.gender);
     final country = data.country;
     final region = data.regions.isEmpty ? null : data.regions.first;
     // "한국, 서울특별시" — 지역을 안 골랐으면 나라만.
@@ -420,11 +425,9 @@ class _PhotoCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 🚨 자유 사진이 없으면 **빈 칸**이다 — 얼굴 사진으로 채우지 않는다(기획 2026-10-04).
-            if (url == null)
-              const _EmptyPhoto()
-            else
-              AuthedImage(url: url, fallback: const _EmptyPhoto()),
+            // 🚨 자유 사진이 없으면 **성별 얼굴 그림**이다(기획 답 2026-12-24 — 모든 화면 같은 그림).
+            // 얼굴(동그란) 사진으로 채우지는 않는다(기획 2026-10-04).
+            if (url == null) empty else AuthedImage(url: url, fallback: empty),
             // 이름(86,430) — 카드 안에서는 57,89.
             Positioned(
               left: 57 * s,
@@ -515,45 +518,17 @@ class _RoundButton extends StatelessWidget {
 ///
 /// 🚧 **지금은 자리만 있다** — 번역 기능이 아직 없어 눌러도 하는 일이 없다(2026-10-05 사용자 결정).
 /// 번역이 붙으면 자기소개를 원문 ↔ 번역문으로 바꾸는 일을 여기서 한다.
-/// 같은 나라면 흐리게(`viewOriginalDisabledOpacity`) — 회색 그림이 오면 그 그림으로 바꾼다.
 class _ViewOriginalButton extends StatelessWidget {
-  const _ViewOriginalButton({required this.enabled});
-
-  final bool enabled;
+  const _ViewOriginalButton();
 
   @override
-  Widget build(BuildContext context) {
-    final art = ArtImage(
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () {}, // 🚧 번역 기능이 붙으면 여기서 원문 ↔ 번역문.
+    child: ArtImage(
       TalkArt.viewOriginal,
       width: TalkArt.viewOriginalSize.width,
       height: TalkArt.viewOriginalSize.height,
-      opacity: enabled ? 1 : TalkArt.viewOriginalDisabledOpacity,
-    );
-    if (!enabled) return art;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {}, // 🚧 번역 기능이 붙으면 여기서 원문 ↔ 번역문.
-      child: art,
-    );
-  }
-}
-
-/// 사진이 없는 칸 — 옅은 회색 + 사람 모양(🚧 자리 표시, 미리보기용 빈 사진 그림은 오지 않았다).
-class _EmptyPhoto extends StatelessWidget {
-  const _EmptyPhoto();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Color(0xFFE6E8EC),
-      child: Center(
-        child: FractionallySizedBox(
-          widthFactor: 0.4,
-          child: FittedBox(
-            child: Icon(Icons.person_rounded, color: Color(0xFFB2B2B7)),
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

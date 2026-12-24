@@ -27,6 +27,7 @@ class ProfilePreviewScreen extends ConsumerWidget {
           : ProfilePreviewView(
               data: ProfilePreviewData(
                 nickname: me.nickname ?? '',
+                gender: me.gender,
                 // 서버는 출생년도만 주므로 연 단위로 계산한다(포스트 정보와 같은 셈).
                 age: me.birthYear == null
                     ? null

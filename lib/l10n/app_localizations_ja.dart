@@ -211,13 +211,7 @@ class L10nJa extends L10n {
   String get onboardingIntroQuestion => '簡単な自己紹介を書いてください';
 
   @override
-  String onboardingIntroHint(int max) {
-    return '自己紹介を入力してください（最大$max文字）';
-  }
-
-  @override
-  String get onboardingIntroExamples =>
-      '普段楽しんでいる趣味や関心事は何ですか？\n休日はたいてい何をしていますか？\n最近ハマっていることは何ですか？\nどんな友だちと仲良くなりたいですか？';
+  String get onboardingIntroHint => '自己紹介を入力してください';
 
   @override
   String get onboardingIntroGuidePrivacy => '個人情報保護のため、連絡先や\nSNSの情報は書かないでください';

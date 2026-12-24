@@ -19,8 +19,8 @@ import '../widgets/sliced_art.dart';
 ///
 /// 큰 상자는 그림(`button_profile_introduction`, 906×621)을 **9조각으로 늘여** 깐다 — 글이 늘면 상자가 커지고
 /// 질문부터 아래가 스크롤 칸이다(사용자 2026-11-28). 안의 글·안내·남은 글자 수는 **글자**다.
-/// 비어 있으면 안내 다섯 줄(제목 한 줄 + 예시 질문 넷)을 보이고, 쓰기 시작하면 그 자리에 쓴 글이 나온다
-/// (상자 안에서만 스크롤). 한도는 프로필과 같은 **300자**(코드포인트, 띄어쓰기 포함 — `ProfileCatalog.maxIntro`).
+/// 비어 있으면 안내 **한 줄**(쓰는 글과 같은 크기)만 보이고, 쓰기 시작하면 그 자리에 쓴 글이 나온다
+/// (예시 질문 넷과 "(최대 300자)"는 수정사항 20261224로 뺐다 — 남은 글자 수는 오른쪽 아래에 있다). 한도는 프로필과 같은 **300자**(코드포인트, 띄어쓰기 포함 — `ProfileCatalog.maxIntro`).
 /// 비우면 MSG16 확인 팝업([네]면 넘어감), 1자면 막고 이유(기획서 261128 — 최소 2자, 사용자 2026-11-28 "기획서대로").
 ///
 /// [edit]면 **프로필 [자기소개 편집]**(`프로필 화면. 프로필_자기소개 편집 화면`, 2026-12-07) — 시안 메모대로 *"기존에 작성된 내용 출력.
@@ -39,6 +39,9 @@ class IntroStepScreen extends ConsumerStatefulWidget {
 class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
   static const _dir = 'assets/images/scene_login/step6';
   static const _hintInk = Color(0xFF3A3B3D);
+
+  /// 쓰는 글과 안내 한 줄의 크기 — 시안 42보다 30% 크게(수정사항 20261212 · 20261224, 가입·프로필 편집 둘 다).
+  static const double _fontSize = 42 * 1.3;
 
   /// 자기소개 최소 글자 수(기획서 261128 2-2 STEP6 — 비우는 것은 MSG16으로 묻고 허용).
   static const _minIntro = 2;
@@ -120,36 +123,19 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
                     child: Visibility(
                       visible: empty,
                       child: IgnorePointer(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                l10n.onboardingIntroHint(
-                                  ProfileCatalog.maxIntro,
-                                ),
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: _hintInk,
-                                  fontSize: 42 * s,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            l10n.onboardingIntroHint,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: _hintInk,
+                              fontSize: _fontSize * s,
+                              fontWeight: FontWeight.w700,
+                              height: 1.5,
                             ),
-                            // 제목 줄(1306) → 예시 첫 줄(1440), 예시끼리는 80 간격.
-                            SizedBox(height: 75 * s),
-                            Text(
-                              l10n.onboardingIntroExamples,
-                              style: TextStyle(
-                                color: OnboardingArt.gray,
-                                fontSize: 42 * s,
-                                fontWeight: FontWeight.w600,
-                                height: 80 / 42,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -168,10 +154,9 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
                         _RuneLimit(ProfileCatalog.maxIntro, _tooLong),
                       ],
                       onChanged: (_) => _save(),
-                      // 쓰는 글은 시안 42보다 30% 크게(수정사항 20261212 — 가입·프로필 편집 둘 다). 안내·예시는 그대로.
                       style: TextStyle(
                         color: OnboardingArt.ink,
-                        fontSize: 42 * 1.3 * s,
+                        fontSize: _fontSize * s,
                         fontWeight: FontWeight.w500,
                         height: 1.5,
                       ),

@@ -490,14 +490,8 @@ abstract class L10n {
   /// No description provided for @onboardingIntroHint.
   ///
   /// In ko, this message translates to:
-  /// **'자기소개를 입력해 주세요 (최대 {max}자)'**
-  String onboardingIntroHint(int max);
-
-  /// No description provided for @onboardingIntroExamples.
-  ///
-  /// In ko, this message translates to:
-  /// **'평소 즐기는 취미나 관심사는 무엇인가요?\n휴일에는 주로 무엇을 하시나요?\n요즘 푹 빠져 있는 것은 무엇인가요?\n어떤 친구와 친해지고 싶으신가요?'**
-  String get onboardingIntroExamples;
+  /// **'자기소개를 입력해 주세요'**
+  String get onboardingIntroHint;
 
   /// No description provided for @onboardingIntroGuidePrivacy.
   ///
