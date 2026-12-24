@@ -184,6 +184,8 @@ presence/
 - `application-local.yml`은 편의상 기본값을 담되, `application-dev.yml`/`application-prod.yml`은 시크릿 값을 파일에 직접 넣지 않고 `${ENV_VAR}` 플레이스홀더로 참조 → 실제 값은 배포 환경(CI/CD, 서버)의 환경변수로 주입.
 - 로컬 개발 시 MariaDB/Redis는 Docker Compose로 기동(Redis는 `app.redis.enabled=false`로 두고 생략 가능).
 - 🆕 **2026-12-12 `dev` = 바깥 테스트 서버(AWS Lightsail 한 대)** — `deploy/docker-compose.yml`(서버 jar · MariaDB 11.4 · Redis · Caddy 자동 HTTPS)로 뜬다. 위 표와 달리 **목 로그인(`app.auth.social.mock.enabled`)·목 결제(`app.store.mock-purchase-enabled`)를 켠다**(실키가 없어 폰 테스트용) — 🚨 진짜 사용자를 받는 서버(prod)에서는 끈다. 파일은 서버 디스크 볼륨(`/data/uploads`, `app.storage.local-path`), `server.forward-headers-strategy: framework`(Caddy 뒤). 비밀값(DB·JWT)은 서버의 `~/moonlight/.env`에만 있고 처음 배포 때 `deploy/server-setup.sh`가 만든다. 배포 = `bash deploy/deploy.sh <IP>`.
+- 📍 **서버 위치는 시드니**(2026-12-24 기록) — 지금 AWS 계정으로는 시드니에만 만들 수 있다. 한국에서 왕복 0.2초라 새 연결 하나에 0.4초가 넘게 든다. **출시 때 서울로 옮기면** 사진·API가 다 빨라진다(IP가 바뀌므로 도메인이 없으면 앱을 다시 빌드).
+- 📶 **연결은 이어 쓴다**(2026-12-24) — 거리가 멀어 새 연결이 가장 비싸다. 앱은 쉬는 연결을 30초 붙들고(`DioClient.idleTimeout`, dio 기본 3초), 앞단은 쉬던 연결의 속도를 처음부터 다시 올리지 않는다(`docker-compose.yml` caddy `tcp_slow_start_after_idle: 0`). 📌 앱 값은 Caddy가 쉬는 연결을 닫는 5분보다 짧아야 한다.
 
 ---
 
