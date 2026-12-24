@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
@@ -351,13 +352,21 @@ class CellEmpty extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 14,
-            height: 1.5,
+        // 글자 크기·줄 간격·좌우 여백은 수정사항 12-21 `<대화방> <친구>` —
+        // 옛 14 · 1.5 · 여백 없음에서 글자 30%↑ · 줄 간격 20%↑ · 좌우 70px(시안 픽셀).
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: DesignCanvas.px(context, 70),
+          ),
+          child: Text(
+            // 글이 커져 줄이 자주 바뀐다 — 한국어는 낱말 중간에서 끊지 않는다.
+            keepKoreanWords(message),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: AppColors.textMuted,
+              fontSize: 14 * 1.3,
+              height: 1.5 * 1.2,
+            ),
           ),
         ),
       ],
