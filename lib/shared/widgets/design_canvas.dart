@@ -176,8 +176,8 @@ class DesignCanvas {
     'assets/images/scene_login/terms/title_purplemain.png': Size(603, 168),
     'assets/images/scene_login/step7/button_finish.png': null,
     'assets/images/scene_profile/main/button_preview.png': null,
-    // 프로필 미리보기 머리 로고 — 한 371×95(새 로고 12-24) / 일 365×113(옛 로고, 새 판 대기).
-    'assets/images/scene_profile/preview/title_appmains.png': Size(365, 113),
+    // 프로필 미리보기 머리 로고 — 한 371×95 / 일 521×94(보라 새 로고, 2026-12-24).
+    'assets/images/scene_profile/preview/title_appmains.png': Size(521, 94),
   };
 
   /// [koAsset]을 [languageCode]로 그릴 때의 **규격**. 일본어판 크기가 따로 적혀 있으면 그것을 쓴다.

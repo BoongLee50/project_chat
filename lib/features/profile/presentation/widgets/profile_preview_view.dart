@@ -76,9 +76,13 @@ class ProfilePreviewView extends StatefulWidget {
 
   static const _dir = 'assets/images/scene_profile/preview';
 
-  /// 머리 줄 — `<`(65,137) · 로고(가운데, 한 371×95 새 로고 12-24 / 일 365×113 — `localizedAssets`).
+  /// 머리 줄 — `<`(65,137) · 로고(한 371×95 / 일 521×94 — `localizedAssets`, 2026-12-24).
   static const back = '$_dir/button_previewback.png'; // 60×101
   static const logo = '$_dir/title_appmains.png';
+
+  /// 로고 자리(시안 2026-12-24) — 한 394,140 / 일 293,140. 화면 가운데가 아니다.
+  static double logoLeft(bool ja) => ja ? 293 : 394;
+  static const double logoTop = 140;
 
   /// `^` 상세로 · `v` 기본으로(168×168).
   static const toDetail = '$_dir/button_details_preview.png';
@@ -154,6 +158,7 @@ class _ProfilePreviewViewState extends State<ProfilePreviewView> {
     final statusBar = MediaQuery.paddingOf(context).top;
     // 시안은 상태바를 ≈90 안에 둔다 — 그보다 높은 기기만 그만큼 내린다.
     final drop = math.max(0.0, statusBar - 90 * s);
+    final ja = Localizations.localeOf(context).languageCode == 'ja';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // 흰 바탕이라 상태바 글자를 어둡게.
@@ -168,17 +173,12 @@ class _ProfilePreviewViewState extends State<ProfilePreviewView> {
               child: Stack(
                 children: [
                   Positioned(
-                    left: 0,
-                    right: 0,
-                    // 시안의 옛 로고 칸(133~246) 가운데 — 한·일 그림 높이가 달라도 `<`와 나란하다.
-                    top: 133 * s + drop,
-                    height: 113 * s,
-                    child: const Center(
-                      child: ArtImage(
-                        ProfilePreviewView.logo,
-                        width: 371,
-                        height: 95,
-                      ),
+                    left: ProfilePreviewView.logoLeft(ja) * s,
+                    top: ProfilePreviewView.logoTop * s + drop,
+                    child: const ArtImage(
+                      ProfilePreviewView.logo,
+                      width: 371,
+                      height: 95,
                     ),
                   ),
                   // 손가락 자리를 넓히는 여백(30)만큼 바깥으로 — 그림 자체는 65,137에 선다.
