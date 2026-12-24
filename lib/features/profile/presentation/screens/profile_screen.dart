@@ -40,7 +40,7 @@ import 'profile_preview_screen.dart';
 /// - 편집 화면은 **온보딩 화면을 그대로 쓴다** — 시안이 같은 그림·같은 좌표다(대조 도구 SHARED).
 /// - 옛 [작성하기]의 진행도(25%씩)·사진 [제거]는 새 시안에 없다 → 없앴다(07 §4 12-07 [프로필]).
 /// - 아래가 길어(자기소개 300자) **머리 아래만 스크롤한다**(기획 2026-10-04의 예외 그대로).
-/// - 🚧 로그아웃은 시안에 자리가 없다 — 머리 오른쪽 위 `…`에 그대로 둔다(사용자 2026-11-15).
+/// - 로그아웃 버튼은 없다 — 시안에 없고, 머리 오른쪽 위에 임시로 두던 `…`도 뺐다(사용자 2026-12-24).
 ///
 /// 좌표는 시안 `1. 프로필 메인 화면_좌표값.png`(1080 캔버스).
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -229,8 +229,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-/// 머리 — 보라 배경 · 흰 판 윗변 · `<` · 닉네임 · [미리보기] · 얼굴 사진 + 카메라 · 로그아웃(`…`).
-class _Header extends ConsumerWidget {
+/// 머리 — 보라 배경 · 흰 판 윗변 · `<` · 닉네임 · [미리보기] · 얼굴 사진 + 카메라.
+class _Header extends StatelessWidget {
   const _Header({
     required this.profile,
     required this.male,
@@ -244,7 +244,7 @@ class _Header extends ConsumerWidget {
   final MeProfile profile;
   final bool male;
 
-  /// 상태바 높이 — `<`·`…`는 그 아래로(누를 수 있게).
+  /// 상태바 높이 — `<`는 그 아래로(누를 수 있게).
   final double statusBar;
   final bool uploading;
   final VoidCallback onBack;
@@ -252,7 +252,7 @@ class _Header extends ConsumerWidget {
   final VoidCallback onFace;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = DesignCanvas.scaleOf(context);
     final l10n = L10n.of(context);
     final empty = ArtImage(
@@ -380,32 +380,6 @@ class _Header extends ConsumerWidget {
                 height: 145,
               ),
             ),
-          ),
-        ),
-        // 🚧 로그아웃 — 시안에 자리가 없다. 다른 곳으로 옮길 때까지 머리 오른쪽 위에 둔다(사용자 2026-11-15).
-        Positioned(
-          right: 4 * s,
-          top: statusBar,
-          child: PopupMenuButton<String>(
-            icon: const Icon(Icons.more_horiz, color: Colors.white),
-            color: AppColors.surfaceHigh,
-            onSelected: (value) {
-              if (value == 'signOut') {
-                ref.read(sessionProvider.notifier).signOut();
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'signOut',
-                child: Text(
-                  l10n.profileLogout,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ],

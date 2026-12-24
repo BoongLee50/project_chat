@@ -947,9 +947,6 @@ class L10nKo extends L10n {
   String get profileInterests => '관심사';
 
   @override
-  String get profileLogout => '로그아웃';
-
-  @override
   String get profileMainNickname => '닉네임';
 
   @override

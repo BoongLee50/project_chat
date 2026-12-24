@@ -540,7 +540,6 @@
   "profilePrimeBenefitTranslate": "자동 번역 무제한",
   "profileIntro": "소개 한마디",
   "profileInterests": "관심사",
-  "profileLogout": "로그아웃",
   "profileMainNickname": "닉네임",
   "@profileMainNickname": { "description": "새 프로필 메인(2026-12-07) — 닉네임" },
   "profileMainPhoto": "프로필 사진",

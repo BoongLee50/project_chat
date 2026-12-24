@@ -145,6 +145,7 @@ class SessionController extends Notifier<SessionState> {
   /// 프로필 최신화(당겨서 새로고침 등).
   Future<void> refresh() => _loadProfile();
 
+  /// 로그아웃 — 지금은 부르는 화면이 없다(프로필 `…` 제거, 사용자 2026-12-24). 자리가 정해지면 쓴다.
   Future<void> signOut() async {
     ref.read(socketClientProvider).disconnect();
     await ref.read(tokenStorageProvider).clear();

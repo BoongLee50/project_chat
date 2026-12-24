@@ -944,9 +944,6 @@ class L10nJa extends L10n {
   String get profileInterests => '興味・関心';
 
   @override
-  String get profileLogout => 'ログアウト';
-
-  @override
   String get profileMainNickname => 'ニックネーム';
 
   @override

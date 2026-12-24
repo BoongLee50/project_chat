@@ -1825,12 +1825,6 @@ abstract class L10n {
   /// **'관심사'**
   String get profileInterests;
 
-  /// No description provided for @profileLogout.
-  ///
-  /// In ko, this message translates to:
-  /// **'로그아웃'**
-  String get profileLogout;
-
   /// 새 프로필 메인(2026-12-07) — 닉네임
   ///
   /// In ko, this message translates to:
