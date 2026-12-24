@@ -107,55 +107,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: TitleFrame(
-        builder: (context, place) => [
-          place.art(
-            TitleArt.title,
-            left: TitleArt.titleLeft(ja),
-            top: TitleArt.titleTopLogin,
-            size: TitleArt.titleSize,
-          ),
-          for (var i = 0; i < buttons.length; i++)
-            Positioned(
-              left: place.x(TitleArt.buttonLeft),
-              top: place.y(TitleArt.buttonTops[i]),
-              child: Opacity(
-                opacity: busy ? 0.6 : 1,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => signIn(buttons[i].$3),
-                  child: ArtImage(
-                    buttons[i].$1,
-                    width: TitleArt.buttonWidth,
-                    height: buttons[i].$2,
-                    scale: place.scale,
+        builder: (context, place) {
+          // 아래 안내 — 화면이 시안보다 짧아 잘리는 폰에서도 시스템 바에 묻히지 않게 끌어올린다.
+          final noticeY = place
+              .y(TitleArt.noticeTop(ja))
+              .clamp(0.0, place.screen.height - safeBottom - 80 * place.scale);
+          // 그만큼 올라온 안내가 버튼과 겹치면(16:9 폰) 버튼 셋도 함께 올린다 — 긴 화면은 0(시안 그대로).
+          final lift = (place.y(TitleArt.buttonTops.last + 136 + 40) - noticeY)
+              .clamp(0.0, double.infinity);
+          return [
+            place.art(
+              TitleArt.title,
+              left: TitleArt.titleLeft(ja),
+              top: TitleArt.titleTopLogin,
+              size: TitleArt.titleSize,
+            ),
+            for (var i = 0; i < buttons.length; i++)
+              Positioned(
+                left: place.x(TitleArt.buttonLeft),
+                top: place.y(TitleArt.buttonTops[i]) - lift,
+                child: Opacity(
+                  opacity: busy ? 0.6 : 1,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => signIn(buttons[i].$3),
+                    child: ArtImage(
+                      buttons[i].$1,
+                      width: TitleArt.buttonWidth,
+                      height: buttons[i].$2,
+                      scale: place.scale,
+                    ),
                   ),
                 ),
               ),
-            ),
-          // 아래 안내 — 글자(폰트). 화면이 시안보다 짧아 잘리는 폰에서도 시스템 바에 묻히지 않게 끌어올린다.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: place
-                .y(TitleArt.noticeTop)
-                .clamp(
-                  0.0,
-                  place.screen.height - safeBottom - 64 * place.scale,
+            // 글자(폰트).
+            Positioned(
+              left: 0,
+              right: 0,
+              top: noticeY,
+              child: Text(
+                l10n.loginChooseMethod,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: TitleArt.noticeSize(ja) * place.scale,
+                  fontWeight: FontWeight.w400,
                 ),
-            child: Text(
-              l10n.loginChooseMethod,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 42 * place.scale,
-                fontWeight: FontWeight.w500,
-                shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
               ),
             ),
-          ),
-          if (busy)
-            const Center(child: CircularProgressIndicator(color: Colors.white)),
-        ],
+            if (busy)
+              const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+          ];
+        },
       ),
     );
   }
@@ -175,7 +180,7 @@ class TitleSplashScreen extends StatelessWidget {
           place.art(
             TitleArt.title,
             left: TitleArt.titleLeft(ja),
-            top: TitleArt.titleTopAuto(ja),
+            top: TitleArt.titleTopAuto,
             size: TitleArt.titleSize,
           ),
         ],

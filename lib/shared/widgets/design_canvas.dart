@@ -169,7 +169,7 @@ class DesignCanvas {
 
     // 타이틀(로그인) 화면 — 앱 이름 · 애플 · 구글 버튼(2026-11-21). 앱 이름은 일본어판이 넓다(512×224 → 652×197).
     // 카카오(한국)·라인(일본)은 언어 변형이 아니라 나라별 버튼이라 여기 없다(`TitleArt`).
-    'assets/images/scene_login/title/title_appmain.png': Size(652, 197),
+    'assets/images/scene_login/title/title_appmain.png': Size(674, 402),
     'assets/images/scene_login/title/button_apple.png': null,
     'assets/images/scene_login/title/button_google.png': null,
     // 약관 동의 로고(한 426×171 / 일 603×168) · 사진 편집·프로필 편집 [완료](12-02 · 12-07) · 프로필 메인 [미리보기](12-07)
