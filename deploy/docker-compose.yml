@@ -63,6 +63,10 @@ services:
       - "443:443"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    # 쉬었다 다시 쓰는 연결의 전송 속도를 처음부터 다시 올리지 않는다 — 한국 ↔ 시드니는 왕복 0.2초라 차이가 크다
+    # (12-24 잰 것: 4초 쉰 연결로 292KB 사진 1.30초 → 0.52초). 바깥 연결은 전부 여기서 끝나므로 caddy에만 둔다.
+    sysctls:
+      net.ipv4.tcp_slow_start_after_idle: 0
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

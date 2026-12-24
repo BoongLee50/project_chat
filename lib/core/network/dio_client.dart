@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
@@ -35,6 +38,7 @@ class DioClient {
                validateStatus: (status) => status != null && status < 500,
              ),
            ) {
+    if (dio == null) _dio.httpClientAdapter = keepAliveAdapter();
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
@@ -69,6 +73,18 @@ class DioClient {
       ),
     );
   }
+
+  /// 쉬는 연결을 이만큼 붙들어 두고 다음 요청에 이어 쓴다(2026-12-24).
+  ///
+  /// dio 기본값은 **3초**라, 사진 한 장을 보고 다음 장으로 넘기는 사이에 연결이 끊겨 매번 새로 연결했다.
+  /// 시드니 서버까지는 새 연결만 0.4초가 넘는다 — 80KB 사진이 새 연결 1.1초, 이어 쓰면 0.4초.
+  /// 📌 앞단(Caddy)이 쉬는 연결을 닫는 5분보다 짧아야 한다 — 길면 닫힌 연결에 요청을 보낸다.
+  static const idleTimeout = Duration(seconds: 30);
+
+  @visibleForTesting
+  static HttpClientAdapter keepAliveAdapter() => IOHttpClientAdapter(
+    createHttpClient: () => HttpClient()..idleTimeout = idleTimeout,
+  );
 
   final Dio _dio;
   final TokenStorage _tokenStorage;

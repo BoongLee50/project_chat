@@ -2,6 +2,7 @@ package com.moonlighttalk.server.common.exception;
 
 import com.moonlighttalk.server.common.response.ErrorCode;
 import com.moonlighttalk.server.common.response.ErrorResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -53,6 +55,17 @@ public class GlobalExceptionHandler {
         log.warn("존재하지 않는 경로: {}", e.getResourcePath());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ErrorResponse.of(ErrorCode.NOT_FOUND, "요청한 경로를 찾을 수 없습니다."));
+    }
+
+    /**
+     * 사진을 받던 폰이 연결을 끊었다(화면을 넘김 · 앱을 닫음 · 망이 바뀜). 받을 쪽이 없으니 답도 없다.
+     *
+     * <p>{@link #handleUnexpected}로 흘려보내면 폰이 끊을 때마다 error 스택이 남아 진짜 장애를 덮는다.
+     * {@code response}를 받는 것은 "응답은 끝났다"고 Spring에 알리는 표시다 — 빼면 화면(view)을 찾으려 든다.
+     */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientDisconnected(AsyncRequestNotUsableException e, HttpServletResponse response) {
+        log.debug("받던 쪽이 연결을 끊었습니다: {}", e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
