@@ -17,6 +17,7 @@ import 'package:project_chat/features/chat/data/datasources/chat_api.dart';
 import 'package:project_chat/features/chat/data/models/chat_models.dart';
 import 'package:project_chat/features/chat/presentation/widgets/chat_request_dialog.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
+import 'package:project_chat/shared/widgets/confirm_dialog.dart';
 
 class _Api implements ChatApi {
   List<ChatRequest> received = [];
@@ -157,7 +158,7 @@ void main() {
     await t.tap(find.text('대화 수락'));
     await t.pumpAndSettle();
     expect(api.accepted, ['r1']);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(ConfirmDialog.cardKey), findsOneWidget);
   });
 
   // 줄일지 재는 글자와 그리는 글자가 다르면(글꼴·자간) "수락하시겠어…"로 잘린다 — 12-17 에뮬에서 겪음.

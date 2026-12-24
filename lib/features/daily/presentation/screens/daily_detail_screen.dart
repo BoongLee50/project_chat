@@ -8,6 +8,7 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/image_viewer.dart';
 import '../../../../shared/widgets/photo_source_sheet.dart';
@@ -80,7 +81,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     // 50자 — 코드포인트로(서버·DB와 같은 단위, 함정 #82). 넘치면 잘라 내고 이유를 말한다.
     TextInputFormatter.withFunction((oldValue, newValue) {
       if (RequestMessageInput.length(newValue.text) > _maxLength) {
-        _toast(L10n.of(context).errorCommentTooLong(_maxLength));
+        _notice(L10n.of(context).errorCommentTooLong(_maxLength));
       }
       return newValue;
     }),
@@ -101,10 +102,8 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     super.dispose();
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   // ── 번역(가든 댓글 창과 같은 규칙) ─────────────────────────
@@ -117,7 +116,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
       if (!mounted) return;
       setState(() => _translate = access);
       if (!access.granted && !access.unlimited && access.providerReady) {
-        _toast(L10n.of(context).translateCommentExhausted);
+        _notice(L10n.of(context).translateCommentExhausted);
       }
       _translateVisible();
     } on ApiException {
@@ -195,7 +194,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
       _focus.requestFocus();
       return;
     }
-    _toast(blocked);
+    _notice(blocked);
   }
 
   // ── 보내기 ────────────────────────────────────────────
@@ -229,7 +228,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
         _imageBytes = bytes;
       });
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(L10n.of(context), e));
+      if (mounted) _notice(errorMessage(L10n.of(context), e));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -244,7 +243,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     final l10n = L10n.of(context);
     // 내 한마디에는 먼저 댓글을 못 단다 — 서버도 막는다(`DAILY_ANSWER_SELF_COMMENT`). 답글은 된다.
     if (answer.mine && _replyTo == null) {
-      return _toast(l10n.errorDailyAnswerSelfComment);
+      return _notice(l10n.errorDailyAnswerSelfComment);
     }
     setState(() => _sending = true);
     try {
@@ -265,7 +264,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
       ref.invalidate(commentsProvider(_key));
       ref.invalidate(dailyAnswerProvider(widget.answerId)); // 💬 수
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(l10n, e));
+      if (mounted) _notice(errorMessage(l10n, e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -274,13 +273,13 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
   /// ♥ — 사람마다 한 번. **내 한마디에는 못 누른다**(서버도 막는다, `DAILY_ANSWER_SELF_LIKE`).
   Future<void> _like(DailyAnswer answer) async {
     final l10n = L10n.of(context);
-    if (answer.mine) return _toast(l10n.errorDailyAnswerSelfLike);
+    if (answer.mine) return _notice(l10n.errorDailyAnswerSelfLike);
     if (answer.likedByMe) return;
     try {
       await ref.read(dailyApiProvider).like(answer.id);
       ref.invalidate(dailyAnswerProvider(widget.answerId));
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(l10n, e));
+      if (mounted) _notice(errorMessage(l10n, e));
     }
   }
 
@@ -293,7 +292,7 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
           context,
           ref,
           userId: comment.authorId,
-          onError: _toast,
+          onError: _notice,
         );
     }
   }

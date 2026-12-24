@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/store_models.dart';
 import '../providers/store_provider.dart';
@@ -76,9 +77,7 @@ class _ShopItemScreenState extends ConsumerState<ShopItemScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(errorMessage(l10n, error))));
+      ConfirmDialog.notice(context, errorMessage(l10n, error));
       return;
     }
     final check = await showItemPurchasedPopup(context, product);
@@ -94,9 +93,7 @@ class _ShopItemScreenState extends ConsumerState<ShopItemScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(errorMessage(l10n, error))));
+      ConfirmDialog.notice(context, errorMessage(l10n, error));
     }
   }
 

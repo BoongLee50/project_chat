@@ -96,10 +96,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (!mounted) return;
       setState(() => _translate = access);
 
-      // 다 썼으면 기획서가 정해 둔 문구를 하단에 띄운다.
+      // 다 썼으면 기획서가 정해 둔 문구를 띄운다.
       // 공급자가 아직 없을 때는 "다 썼다"가 아니다 — 자리도 안 깎였다.
       if (!access.granted && !access.unlimited && access.providerReady) {
-        _toast(L10n.of(context).translateRoomExhausted);
+        _notice(L10n.of(context).translateRoomExhausted);
       }
     } on ApiException {
       // 번역은 곁가지다 — 실패해도 대화는 그대로 한다.
@@ -114,10 +114,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     super.dispose();
   }
 
-  void _toast(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+  void _notice(String text) {
+    ConfirmDialog.notice(context, text);
   }
 
   /// [음성] — 녹음 시작. 권한이 없으면 안내만 하고 아무것도 바꾸지 않는다.
@@ -126,7 +124,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await ref.read(voicePlayerProvider.notifier).stop();
     final ok = await ref.read(voiceRecorderProvider.notifier).start();
     if (!mounted || ok) return;
-    _toast(L10n.of(context).voicePermissionDenied);
+    _notice(L10n.of(context).voicePermissionDenied);
   }
 
   /// [녹음 삭제] — 파일을 지우고 기본 입력줄로 돌아간다.
@@ -165,7 +163,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     if (error != null) {
       // 실패해도 녹음은 남겨 둔다 — 다시 누르면 그대로 재전송할 수 있다.
-      _toast(errorMessage(L10n.of(context), error));
+      _notice(errorMessage(L10n.of(context), error));
       return;
     }
     await recorder.discard();
@@ -186,7 +184,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (!mounted) return;
     if (error != null) {
       _controller.text = text; // 사라지지 않게 입력칸에 되돌려 준다
-      _toast(errorMessage(L10n.of(context), error));
+      _notice(errorMessage(L10n.of(context), error));
       return;
     }
     _scrollToBottom();
@@ -194,7 +192,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// [GIF] — 🚧 검색 API 키(KLIPY·Tenor)가 아직 없다. 버튼을 죽이지 않고 이유를 말한다
   /// (사용자 결정 2026-10-25: GIF는 되살리고 키는 나중에).
-  void _openGif() => _toast(L10n.of(context).chatGifNotReady);
+  void _openGif() => _notice(L10n.of(context).chatGifNotReady);
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -221,7 +219,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .read(friendActionsProvider)
         .request(widget.room.partnerId, message: message.isEmpty ? null : message);
     if (!mounted) return;
-    _toast(error == null ? l10n.chatFriendRequestSent : errorMessage(l10n, error));
+    _notice(error == null ? l10n.chatFriendRequestSent : errorMessage(l10n, error));
   }
 
   /// 같은 채팅창에서 상대가 친구 신청을 보냈다 — 기획서 5-1 *"신청자와 수신자가 동일한 곳에서 채팅 중일 경우에는
@@ -250,12 +248,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (!mounted) return;
       final l10n = L10n.of(context);
       if (error != null) {
-        _toast(errorMessage(l10n, error));
+        _notice(errorMessage(l10n, error));
       } else if (accept) {
         setState(() => _isFriend = true);
         // [프로필 보기]를 열어 둔 채 수락했으면 그 화면의 [친구 신청] 버튼도 사라져야 한다.
         ref.invalidate(postInfoProvider(widget.room.partnerId));
-        _toast(l10n.chatFriendAccepted(widget.room.partnerNickname));
+        _notice(l10n.chatFriendAccepted(widget.room.partnerNickname));
       }
     } finally {
       _incomingOpen = false;
@@ -267,7 +265,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       return await ref.read(postInfoProvider(widget.room.partnerId).future);
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(L10n.of(context), e));
+      if (mounted) _notice(errorMessage(L10n.of(context), e));
       return null;
     }
   }
@@ -280,8 +278,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       targetUserId: widget.room.partnerId,
     );
     if (done != true || !mounted) return;
-    _toast(l10n.chatReportDone);
-    Navigator.of(context).pop();
+    _leaveWith(l10n.chatReportDone);
+  }
+
+  /// 화면을 닫고 **목록 위에** 안내를 띄운다. 먼저 띄우면 `pop()`이 안내 창을 닫아 버린다.
+  void _leaveWith(String message) {
+    final navigator = Navigator.of(context)..pop();
+    ConfirmDialog.notice(navigator.context, message);
   }
 
   Future<void> _block() async {
@@ -291,8 +294,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       targetUserId: widget.room.partnerId,
     );
     if (done != true || !mounted) return;
-    _toast(l10n.chatBlockDone(widget.room.partnerNickname));
-    Navigator.of(context).pop();
+    _leaveWith(l10n.chatBlockDone(widget.room.partnerNickname));
   }
 
   /// [대화방 나가기] — 기획서 5장 *"방 나가기 안내 팝업 출력 및 채팅방 삭제"*.
@@ -310,7 +312,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .leave(widget.room.roomId);
     if (!mounted) return;
     if (error != null) {
-      _toast(errorMessage(L10n.of(context), error));
+      _notice(errorMessage(L10n.of(context), error));
       return;
     }
     Navigator.of(context).pop();

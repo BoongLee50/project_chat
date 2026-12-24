@@ -107,13 +107,9 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
   /// 남에게 보이는 장수를 넘는 칸 — 자물쇠(서버 `PostPhotoVisibility`와 같은 규칙: 앞에서 [MyPost.publicPhotos]만큼 공개).
   bool _isLocked(int i) => i >= _post.publicPhotos;
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
+  Future<void> _notice(String message) => ConfirmDialog.notice(context, message);
 
-  void _explain(String code, int count) => _toast(
+  void _explain(String code, int count) => _notice(
     errorMessage(
       L10n.of(context),
       ApiException(message: '', code: code, field: '$count'),
@@ -186,7 +182,8 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     if (!mounted) return false;
     setState(() => _saving = false);
     final l10n = L10n.of(context);
-    _toast(error == null ? l10n.homeAlbumSaved : errorMessage(l10n, error));
+    // 닫힐 때까지 기다린다 — 부른 쪽이 이어서 화면을 닫는다.
+    await _notice(error == null ? l10n.homeAlbumSaved : errorMessage(l10n, error));
     return error == null;
   }
 

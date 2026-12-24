@@ -85,18 +85,13 @@ class _IntroStepScreenState extends ConsumerState<IntroStepScreen> {
     }
   }
 
-  /// 300자를 넘기려 하면 토스트로 이유를 말한다(프로필 [작성하기]와 같은 문구).
+  /// 300자를 넘기려 하면 안내 팝업으로 이유를 말한다(프로필 [작성하기]와 같은 문구).
   void _tooLong() {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            L10n.of(context).onboardingMsgIntroMax(ProfileCatalog.maxIntro),
-          ),
-        ),
-      );
+    ConfirmDialog.notice(
+      context,
+      L10n.of(context).onboardingMsgIntroMax(ProfileCatalog.maxIntro),
+    );
   }
 
   /// 상자 — 그림(906×621)을 9조각으로 늘여 깔고, 안에 안내(빈칸일 때)·글·남은 글자 수.

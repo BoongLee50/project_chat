@@ -51,7 +51,7 @@ class SessionState {
   /// 로그인/프로필 생성 등 처리 중 여부(버튼 로딩 표시용).
   final bool busy;
 
-  /// 마지막 실패 메시지(스낵바 표시용).
+  /// 마지막 실패 메시지(안내 팝업용).
   final String? error;
 
   SessionState copyWith({

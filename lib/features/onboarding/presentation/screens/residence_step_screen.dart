@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 import '../../../../core/error/error_messages.dart';
@@ -151,10 +152,8 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
       if (code != null) setCountry(code);
     }
 
-    void toast(String message) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+    void notice(String message) {
+      ConfirmDialog.notice(context, message);
     }
 
     Future<void> pickRegion() async {
@@ -169,7 +168,7 @@ class _ResidenceStepScreenState extends ConsumerState<ResidenceStepScreen> {
     Future<void> pickDetail() async {
       final area = region == null ? null : ProfileCatalog.areaOf(region);
       if (area == null) {
-        toast(l10n.onboardingResidenceRegionFirst);
+        notice(l10n.onboardingResidenceRegionFirst);
         return;
       }
       final code = await _pick([

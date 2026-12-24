@@ -8,6 +8,7 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../chat/presentation/screens/chat_screen.dart';
@@ -83,10 +84,8 @@ class _BodyState extends ConsumerState<_Body> {
     super.dispose();
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   /// 성공하면 화면을 닫는다 — 답을 한 신청은 이 화면에 더 머물 이유가 없다.
@@ -95,7 +94,7 @@ class _BodyState extends ConsumerState<_Body> {
     final error = await action();
     if (!mounted) return;
     if (error != null) {
-      _toast(errorMessage(l10n, error));
+      _notice(errorMessage(l10n, error));
       return;
     }
     Navigator.of(context).pop();
@@ -123,7 +122,7 @@ class _BodyState extends ConsumerState<_Body> {
         roomId = await ref.read(chatApiProvider).ensureFriendRoom(_info.userId);
       } on ApiException catch (e) {
         if (!mounted) return;
-        _toast(errorMessage(l10n, e));
+        _notice(errorMessage(l10n, e));
         return;
       }
       if (!mounted) return;
@@ -155,7 +154,7 @@ class _BodyState extends ConsumerState<_Body> {
     ref,
     userId: _info.userId,
     info: _info,
-    onError: _toast,
+    onError: _notice,
   );
 
   @override
@@ -389,11 +388,7 @@ class _OverflowMenu extends ConsumerWidget {
             final error = await ref.read(friendActionsProvider).remove(id);
             if (!context.mounted) return;
             if (error != null) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(content: Text(errorMessage(l10n, error))),
-                );
+              ConfirmDialog.notice(context, errorMessage(l10n, error));
               return;
             }
             Navigator.of(context).pop();

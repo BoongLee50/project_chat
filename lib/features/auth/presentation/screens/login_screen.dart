@@ -49,7 +49,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 로그인 실패 메시지를 스낵바로 표시.
+    // 로그인 실패 메시지를 안내 팝업으로 표시.
     ref.listen(sessionProvider, (previous, next) {
       final error = next.error;
       if (error == SessionState.sessionReplacedError) {
@@ -60,9 +60,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final message = error == SessionState.bannedError
             ? L10n.of(context).onboardingMsgBanned
             : error;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        ConfirmDialog.notice(context, message);
       }
     });
 
@@ -82,11 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         return;
       } on SocialSignInUnavailable {
         if (context.mounted) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(l10n.loginProviderUnavailable)),
-            );
+          ConfirmDialog.notice(context, l10n.loginProviderUnavailable);
         }
         return;
       }

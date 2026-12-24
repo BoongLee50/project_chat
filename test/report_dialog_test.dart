@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/core/error/api_exception.dart';
+import 'package:project_chat/core/util/korean_wrap.dart';
 import 'package:project_chat/features/moderation/data/models/report_reason.dart';
 import 'package:project_chat/features/moderation/presentation/providers/moderation_provider.dart';
 import 'package:project_chat/features/moderation/presentation/widgets/block_dialog.dart';
@@ -107,7 +108,12 @@ void main() {
     await tester.tap(find.text(l10n.reportAction));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byKey(ReportDialog.cardKey), findsOneWidget);
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.byKey(ConfirmDialog.cardKey), findsOneWidget);
+    // [확인]은 안내만 닫고 신고 창은 남긴다.
+    await tester.tap(find.text(l10n.commonConfirm));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ConfirmDialog.cardKey), findsNothing);
+    expect(find.byKey(ReportDialog.cardKey), findsOneWidget);
   });
 
   testWidgets('바깥을 누르면 닫히고, 카드를 누르면 안 닫힌다', (tester) async {
@@ -153,6 +159,6 @@ void main() {
     expect(actions.sent, ['block u1']);
     actions.error = const ApiException(code: 'USER_NOT_FOUND', message: '');
     expect(await answer(l10n.commonYes), isFalse);
-    expect(find.text(l10n.errorUserNotFound), findsOneWidget);
+    expect(find.text(keepKoreanWords(l10n.errorUserNotFound)), findsOneWidget);
   });
 }

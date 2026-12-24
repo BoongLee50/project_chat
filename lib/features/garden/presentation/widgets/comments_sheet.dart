@@ -8,6 +8,7 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/image_viewer.dart';
 import '../../../../shared/widgets/translate_pass_button.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
@@ -105,9 +106,6 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   final _controller = TextEditingController();
   bool _sending = false;
 
-  /// 시트 **안에** 스낵바를 띄운다 — 바깥 Scaffold에 띄우면 시트에 가려 안 보인다.
-  final _messenger = GlobalKey<ScaffoldMessengerState>();
-
   /// 답글 대상. null이면 1단계 댓글이다.
   Comment? _replyTo;
 
@@ -166,7 +164,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       setState(() => _replyTo = comment);
       return;
     }
-    _toast(blocked);
+    _notice(blocked);
   }
 
   /// 첨부한 사진 — 올린 뒤 받은 키와, 미리보기용 바이트.
@@ -202,7 +200,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       // 다 썼으면 기획서가 정해 둔 문구로 알려 준다.
       // 공급자가 아직 없을 때는 "다 썼다"가 아니라 "준비 중"이다 — 자리도 안 깎였다.
       if (!access.granted && !access.unlimited && access.providerReady) {
-        _toast(L10n.of(context).translateCommentExhausted);
+        _notice(L10n.of(context).translateCommentExhausted);
       }
       _translateVisible();
     } on ApiException {
@@ -272,7 +270,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
         _imageBytes = bytes;
       });
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(L10n.of(context), e));
+      if (mounted) _notice(errorMessage(L10n.of(context), e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -290,7 +288,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     // 서버도 같은 규칙으로 거절한다(`COMMENT_OWN_POST`). 여기서는 헛걸음만 막는다 —
     // 입력창을 죽이지 않고 **누르면 이유를 말한다**.
     if (_isOwnPost && _replyTo == null) {
-      _toast(L10n.of(context).errorCommentOwnPost);
+      _notice(L10n.of(context).errorCommentOwnPost);
       return;
     }
 
@@ -329,16 +327,14 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       });
       ref.invalidate(commentsProvider(_key));
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(L10n.of(context), e));
+      if (mounted) _notice(errorMessage(L10n.of(context), e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
 
-  void _toast(String message) {
-    _messenger.currentState
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   void _onMenu(_CommentMenu action, Comment comment) {
@@ -350,7 +346,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
           context,
           ref,
           userId: comment.authorId,
-          onError: _toast,
+          onError: _notice,
         );
     }
   }
@@ -376,133 +372,130 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
       ),
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.75,
-        child: ScaffoldMessenger(
-          key: _messenger,
-          child: Scaffold(
-            backgroundColor: Colors.transparent,
-            // 키보드는 바깥 Padding이 직접 피한다 — 둘 다 하면 두 배로 밀린다.
-            resizeToAvoidBottomInset: false,
-            body: Column(
-              children: [
-                const SizedBox(height: 10),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFD9D9D9),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          // 키보드는 바깥 Padding이 직접 피한다 — 둘 다 하면 두 배로 밀린다.
+          resizeToAvoidBottomInset: false,
+          body: Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD9D9D9),
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 14, 8, 8),
-                  child: Row(
-                    children: [
-                      Text(
-                        count == null
-                            ? l10n.commentsSection
-                            : l10n.commentsCount(count),
-                        style: const TextStyle(
-                          color: _Palette.ink,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Spacer(),
-                      // 시안(4-2)의 `[★ 번역 | …]`. 누르면 자동 번역 패스 화면으로 간다.
-                      TranslatePassButton(access: _translate, light: true),
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        tooltip: l10n.commonClose,
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: _Palette.ink,
-                          size: 28,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: comments.when(
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(color: _Palette.purple),
-                    ),
-                    error: (error, _) => Center(
-                      child: Text(
-                        l10n.commentsLoadFailed,
-                        style: const TextStyle(color: _Palette.muted),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 14, 8, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      count == null
+                          ? l10n.commentsSection
+                          : l10n.commentsCount(count),
+                      style: const TextStyle(
+                        color: _Palette.ink,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    data: (list) => list.isEmpty
-                        ? Center(
-                            child: Text(
-                              l10n.commentsEmpty,
-                              style: const TextStyle(color: _Palette.muted),
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
-                            itemCount: list.length,
-                            itemBuilder: (context, i) {
-                              final c = list[i];
-                              // 스레드(1단계 댓글 + 그 답글) 사이에만 가는 선 — 시안이 그렇다.
-                              final threadEnds =
-                                  i + 1 < list.length && list[i + 1].depth == 1;
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _CommentTile(
-                                    comment: c,
-                                    translated: _translated[c.id],
-                                    selected: _replyTo?.id == c.id,
-                                    showMenu: c.authorId != me,
-                                    onTap: () => _select(c, list),
-                                    onMenu: (action) => _onMenu(action, c),
-                                  ),
-                                  if (threadEnds)
-                                    const Divider(
-                                      height: 20,
-                                      thickness: 1,
-                                      indent: 8,
-                                      endIndent: 8,
-                                      color: _Palette.line,
-                                    ),
-                                ],
-                              );
-                            },
+                    const Spacer(),
+                    // 시안(4-2)의 `[★ 번역 | …]`. 누르면 자동 번역 패스 화면으로 간다.
+                    TranslatePassButton(access: _translate, light: true),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      tooltip: l10n.commonClose,
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: _Palette.ink,
+                        size: 28,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: comments.when(
+                  loading: () => const Center(
+                    child: CircularProgressIndicator(color: _Palette.purple),
+                  ),
+                  error: (error, _) => Center(
+                    child: Text(
+                      l10n.commentsLoadFailed,
+                      style: const TextStyle(color: _Palette.muted),
+                    ),
+                  ),
+                  data: (list) => list.isEmpty
+                      ? Center(
+                          child: Text(
+                            l10n.commentsEmpty,
+                            style: const TextStyle(color: _Palette.muted),
                           ),
-                  ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 12),
+                          itemCount: list.length,
+                          itemBuilder: (context, i) {
+                            final c = list[i];
+                            // 스레드(1단계 댓글 + 그 답글) 사이에만 가는 선 — 시안이 그렇다.
+                            final threadEnds =
+                                i + 1 < list.length && list[i + 1].depth == 1;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _CommentTile(
+                                  comment: c,
+                                  translated: _translated[c.id],
+                                  selected: _replyTo?.id == c.id,
+                                  showMenu: c.authorId != me,
+                                  onTap: () => _select(c, list),
+                                  onMenu: (action) => _onMenu(action, c),
+                                ),
+                                if (threadEnds)
+                                  const Divider(
+                                    height: 20,
+                                    thickness: 1,
+                                    indent: 8,
+                                    endIndent: 8,
+                                    color: _Palette.line,
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
                 ),
-                if (_replyTo != null)
-                  _ReplyBanner(
-                    nickname: _replyTo!.authorNickname,
-                    onCancel: () => setState(() => _replyTo = null),
-                  ),
-                if (_imageBytes != null)
-                  _AttachedImageBar(
-                    bytes: _imageBytes!,
-                    onRemove: () => setState(() {
-                      _imageKey = null;
-                      _imageBytes = null;
-                    }),
-                  ),
-                _InputBar(
-                  controller: _controller,
-                  sending: _sending,
-                  // 내 포스트는 새 댓글이 안 되므로 "답글을 남겨 보세요"로 안내한다.
-                  hint: _isOwnPost && _replyTo == null
-                      ? l10n.commentsHintOwnPost
-                      : l10n.commentsHint,
-                  canAttach: !_sending && _imageBytes == null,
-                  maxLength: _maxLength,
-                  onPickImage: _pickImage,
-                  onSend: _send,
-                  // 기획 4-2: "50자 초과 시 '댓글은 50자까지 입력할 수 있어요'라는 안내 메세지 출력".
-                  onOverflow: () =>
-                      _toast(l10n.errorCommentTooLong(_maxLength)),
+              ),
+              if (_replyTo != null)
+                _ReplyBanner(
+                  nickname: _replyTo!.authorNickname,
+                  onCancel: () => setState(() => _replyTo = null),
                 ),
-              ],
-            ),
+              if (_imageBytes != null)
+                _AttachedImageBar(
+                  bytes: _imageBytes!,
+                  onRemove: () => setState(() {
+                    _imageKey = null;
+                    _imageBytes = null;
+                  }),
+                ),
+              _InputBar(
+                controller: _controller,
+                sending: _sending,
+                // 내 포스트는 새 댓글이 안 되므로 "답글을 남겨 보세요"로 안내한다.
+                hint: _isOwnPost && _replyTo == null
+                    ? l10n.commentsHintOwnPost
+                    : l10n.commentsHint,
+                canAttach: !_sending && _imageBytes == null,
+                maxLength: _maxLength,
+                onPickImage: _pickImage,
+                onSend: _send,
+                // 기획 4-2: "50자 초과 시 '댓글은 50자까지 입력할 수 있어요'라는 안내 메세지 출력".
+                onOverflow: () =>
+                    _notice(l10n.errorCommentTooLong(_maxLength)),
+              ),
+            ],
           ),
         ),
       ),

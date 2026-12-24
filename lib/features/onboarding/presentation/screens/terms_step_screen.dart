@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../providers/onboarding_provider.dart';
 
@@ -61,15 +62,13 @@ class _TermsStepScreenState extends ConsumerState<TermsStepScreen> {
 
   bool get _ready => _terms && _privacy;
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   void _next() {
     if (!_ready) {
-      _toast(L10n.of(context).onboardingTermsRequired);
+      _notice(L10n.of(context).onboardingTermsRequired);
       return;
     }
     ref
@@ -144,7 +143,7 @@ class _TermsStepScreenState extends ConsumerState<TermsStepScreen> {
                     label: l10n.onboardingTermsService,
                     on: _terms,
                     onTap: () => setState(() => _terms = !_terms),
-                    onDetail: () => _toast(l10n.onboardingTermsDetailSoon),
+                    onDetail: () => _notice(l10n.onboardingTermsDetailSoon),
                   ),
                   _row(
                     s,
@@ -152,7 +151,7 @@ class _TermsStepScreenState extends ConsumerState<TermsStepScreen> {
                     label: l10n.onboardingTermsPrivacy,
                     on: _privacy,
                     onTap: () => setState(() => _privacy = !_privacy),
-                    onDetail: () => _toast(l10n.onboardingTermsDetailSoon),
+                    onDetail: () => _notice(l10n.onboardingTermsDetailSoon),
                   ),
                   _row(
                     s,

@@ -17,8 +17,8 @@ import '../widgets/onboarding_frame.dart';
 ///
 /// **목록은 기획 표**(기획서 261128 2-2 STEP4 · 드라이브 `interest_category_options.xlsx`): 8묶음 39종(`INT001`~,
 /// `ProfileCatalog.interestGroups`) · **최대 3개**(0개도 된다 — 사용자 2026-11-28). 고른 것은 가입을 마칠 때 프로필 관심사로 저장된다.
-/// 넷째를 누르면 버튼을 죽이지 않고 **토스트(스낵바)** 로 기획서 MSG8 *"관심사는 3개까지만…"*(`onboardingMsgInterestMax`)
-/// — 프로필 [관심사] 시트는 팝업이지만 온보딩은 토스트다(사용자 2026-11-21).
+/// 넷째를 누르면 버튼을 죽이지 않고 **안내 팝업**으로 기획서 MSG8 *"관심사는 3개까지만…"*(`onboardingMsgInterestMax`)
+/// — 온보딩만 토스트였다가 12-24에 팝업으로 모았다(수정사항 12-23).
 ///
 /// - 좌표(시안): 묶음 아이콘 95 · 이름 276(아이콘 칸 148 + 33) · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 147.
 /// - 칩은 **틀 그림(`frame_interest_*`) + 이름 글자**다. 고른 칩은 보라 틀·흰 글자.
@@ -57,15 +57,10 @@ class _InterestStepScreenState extends ConsumerState<InterestStepScreen> {
     void toggle(String code) {
       if (!selected.contains(code) &&
           selected.length >= ProfileCatalog.maxInterests) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                l10n.onboardingMsgInterestMax(ProfileCatalog.maxInterests),
-              ),
-            ),
-          );
+        ConfirmDialog.notice(
+          context,
+          l10n.onboardingMsgInterestMax(ProfileCatalog.maxInterests),
+        );
         return;
       }
       if (edit) {

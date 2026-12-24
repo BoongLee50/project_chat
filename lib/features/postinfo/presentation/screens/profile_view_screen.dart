@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../chat/presentation/widgets/talk_art.dart';
@@ -88,10 +89,8 @@ class _Body extends ConsumerStatefulWidget {
 class _BodyState extends ConsumerState<_Body> {
   PostInfo get _info => widget.info;
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   Future<void> _requestChat() => runChatRequestFlow(
@@ -99,7 +98,7 @@ class _BodyState extends ConsumerState<_Body> {
     ref,
     userId: _info.userId,
     info: _info,
-    onError: _toast,
+    onError: _notice,
   );
 
   /// 친구 신청 — 한마디(100자)를 함께 보낸다. 비워도 보낼 수 있다.
@@ -112,7 +111,7 @@ class _BodyState extends ConsumerState<_Body> {
         .read(friendActionsProvider)
         .request(_info.userId, message: message.isEmpty ? null : message);
     if (!mounted) return;
-    _toast(error == null ? l10n.friendsRequestSent : errorMessage(l10n, error));
+    _notice(error == null ? l10n.friendsRequestSent : errorMessage(l10n, error));
   }
 
   @override
@@ -243,11 +242,10 @@ class _Action extends StatelessWidget {
               ProfileViewAction.requestChat => onRequestChat,
               ProfileViewAction.requestFriend => onRequestFriend,
               // 막힌 버튼은 죽이지 않고 이유를 말한다 — 서버가 같은 경우에 쓰는 문구.
-              _ => () => ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(content: Text(l10n.errorFriendRequestPending)),
-                ),
+              _ => () => ConfirmDialog.notice(
+                context,
+                l10n.errorFriendRequestPending,
+              ),
             },
             child: Opacity(
               // `신청 대기`는 흐리게 — 대화방 `[원문보기]`와 같은 값(회색 그림이 오면 그걸로).

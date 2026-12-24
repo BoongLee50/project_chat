@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../chat/presentation/widgets/request_popup.dart';
@@ -91,9 +92,7 @@ class _FriendRequestScreenState extends ConsumerState<FriendRequestScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(errorMessage(l10n, error))));
+      ConfirmDialog.notice(context, errorMessage(l10n, error));
       return;
     }
     // 기획서 7-2: 수락 → "[받은 신청] 목록에서 삭제하고, [친구 목록]으로 이동 처리" / 거절 → 삭제.

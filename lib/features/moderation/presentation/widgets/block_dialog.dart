@@ -12,7 +12,7 @@ import '../providers/moderation_provider.dart';
 class BlockDialog {
   const BlockDialog._();
 
-  /// [네]를 누르고 **차단까지 마쳤으면** true. 실패하면 이유를 토스트로 말하고 false.
+  /// [네]를 누르고 **차단까지 마쳤으면** true. 실패하면 이유를 안내 팝업으로 말하고 false.
   static Future<bool> show(
     BuildContext context, {
     required String targetUserId,
@@ -22,7 +22,7 @@ class BlockDialog {
       context,
       listen: false,
     ).read(moderationActionsProvider);
-    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context); // 기다리는 사이 부른 화면이 사라져도 이유를 말하게
 
     final ok = await ConfirmDialog.show(
       context,
@@ -33,9 +33,9 @@ class BlockDialog {
 
     final error = await actions.block(targetUserId);
     if (error == null) return true;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(errorMessage(l10n, error))));
+    if (navigator.mounted) {
+      ConfirmDialog.notice(navigator.context, errorMessage(l10n, error));
+    }
     return false;
   }
 }

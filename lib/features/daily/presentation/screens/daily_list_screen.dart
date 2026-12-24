@@ -8,6 +8,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/image_viewer.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
@@ -52,11 +53,7 @@ class DailyListScreen extends ConsumerWidget {
       if (context.mounted) ref.read(dailyListProvider.notifier).refresh();
     } on ApiException catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(errorMessage(L10n.of(context), e))),
-        );
+      ConfirmDialog.notice(context, errorMessage(L10n.of(context), e));
     }
   }
 

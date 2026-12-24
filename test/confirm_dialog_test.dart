@@ -75,6 +75,57 @@ void main() {
     expect(closed, isTrue);
   });
 
+  group('notice(안내 메시지)', () {
+    final card = find.byKey(ConfirmDialog.cardKey);
+
+    testWidgets('떠 있는 동안 또 부르면 쌓지 않고 글만 바꾼다 — 닫으면 다시 뜬다', (t) async {
+      late BuildContext host;
+      var closed = 0;
+      await pumpHost(t, 'ja', (c) async {
+        host = c;
+        await ConfirmDialog.notice(c, 'A');
+        closed++;
+      });
+      expect(find.text('A'), findsOneWidget);
+      ConfirmDialog.notice(host, 'B');
+      await t.pumpAndSettle();
+      expect(card, findsOneWidget);
+      expect(find.text('A'), findsNothing);
+      expect(find.text('B'), findsOneWidget);
+      await t.tap(find.text('確認'));
+      await t.pumpAndSettle();
+      expect(card, findsNothing);
+      expect(closed, 1);
+      ConfirmDialog.notice(host, 'C');
+      await t.pumpAndSettle();
+      expect(find.text('C'), findsOneWidget);
+      await t.tapAt(const Offset(5, 5)); // 바깥을 눌러도 닫힌다
+      await t.pumpAndSettle();
+      expect(card, findsNothing);
+    });
+
+    testWidgets('화면이 통째로 갈려 사라져도 다음 안내가 뜬다', (t) async {
+      await pumpHost(t, 'ja', (c) => ConfirmDialog.notice(c, 'A'));
+      expect(card, findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await pumpHost(t, 'ja', (c) => ConfirmDialog.notice(c, 'B'));
+      expect(find.text('B'), findsOneWidget);
+    });
+
+    testWidgets('화면을 닫은 뒤 그 아래 화면 위에 띄운다', (t) async {
+      late BuildContext host;
+      await pumpHost(t, 'ja', (c) async {
+        host = c;
+        await Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => const Text('second')));
+      });
+      final navigator = Navigator.of(host)..pop();
+      ConfirmDialog.notice(navigator.context, 'done');
+      await t.pumpAndSettle();
+      expect(find.text('second'), findsNothing);
+      expect(find.text('done'), findsOneWidget);
+    });
+  });
+
   testWidgets('창이 낮아도 넘치지 않는다(통째로 줄어든다)', (t) async {
     t.view.physicalSize = const Size(800, 600);
     t.view.devicePixelRatio = 1;

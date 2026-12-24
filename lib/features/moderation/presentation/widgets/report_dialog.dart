@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/popup_parts.dart';
 import '../../data/models/report_reason.dart';
@@ -36,9 +37,6 @@ class ReportDialog extends ConsumerStatefulWidget {
 }
 
 class _ReportDialogState extends ConsumerState<ReportDialog> {
-  /// 팝업 안의 토스트 자리 — 바깥 화면의 토스트는 어두운 막과 카드 밑에 깔린다.
-  final _messenger = GlobalKey<ScaffoldMessengerState>();
-
   ReportReason? _selected;
   bool _busy = false;
 
@@ -48,15 +46,13 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
   static const double _rowPitch = 178;
   static const double _check = 92;
 
-  void _toast(String text) => _messenger.currentState
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void _notice(String text) => ConfirmDialog.notice(context, text);
 
   Future<void> _submit() async {
     if (_busy) return;
     final l10n = L10n.of(context);
     final reason = _selected;
-    if (reason == null) return _toast(l10n.reportSelectReason);
+    if (reason == null) return _notice(l10n.reportSelectReason);
 
     _busy = true;
     final error = await ref
@@ -65,7 +61,7 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
     if (!mounted) return;
     _busy = false;
 
-    if (error != null) return _toast(errorMessage(l10n, error));
+    if (error != null) return _notice(errorMessage(l10n, error));
     Navigator.of(context).pop(true);
   }
 
@@ -165,34 +161,31 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
       ),
     );
 
-    return ScaffoldMessenger(
-      key: _messenger,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        // 투명한 Scaffold가 바깥 누름을 받으니 여기서 닫아 준다.
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).pop(),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              // 화면이 시안보다 낮으면 아래 여백(186)부터 줄이고, 그래도 모자라면 통째로 줄인다
-              // (스크롤 없음 — 고정 화면 규칙).
-              final room = box.maxHeight - px(_cardHeight) - px(20);
-              return Padding(
-                padding: EdgeInsets.only(
-                  top: px(20),
-                  bottom: room.clamp(px(20), px(186)),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      // 투명한 Scaffold가 바깥 누름을 받으니 여기서 닫아 준다.
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).pop(),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // 화면이 시안보다 낮으면 아래 여백(186)부터 줄이고, 그래도 모자라면 통째로 줄인다
+            // (스크롤 없음 — 고정 화면 규칙).
+            final room = box.maxHeight - px(_cardHeight) - px(20);
+            return Padding(
+              padding: EdgeInsets.only(
+                top: px(20),
+                bottom: room.clamp(px(20), px(186)),
+              ),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: GestureDetector(onTap: () {}, child: card),
                 ),
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: GestureDetector(onTap: () {}, child: card),
-                  ),
-                ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/store_models.dart';
 import '../providers/store_provider.dart';
@@ -71,7 +72,7 @@ class _PrimeScreenState extends ConsumerState<PrimeScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
-      _toast(errorMessage(l10n, error));
+      _notice(errorMessage(l10n, error));
       return;
     }
     // 구매 완료 팝업(기획서 261111 10-1). [보유 상품 확인]이면 관리 화면 — 지갑이 바뀌어 이 화면이 이미 관리 모습이다.
@@ -89,7 +90,7 @@ class _PrimeScreenState extends ConsumerState<PrimeScreen> {
     if (confirmed != true || !mounted) return;
     final error = await ref.read(storeActionsProvider).cancelSubscription();
     if (!mounted) return;
-    _toast(error == null ? l10n.primeCancelDone : errorMessage(l10n, error));
+    _notice(error == null ? l10n.primeCancelDone : errorMessage(l10n, error));
   }
 
   Future<void> _resume() async {
@@ -98,13 +99,11 @@ class _PrimeScreenState extends ConsumerState<PrimeScreen> {
     final error = await ref.read(storeActionsProvider).resumeSubscription();
     if (!mounted) return;
     setState(() => _busy = false);
-    _toast(error == null ? l10n.primeResumeDone : errorMessage(l10n, error));
+    _notice(error == null ? l10n.primeResumeDone : errorMessage(l10n, error));
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   @override

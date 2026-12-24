@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/util/korean_wrap.dart';
@@ -14,6 +16,8 @@ import 'popup_parts.dart';
 ///   [아니요]·바깥 누름·뒤로 가기면 `false`.
 /// - [alert] — **[확인] 한 버튼**(검은 버튼). 알리기만 할 때.
 ///   제목이 없으면 **확인 메시지 양식**(짧은 카드 942×602, 2026-12-09), 제목이 있으면 보통 카드.
+/// - [notice] — **안내 메시지**(예전의 토스트). 수정사항 12-23 *"팝업창의 확인 메세지 양식 적용"* ·
+///   사용자 2026-12-24 *"모두 바꾸기"* — 스낵바는 이제 쓰지 않는다. 모양은 [alert]의 짧은 카드.
 /// - 🆕 제목이 있고 본문이 **두 문단**(`\n\n`으로 가름)이면 키 큰 카드 942×1169에 왼쪽 맞춤 —
 ///   시안 `팝업창/사용자 차단 팝업` · `대화방 나가기 팝업`(2026-12-16).
 ///
@@ -81,6 +85,49 @@ class ConfirmDialog {
     );
   }
 
+  static ValueNotifier<String>? _noticeText;
+  static Future<void>? _noticeClosed;
+
+  /// **안내 메시지** — [확인] 하나짜리 짧은 카드. 막힌 이유 · 오류 · "저장했어요"가 전부 이것이다.
+  ///
+  /// 한 번에 **하나만** 뜬다. 떠 있는 동안 또 부르면 새로 쌓지 않고 글만 바꾼다
+  /// (글자 수를 넘긴 채 계속 치면 글자마다 불린다). 돌려주는 값은 닫힐 때 끝난다.
+  ///
+  /// 🚨 토스트와 달리 **화면 위의 창**이다 — 띄운 다음 바로 `Navigator.pop()`을 하면 이 창이 닫힌다.
+  /// 화면도 닫아야 하면 `await`한 뒤 닫거나, 먼저 닫고 `navigator.context`로 띄울 것.
+  static Future<void> notice(BuildContext context, String message) {
+    final open = _noticeText;
+    if (open != null) {
+      open.value = message;
+      return _noticeClosed!;
+    }
+    final text = _noticeText = ValueNotifier(message);
+    final l10n = L10n.of(context);
+    return _noticeClosed = _open<void>(
+      context,
+      (ctx) => _NoticeScope(
+        onGone: () => _forgetNotice(text),
+        child: ValueListenableBuilder<String>(
+          valueListenable: text,
+          builder: (_, value, _) => _PopupCard(
+            title: null,
+            message: value,
+            buttons: [
+              PopupButton.black(
+                label: l10n.commonConfirm,
+                onTap: () => Navigator.of(ctx).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).whenComplete(() => _forgetNotice(text));
+  }
+
+  static void _forgetNotice(ValueNotifier<String> text) {
+    if (identical(_noticeText, text)) _noticeText = null;
+  }
+
   static Future<T?> _open<T>(
     BuildContext context,
     WidgetBuilder builder,
@@ -90,6 +137,28 @@ class ConfirmDialog {
         barrierColor: PopupColors.barrier,
         builder: builder,
       );
+}
+
+/// 창이 닫히지 않고 **통째로 사라진 때**(로그아웃으로 화면이 갈리는 등)도 [ConfirmDialog.notice]가 다시 뜰 수 있게 알린다.
+class _NoticeScope extends StatefulWidget {
+  const _NoticeScope({required this.onGone, required this.child});
+
+  final VoidCallback onGone;
+  final Widget child;
+
+  @override
+  State<_NoticeScope> createState() => _NoticeScopeState();
+}
+
+class _NoticeScopeState extends State<_NoticeScope> {
+  @override
+  void dispose() {
+    widget.onGone();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _PopupCard extends StatelessWidget {
@@ -162,7 +231,7 @@ class _PopupCard extends StatelessWidget {
           )
       else
         Text(
-          message,
+          keepKoreanWords(message),
           textAlign: TextAlign.start,
           textWidthBasis: TextWidthBasis.longestLine,
           style: body,
@@ -214,7 +283,13 @@ class _PopupCard extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(px(40), px(40), px(40), px(186)),
+        // 글을 치다가 뜨면 자판이 내려가는 동안에도 자판에 가리지 않게.
+        padding: EdgeInsets.fromLTRB(
+          px(40),
+          px(40),
+          px(40),
+          math.max(px(186), MediaQuery.viewInsetsOf(context).bottom + px(40)),
+        ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Material(type: MaterialType.transparency, child: card),

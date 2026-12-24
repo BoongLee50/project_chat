@@ -12,6 +12,7 @@ import '../features/chat/presentation/providers/chat_provider.dart';
 import '../features/chat/presentation/screens/chat_screen.dart';
 import '../features/chat/presentation/widgets/chat_request_dialog.dart';
 import '../l10n/app_localizations.dart';
+import '../shared/widgets/confirm_dialog.dart';
 import 'open_popups.dart';
 import 'push_notifications.dart';
 
@@ -116,11 +117,7 @@ class _ChatRequestPopupHostState extends ConsumerState<ChatRequestPopupHost>
     if (!mounted) return;
     if (error != null || roomId == null) {
       if (error == null) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(errorMessage(L10n.of(context), error))),
-        );
+      ConfirmDialog.notice(context, errorMessage(L10n.of(context), error));
       return;
     }
     unawaited(

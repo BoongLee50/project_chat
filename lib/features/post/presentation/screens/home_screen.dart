@@ -306,7 +306,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
     final reason = widget.post.addPhotoBlockedReason;
     if (reason == null) return _pick();
 
-    _toast(
+    _notice(
       errorMessage(
         L10n.of(context),
         // 서버가 막았을 때와 같은 문장을 만들려면 숫자도 같은 자리(field)에 넣어야 한다.
@@ -333,7 +333,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
     final error = await ref.read(myPostProvider.notifier).addPhoto(bytes);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (error != null) _toast(errorMessage(L10n.of(context), error));
+    if (error != null) _notice(errorMessage(L10n.of(context), error));
   }
 
   Future<void> _delete() async {
@@ -357,7 +357,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
       _busy = false;
       _index = 0;
     });
-    if (error != null) _toast(errorMessage(L10n.of(context), error));
+    if (error != null) _notice(errorMessage(L10n.of(context), error));
   }
 
   /// 보고 있는 사진을 대표 사진으로 세운다(달빛가든에 이 사진이 나간다).
@@ -370,17 +370,15 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
         .setMainPhoto(target.id);
     if (!mounted) return;
     setState(() => _busy = false);
-    _toast(
+    _notice(
       error != null
           ? errorMessage(L10n.of(context), error)
           : L10n.of(context).homeMainPhotoSet,
     );
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   @override
@@ -519,7 +517,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
               isMain: _photos[index].id == widget.post.mainPhotoId,
               // 잠긴 사진은 TOP으로 세울 수 없다 — 죽이지 않고 누르면 이유를 말한다.
               onTap: _photos[index].locked
-                  ? () => _toast(
+                  ? () => _notice(
                       errorMessage(
                         L10n.of(context),
                         const ApiException(

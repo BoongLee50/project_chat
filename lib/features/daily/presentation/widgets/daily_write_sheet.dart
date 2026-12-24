@@ -11,6 +11,7 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/request_message_input.dart';
 import '../../../onboarding/presentation/widgets/photo_crop_screen.dart';
@@ -70,7 +71,7 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
     TextInputFormatter.withFunction((oldValue, newValue) {
       if (RequestMessageInput.length(newValue.text) >
           DailyWriteSheet.maxLength) {
-        _toast(errorDailyTooLong);
+        _notice(errorDailyTooLong);
       }
       return newValue;
     }),
@@ -92,19 +93,8 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
     super.dispose();
   }
 
-  /// 안내는 **키보드 위에** 띄운다 — [타이틀]이 키보드에 밀리지 않게 해 둬서(`resizeToAvoidBottomInset: false`)
-  /// 그냥 띄우면 글자 수 안내가 키보드 뒤에 숨는다(실기기에서 확인).
-  void _toast(String message) {
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          margin: EdgeInsets.fromLTRB(16, 0, 16, keyboard + 16),
-        ),
-      );
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   /// 사진 칸·`📷 사진 추가` → **앨범 / 촬영** 고르기 → **[사진 편집]** → [완료]면 올린다(기획서 261215 9-1).
@@ -150,7 +140,7 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
         _imageBytes = bytes;
       });
     } on ApiException catch (e) {
-      if (mounted) _toast(errorMessage(L10n.of(context), e));
+      if (mounted) _notice(errorMessage(L10n.of(context), e));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }
@@ -160,8 +150,8 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
     final l10n = L10n.of(context);
     final text = _controller.text.trim();
     if (_busy) return;
-    if (_uploading) return _toast(l10n.dailyWriteUploading);
-    if (text.isEmpty) return _toast(l10n.dailyWriteEmpty);
+    if (_uploading) return _notice(l10n.dailyWriteUploading);
+    if (text.isEmpty) return _notice(l10n.dailyWriteEmpty);
 
     setState(() => _busy = true);
     try {
@@ -171,7 +161,7 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
       if (!mounted) return;
       // 다른 기기에서 이미 썼다 — 막을 것 없이 목록으로 보낸다.
       if (e.code == 'DAILY_ANSWER_ALREADY') return widget.onRegistered();
-      _toast(errorMessage(l10n, e));
+      _notice(errorMessage(l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

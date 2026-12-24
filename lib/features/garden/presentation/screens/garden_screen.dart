@@ -8,6 +8,7 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/util/freshness.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/feed_item.dart';
 import '../../../daily/presentation/screens/daily_intro_screen.dart';
@@ -446,24 +447,22 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
     final nearlyEmpty = widget.items.length <= 2;
 
     final error = await notifier.skip(_item);
-    if (error != null && mounted) _toast(errorMessage(L10n.of(context), error));
+    if (error != null && mounted) _notice(errorMessage(L10n.of(context), error));
     // 목록이 얼마 안 남으면 다음 페이지를 이어붙인다.
     if (nearlyEmpty) notifier.loadMore();
   }
 
   Future<void> _like() async {
     final error = await ref.read(feedProvider.notifier).like(_item);
-    if (error != null && mounted) _toast(errorMessage(L10n.of(context), error));
+    if (error != null && mounted) _notice(errorMessage(L10n.of(context), error));
   }
 
   /// 대화 신청 팝업(기획 4-3) — 댓글의 `⋯` 메뉴와 같은 길이다([runChatRequestFlow]).
   Future<void> _requestChat(FeedItem item) =>
-      runChatRequestFlow(context, ref, userId: item.userId, onError: _toast);
+      runChatRequestFlow(context, ref, userId: item.userId, onError: _notice);
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   @override

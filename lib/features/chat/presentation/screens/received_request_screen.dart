@@ -9,6 +9,7 @@ import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../garden/presentation/widgets/photo_lock.dart';
@@ -108,7 +109,7 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
       final error = await actions.reject(requestId);
       if (!mounted) return;
       setState(() => _busy = false);
-      if (error != null) return _toast(errorMessage(l10n, error));
+      if (error != null) return _notice(errorMessage(l10n, error));
       Navigator.of(context).pop();
       return;
     }
@@ -117,7 +118,7 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null || roomId == null) {
-      if (error != null) _toast(errorMessage(l10n, error));
+      if (error != null) _notice(errorMessage(l10n, error));
       return;
     }
     // 기획서 260919 6-2: "[대화하기] 버튼 클릭 시 상대방과의 **신규 채팅창** 호출."
@@ -142,10 +143,8 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
     );
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   /// [프로필 보기]를 연다.

@@ -89,10 +89,8 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
     }
   }
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   /// `[💬 대화하기]` — 채팅창을 연다(기획서 7-1).
@@ -109,7 +107,7 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
       try {
         roomId = await ref.read(chatApiProvider).ensureFriendRoom(_friend.userId);
       } on ApiException catch (e) {
-        if (mounted) _toast(errorMessage(l10n, e));
+        if (mounted) _notice(errorMessage(l10n, e));
         return;
       } finally {
         if (mounted) setState(() => _busy = false);
@@ -176,7 +174,7 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
             .read(friendActionsProvider)
             .setPinned(_friend.friendshipId, pinned: next);
         if (!mounted) return;
-        if (error != null) return _toast(errorMessage(l10n, error));
+        if (error != null) return _notice(errorMessage(l10n, error));
         setState(() => _pinned = next);
       case _Manage.profile:
         await showProfileView(context, _friend.userId);
@@ -204,7 +202,7 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
             .read(friendActionsProvider)
             .remove(_friend.friendshipId);
         if (!mounted) return;
-        if (error != null) return _toast(errorMessage(l10n, error));
+        if (error != null) return _notice(errorMessage(l10n, error));
         Navigator.of(context).pop();
     }
   }

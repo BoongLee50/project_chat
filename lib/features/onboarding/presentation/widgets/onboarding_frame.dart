@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 
 /// 온보딩(가입 정보 입력) 그림 — `그래픽 소스\로그인 화면\1~7`(2026-11-21).
@@ -241,9 +242,7 @@ class OnboardingFrame extends StatelessWidget {
   Future<void> _next(BuildContext context) async {
     final reason = await onNext();
     if (reason != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(reason)));
+      ConfirmDialog.notice(context, reason);
     }
   }
 

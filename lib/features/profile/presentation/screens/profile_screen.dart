@@ -9,6 +9,7 @@ import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../onboarding/presentation/screens/interest_step_screen.dart';
@@ -80,10 +81,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   /// 머리 높이(시안 y) — 흰 판 윗변(≈629)의 둥근 곳 아래, 첫 줄(731) 위.
   static const double _headerHeight = 700;
 
-  void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _notice(String message) {
+    ConfirmDialog.notice(context, message);
   }
 
   Future<void> _open(Widget screen) =>
@@ -116,7 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         .updatePhoto(cropped, slot: slot, contentType: 'image/png');
     if (!mounted) return;
     setState(() => _uploading = null);
-    if (error != null) _toast(errorMessage(L10n.of(context), error));
+    if (error != null) _notice(errorMessage(L10n.of(context), error));
   }
 
   /// `<` — 백키와 같이 **바로 전에 있던 주메뉴 탭**으로(수정사항 20261212 — 프로필은 주메뉴가 사라지는 뎁스).
