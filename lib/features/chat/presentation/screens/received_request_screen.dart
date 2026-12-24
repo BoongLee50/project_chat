@@ -293,14 +293,17 @@ class _Header extends StatelessWidget {
     final s = DesignCanvas.scaleOf(context);
     // `<`가 가늘어 손가락이 빗나가기 쉽다 — 누르는 자리만 넓히고 그림은 시안 자리에 둔다.
     const pad = 30.0;
+    final logoAt = RequestDetailArt.logoAt(
+      Localizations.localeOf(context).languageCode == 'ja',
+    );
 
     return SizedBox(
       height: RequestDetailArt.photoTop * s + drop,
       child: Stack(
         children: [
           Positioned(
-            left: RequestDetailArt.logoAt.dx * s,
-            top: RequestDetailArt.logoAt.dy * s + drop,
+            left: logoAt.dx * s,
+            top: logoAt.dy * s + drop,
             child: ArtImage(
               RequestDetailArt.logo,
               width: RequestDetailArt.logoSize.width,

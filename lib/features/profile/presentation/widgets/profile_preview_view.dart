@@ -76,7 +76,7 @@ class ProfilePreviewView extends StatefulWidget {
 
   static const _dir = 'assets/images/scene_profile/preview';
 
-  /// 머리 줄 — `<`(65,137) · 로고(398,133, 한 283×113 / 일 365×113 — `localizedAssets`).
+  /// 머리 줄 — `<`(65,137) · 로고(가운데, 한 371×95 새 로고 12-24 / 일 365×113 — `localizedAssets`).
   static const back = '$_dir/button_previewback.png'; // 60×101
   static const logo = '$_dir/title_appmains.png';
 
@@ -170,12 +170,14 @@ class _ProfilePreviewViewState extends State<ProfilePreviewView> {
                   Positioned(
                     left: 0,
                     right: 0,
+                    // 시안의 옛 로고 칸(133~246) 가운데 — 한·일 그림 높이가 달라도 `<`와 나란하다.
                     top: 133 * s + drop,
+                    height: 113 * s,
                     child: const Center(
                       child: ArtImage(
                         ProfilePreviewView.logo,
-                        width: 283,
-                        height: 113,
+                        width: 371,
+                        height: 95,
                       ),
                     ),
                   ),

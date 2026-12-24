@@ -176,7 +176,7 @@ class DesignCanvas {
     'assets/images/scene_login/terms/title_purplemain.png': Size(603, 168),
     'assets/images/scene_login/step7/button_finish.png': null,
     'assets/images/scene_profile/main/button_preview.png': null,
-    // 프로필 미리보기 머리 로고(12-08~09) — 한 283×113 / 일 365×113.
+    // 프로필 미리보기 머리 로고 — 한 371×95(새 로고 12-24) / 일 365×113(옛 로고, 새 판 대기).
     'assets/images/scene_profile/preview/title_appmains.png': Size(365, 113),
   };
 

@@ -131,6 +131,12 @@ SKIP_FILES = (
     # 사진이 들어갈 자리 표시(분홍 네모 1012×1527, 모서리 33) — 앱은 그 크기로 사진을 잘라 그린다(2026-12-17)
     '대화방 화면/받은 신청/frame_chat_photoarea.png',
 )
+# 다른 폴더로 **새 판이 먼저 와서** 저장소가 앞서 있는 그림의 옛 판(md5). 전달본에 아직 옛 판이 남아 있어도 같은 것으로 센다 —
+# 🔴를 보고 옛 그림으로 되돌리지 않게. 그 폴더에 또 다른 그림이 오면 md5가 달라 다시 알려 준다.
+OUTDATED = {
+    # 흰 바탕 로고(한국어) — 새 로고가 `받은 신청`에만 왔다. 사용자 결정으로 세 화면에 먼저 적용(2026-12-24)
+    'e9f86d61830ef08ba5bb9cdcd5906433',
+}
 # 상점(신버전)의 짝 없는 하위 폴더는 모두 `scene_shop/item`으로 모은다(위 주석).
 FLATTEN_PREFIX = {'상점 화면 (신버전)': 'scene_shop/item'}
 
@@ -337,6 +343,9 @@ def main(ui_root):
             if rel_dir + '/' + name in SKIP_FILES:
                 continue
             src = os.path.join(dp, name)
+            if md5(src) in OUTDATED:
+                counts['same'] += 1
+                continue
             named = KOREAN_NAMED.get(rel_dir + '/' + name)
             if named is None and is_mockup(name):
                 counts['mockup'] += 1  # 시안 — 에셋이 아니다
