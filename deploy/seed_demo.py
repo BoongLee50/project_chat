@@ -4,12 +4,14 @@
     python deploy/seed_demo.py 54.153.129.174 --me     # ② 가입을 마친 목 계정(최근 둘)에 대화방·친구·받은 신청 데모
     python deploy/seed_demo.py 54.153.129.174 --me --uid mock-dev-kakao-1a2b3c4d [--uid …]   # 계정을 골라서(최대 둘)
 
+    python deploy/seed_demo.py 54.153.129.174 --daily-on    # ③ 매일 18:02에 ①을 서버가 스스로 하게(--daily-off로 끈다)
+
 공용 도구 `tools/demo/`를 **고치지 않고** 그대로 불러 쓴다. 그 스크립트들은 이 PC의 mysql.exe로 로컬 DB에
 붙는데, 여기서는 그 자리를 "ssh → 서버의 db 컨테이너 mariadb"로 바꿔 끼운다.
 DB 비밀번호는 서버 컨테이너 안의 환경 변수($MARIADB_PASSWORD)로만 쓰고 이 PC로 가져오지 않는다.
 
 - ①은 언제든 다시 돌려도 된다(유저는 그대로, 오늘 포스트·한마디만 채운다).
-  🚨 포스트·한마디는 KST 18:05 배치에 지워진다 — 다음 날 가든이 비면 ①을 다시 돌릴 것.
+  🚨 포스트·한마디는 KST 18:00:01 배치에 지워진다 — ③을 켜 두면 18:02에 다시 찬다(`seed_daily.py`).
 - ②는 폰에서 **목 로그인으로 가입(프로필까지)** 한 뒤에 돌린다. 테스트 서버 APK는 **기기별 계정**이라
   (`MOCK_LOGIN_PER_DEVICE` — 토큰이 `dev-kakao-1a2b3c4d`꼴) 공용 SQL이 찾는 `mock-dev-line`이 없다.
   그래서 SQL의 그 자리를 **가장 최근에 가입을 마친 목 계정 둘**(또는 `--uid`)로 바꿔 보낸다 — 버튼 종류는 상관없다.
@@ -137,8 +139,29 @@ def upload_photos():
     print("사진 %d장 → 서버 %s/seed/people (%.1f MB)" % (n, VOLUME, len(buf.getvalue()) / 1e6))
 
 
+def daily(on):
+    """서버의 crontab에 `seed_daily.py`를 걸거나 뗀다. 다른 줄(DB 백업)은 건드리지 않는다."""
+    if on:
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+            for f in [DEMO / "seed_users.py", DEMO / "seed_word.py", DEMO / "people_photos.py",
+                      DEMO / "people_photos.json", ROOT / "deploy" / "seed_daily.py"]:
+                tar.add(f, arcname="demo/" + f.name)
+        p = subprocess.run(SSH + ["tar -xzf - -C ~/moonlight"], input=buf.getvalue(), capture_output=True)
+        if p.returncode != 0:
+            sys.exit("파일 올리기 실패:\n" + p.stderr.decode("utf-8", "replace"))
+    line = "2 18 * * * /usr/bin/python3 $HOME/moonlight/demo/seed_daily.py >> $HOME/moonlight/demo/daily.log 2>&1"
+    cmd = "{ crontab -l 2>/dev/null | grep -v 'moonlight/demo/seed_daily.py' || true; %s } | crontab - && crontab -l"
+    p = subprocess.run(SSH + [cmd % ('echo "%s";' % line if on else "")], capture_output=True, text=True, encoding="utf-8")
+    if p.returncode != 0:
+        sys.exit("crontab 실패:\n" + p.stderr)
+    print("매일 채우기 %s — 지금 crontab:\n%s" % ("켬(18:02)" if on else "끔", p.stdout.strip()))
+
+
 def main():
-    if not ME:
+    if "--daily-on" in sys.argv or "--daily-off" in sys.argv:
+        daily("--daily-on" in sys.argv)
+    elif not ME:
         print("▶ 사진 받기(없는 것만) · 올리기")  # 데이터보다 먼저 — 앱이 빈 사진을 읽지 않게
         load("people_photos").ensure()
         upload_photos()

@@ -14,7 +14,7 @@
   · **남의 한마디 2개에 내 1단계 댓글 + 글쓴이 답글** → 내가 **3단계**를 단다
   · 내 한마디가 없으면 하나 만든다(`temp-word-me`). 내가 직접 쓴 한마디는 지우지 않는다
 
-🚨 **오늘 영업일 것이라 KST 18:05 배치에 지워진다** — 다음 날 목록이 비면 다시 돌릴 것.
+🚨 **오늘 영업일 것이라 KST 18:00 배치에 지워진다** — 다음 날 목록이 비면 다시 돌릴 것.
 먼저 `python tools/demo/seed_users.py`로 40명이 있어야 한다(얼굴·포스트 사진 파일도 그 스크립트가 만든다).
 전부 `temp-word-` 접두어라 다른 더미와 섞이지 않는다. 오늘 질문이 아직 없으면 서버와 같은 방법으로 후보에서 하나 만든다.
 """
@@ -65,6 +65,13 @@ def run_sql(text):
     if p.returncode != 0:
         sys.exit("SQL 실패:\n" + p.stderr)
     return p.stdout.strip()
+
+
+def since_rollover_min():
+    """영업일이 시작된 뒤 흐른 분 — 답이 질문이 열리기 전에 달린 것으로 보이지 않게(18:02 자동 채우기)."""
+    now = datetime.now(KST)
+    start = now.replace(hour=ROLLOVER_HOUR, minute=0, second=0, microsecond=0)
+    return int(((now - start) if now >= start else (now - start + timedelta(days=1))).total_seconds() // 60)
 
 
 def session_date():
@@ -130,7 +137,7 @@ WHERE u.id LIKE 'temp-%' AND u.status = 'ACTIVE' ORDER BY u.id;""")
         # 사진은 그 사람의 포스트 사진(seed/people/NN_post1.jpg) — 절반쯤만.
         num = face.split("/")[-1].split("_")[0] if face else None
         image = "seed/people/%s_post1.jpg" % num if num and rnd.random() < 0.55 else None
-        minutes = rnd.randint(2, 330)
+        minutes = min(rnd.randint(2, 330), since_rollover_min())
         s.append(
             "INSERT INTO daily_answers (id, question_id, user_id, session_date, body, image_key, created_at) "
             "VALUES (%s,%s,%s,%s,%s,%s, NOW(3) - INTERVAL %d MINUTE);"
@@ -148,7 +155,7 @@ WHERE u.id LIKE 'temp-%' AND u.status = 'ACTIVE' ORDER BY u.id;""")
             author = rnd.choice([u for u in users if u[0] != owner])
             pool = KR_COMMENTS if author[1] == "KR" else JP_COMMENTS
             cid = "%s-c%d" % (aid, k)
-            ago = rnd.randint(1, max(1, minutes - 1))
+            ago = min(minutes, rnd.randint(1, max(1, minutes - 1)))
             s.append("INSERT INTO comments (id, target_type, target_id, author_id, body, parent_id, depth, created_at) "
                      "VALUES (%s,'DAILY_ANSWER',%s,%s,%s,NULL,1, NOW(3) - INTERVAL %d MINUTE);"
                      % (q(cid), q(aid), q(author[0]), q(rnd.choice(pool)), ago))

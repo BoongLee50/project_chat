@@ -10,7 +10,7 @@
 **오늘 공유한 포스트 1~9장**(가든 카드, 사람마다 장수가 다르다)을 넣는다. 자기소개·관심사(0~3)·활동 지역(1곳)도 섞어서.
 포스트가 3장 이상인 사람에게는 **앨범 패스**도 준다 — 무료 회원은 남에게 2장까지만 보여서, 없으면 장수를 다르게 넣은 뜻이 없다.
 
-🚨 **포스트는 오늘 영업일 것이라 KST 18:05 배치에 지워진다.** 다음 날 가든이 비면 **옵션 없이** 다시 돌릴 것 —
+🚨 **포스트는 오늘 영업일 것이라 KST 18:00 배치에 지워진다.** 다음 날 가든이 비면 **옵션 없이** 다시 돌릴 것 —
 유저는 그대로 두고 오늘 포스트만 채운다(사진 파일도 있으면 다시 안 받는다, 몇 초).
 📌 **기본 실행은 유저를 지우지 않는다.** 다른 작업에서 이 40명과 대화·친구 관계를 만들어 두었을 수 있어서다
 (유저를 지우면 그 관계가 전부 함께 사라진다). 처음부터 다시 하려면 `--reset`.
@@ -100,6 +100,13 @@ def q(v):
 
 def ago(delta):
     return "NULL" if delta is None else "NOW() - INTERVAL %d SECOND" % int(delta.total_seconds())
+
+
+def since_rollover():
+    """영업일이 시작된 뒤 흐른 초 — 글 시각이 영업일 시작보다 앞서지 않게(18:02 자동 채우기)."""
+    now = datetime.now(KST)
+    start = now.replace(hour=ROLLOVER_HOUR, minute=0, second=0, microsecond=0)
+    return int(((now - start) if now >= start else (now - start + timedelta(days=1))).total_seconds())
 
 
 def session_date():
@@ -202,12 +209,13 @@ def posts_sql(users, sdate):
     """
     tag_ = str(sdate).replace("-", "")
     s = ["DELETE FROM posts WHERE user_id LIKE 'temp-%%' AND session_date <> %s;" % q(sdate)]
+    step = min(180, since_rollover() / (len(users) + 1))  # 한 사람에 3분 간격, 영업일이 막 시작했으면 그 안으로 좁힌다
     for u in users:
         uid, pid = u["id"], "%s-p%s" % (u["id"], tag_)
         # 공유 시각을 사람마다 조금씩 어긋나게 — 가든 순서가 한 줄로 몰리지 않게
         s.append("INSERT IGNORE INTO posts (id, user_id, session_date, published_at, content_updated_at) "
-                 "VALUES (%s,%s,%s, NOW() - INTERVAL %d MINUTE, NOW() - INTERVAL %d MINUTE);"
-                 % (q(pid), q(uid), q(sdate), u["n"] * 3, u["n"] * 3))
+                 "VALUES (%s,%s,%s, NOW() - INTERVAL %d SECOND, NOW() - INTERVAL %d SECOND);"
+                 % (q(pid), q(uid), q(sdate), u["n"] * step, u["n"] * step))
         for i in range(u["photos"]):
             s.append("INSERT IGNORE INTO post_photos (id, post_id, user_id, storage_key, order_idx) "
                      "SELECT %s,%s,%s,%s,%d FROM posts WHERE id = %s;"
@@ -261,7 +269,7 @@ def main():
     out = run_sql(sql)
     print("사진 %d장 새로 받음 → %s" % (made, people_photos.OUT))
     print("유저: 새로 %d명 · 있던 %d명은 그대로" % (len(users) - len(existing & {u['id'] for u in users}), len(existing)))
-    print("영업일 %s 포스트 채움(KST 18:05 배치에 지워진다 — 그 뒤엔 옵션 없이 다시 돌릴 것)" % sdate)
+    print("영업일 %s 포스트 채움(KST 18:00 배치에 지워진다 — 그 뒤엔 옵션 없이 다시 돌릴 것)" % sdate)
     if out:
         print(out)
 

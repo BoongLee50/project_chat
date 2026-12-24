@@ -112,7 +112,7 @@ python tools/spec/diff_docx_text.py "<기획서.docx>" --dump out.txt
 | `demo/seed_users.py` | **임시 유저 40명**(한남·한여·일남·일여 각 10, 나이 18~44 랜덤) — 전원 얼굴 사진(`photo_key`)·자유 사진(`main_photo_key`)·**오늘 공유한 포스트 1~9장**(사람마다 다름, 3장부터는 앨범 패스도 — 없으면 남에게 2장만 보인다)·소개·관심사·지역. 사진은 `people_photos.py`의 실사. 전부 `temp-` 접두어.
 📌 **관계는 붙이지 않는다**(대화·친구는 각 콘텐츠 작업에서 직접 만든다 — 2026-10-04). 붙이려면 `--ties`(대화 6·신청 4·친구 8·친구 신청 4).
 📌 **다시 돌려도 유저를 지우지 않는다** — 있는 사람은 그대로, 오늘 포스트만 채운다(그들과 만든 관계가 안 날아가게). 처음부터는 `--reset`, 지우기는 `--clean`.
-🚨 **포스트는 KST 18:05 배치에 지워진다 — 다음 날 가든이 비면 옵션 없이 다시 돌릴 것** |
+🚨 **포스트는 KST 18:00 배치에 지워진다 — 다음 날 가든이 비면 옵션 없이 다시 돌릴 것**(AWS 테스트 서버는 18:02에 `deploy/seed_daily.py`가 알아서 채운다) |
 | `demo/temp_received_requests.sql` | 받은 **대화** 신청 10칸 — 임시 유저 10명 → Nari(LINE)·테스(KAKAO) 둘 모두에게 같은 글. 먼저 `seed_users.py` |
 | `demo/temp_friend_requests.sql` | 받은 **친구** 신청 10칸 — 같은 방식. 다시 돌리면 **대기 중인 것만** 갈아끼운다(폰에서 수락한 친구·고정은 그대로). 먼저 `seed_users.py` |
 | `demo/people_photos.py` + `.json` | 임시 유저 50명의 **실사 인물 사진**을 `uploads/seed/people/`에 받는다(없는 것만). 🚨 **실존 인물이 아닌 AI 가상 인물**만 쓴다 — Hugging Face `willalexm/synthetic-identity-faces`(CC BY 4.0). 누가 어느 장면을 쓰는지는 `.json`. 서버가 요청 수를 제한해 처음엔 몇 분 걸린다 |

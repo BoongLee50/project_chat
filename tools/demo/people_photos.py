@@ -19,8 +19,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image
-
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "server" / "server" / "uploads" / "seed" / "people"
 KEY_DIR = "seed/people"
@@ -56,6 +54,7 @@ def _get(url):
 
 
 def _fetch(uid):
+    from PIL import Image  # 받을 때만 — 서버(PIL 없음)에서도 배정표는 읽는다
     p = PEOPLE[uid]
     todo = [(name, row) for name, row in names(uid) if not (OUT / name).exists()]
     if not todo:
