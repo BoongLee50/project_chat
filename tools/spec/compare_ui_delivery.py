@@ -221,6 +221,8 @@ def describe_change(src, dst):
 # - **그 폴더 판만 바뀌어 오면** `🟠 공용 그림 다름`으로 따로 알린다 — 고치면 그 한 벌을 쓰는 화면이 **전부** 바뀐다.
 #   두 화면이 같이 바뀌어도 되는지 보고, 안 되면 그때 따로 들여 가른다(그리고 이 표에서 그 줄을 지운다).
 SHARED = {
+    # 포스트 앨범의 `<` = 프로필 미리보기 것(2026-12-24)
+    'scene_post/album/button_previewback.png': 'scene_profile/preview/button_previewback.png',
     # 주메뉴 [대화방] N마크 = 대화방 셀의 N(2026-12-17)
     'scene_garden/icon_newmark.png': 'scene_talk/talk_list/icon_newmark.png',
     # 받은 신청 상세의 `<` = 프로필 미리보기 것(2026-12-17). 로고는 12-23 수정사항으로 빠졌다

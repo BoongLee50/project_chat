@@ -2,13 +2,16 @@
 
     python deploy/seed_demo.py <서버 IP> --daily-on     # 이 PC에서 켜기(파일 올리기 + crontab 등록)
     python deploy/seed_demo.py <서버 IP> --daily-off    # 끄기
+    python3 ~/moonlight/demo/seed_daily.py --photos     # (서버에서) 사진만 되살리기
 
 18:00:01 정리 배치가 지난 영업일 것을 지운 **뒤**에 돈다. 도구는 `tools/demo/`를 그대로 쓰고 DB 접속만 바꾼다.
-사진은 서버에 이미 올라가 있어 받지 않는다(처음 한 번은 `seed_demo.py`가 올린다).
+🚨 **정리 배치는 지난 포스트의 사진 파일까지 지운다**(`SchedulerService.cleanupPreviousSessions` → 스토리지 삭제).
+그래서 원본 한 벌을 업로드 폴더 **밖**(`~/moonlight/demo/people`)에 두고, 채우기 전에 매번 되돌려 놓는다.
 
 🚨 **테스트 서버 전용.** 가짜 유저를 채우는 일이라 `server-setup.sh`·`deploy.sh`에는 일부러 넣지 않았다 —
 정식 서버를 만들 때 따라 들어가면 안 된다. `demo/seed_*.py`·`people_photos.*`를 고치면 `--daily-on`을 다시 돌릴 것.
 """
+import subprocess
 import sys
 import time
 from datetime import datetime
@@ -21,7 +24,24 @@ import people_photos  # noqa: E402
 import seed_users  # noqa: E402
 import seed_word  # noqa: E402
 
-people_photos.ensure = lambda: 0
+ORIGINALS = HERE / "people"                       # `--daily-on`이 올려 둔 원본
+VOLUME = "/var/lib/docker/volumes/moonlight_uploads/_data/" + people_photos.KEY_DIR
+
+
+def restore_photos():
+    """원본을 업로드 폴더로 되돌린다. 폴더 주인이 root라 sudo를 쓴다. 되돌린 장수를 준다."""
+    n = sum(1 for _ in ORIGINALS.glob("*.jpg"))
+    p = subprocess.run(["sudo", "-n", "sh", "-c", 'mkdir -p "$2" && cp "$1"/*.jpg "$2"/', "sh", str(ORIGINALS), VOLUME],
+                       capture_output=True, text=True)
+    if n == 0 or p.returncode != 0:
+        sys.exit("사진 되돌리기 실패(원본 %d장): %s" % (n, p.stderr.strip()))
+    return n
+
+
+people_photos.ensure = restore_photos            # seed_users가 DB를 채우기 전에 부른다
+if "--photos" in sys.argv:
+    print("사진 %d장 되돌림" % restore_photos())
+    sys.exit()
 for mod in (seed_users, seed_word):
     mod.MYSQL = "docker"
     # 비밀번호는 db 컨테이너 안의 환경 변수로만 쓴다. 도구가 뒤에 붙이는 -N -B는 sh -c의 $1·$2로 들어가 무시된다.

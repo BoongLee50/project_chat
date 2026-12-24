@@ -142,8 +142,11 @@ def upload_photos():
 def daily(on):
     """서버의 crontab에 `seed_daily.py`를 걸거나 뗀다. 다른 줄(DB 백업)은 건드리지 않는다."""
     if on:
+        load("people_photos").ensure()
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+            # 사진 원본 — 18:00 배치가 업로드 폴더의 것은 지우므로 따로 한 벌 둔다.
+            tar.add(UPLOADS / "seed" / "people", arcname="demo/people")
             for f in [DEMO / "seed_users.py", DEMO / "seed_word.py", DEMO / "people_photos.py",
                       DEMO / "people_photos.json", ROOT / "deploy" / "seed_daily.py"]:
                 tar.add(f, arcname="demo/" + f.name)
