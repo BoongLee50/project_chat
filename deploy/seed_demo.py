@@ -184,6 +184,8 @@ def main():
             ME_ACCOUNT = second
             for f in ["demo_talk.sql", "demo_friend.sql"]:
                 sql_file(f, second_account_sql)
+        seed = load("seed_users")
+        remote_sql(seed.fill_sql(seed.build_users()))  # 데모 12명의 빈 자기소개·관심사·지역·접속
         print("▶ 받은 대화·친구 신청(임시 유저 10명씩)")
         ME_ACCOUNT, KAKAO_ACCOUNT = first, second
         for f in ["temp_received_requests.sql", "temp_friend_requests.sql"]:

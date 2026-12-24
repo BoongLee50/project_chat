@@ -7,7 +7,7 @@
 
 한국 남 10 · 한국 여 10 · 일본 남 10 · 일본 여 10. 나이는 18~44 랜덤(시드 고정이라 돌릴 때마다 같다).
 전원에게 **얼굴 사진**(`photo_key` — 목록·셀) · **자유 사진**(`main_photo_key` — [미리 보기] 큰 칸) ·
-**오늘 공유한 포스트 1~9장**(가든 카드, 사람마다 장수가 다르다)을 넣는다. 자기소개·관심사(0~3)·활동 지역(1곳)도 섞어서.
+**오늘 공유한 포스트 1~9장**(가든 카드, 사람마다 장수가 다르다)을 넣는다. 자기소개·관심사(1~3)·활동 지역(1곳)·마지막 접속도 전원(`FILL`).
 포스트가 3장 이상인 사람에게는 **앨범 패스**도 준다 — 무료 회원은 남에게 2장까지만 보여서, 없으면 장수를 다르게 넣은 뜻이 없다.
 
 🚨 **포스트는 오늘 영업일 것이라 KST 18:00 배치에 지워진다.** 다음 날 가든이 비면 **옵션 없이** 다시 돌릴 것 —
@@ -66,6 +66,42 @@ KR_REGIONS = ["KR01", "KR01", "KR04", "KR03", "KR05", "KR07",
               "KR06", "KR02-01", "KR02-02", "KR02-05"]
 JP_REGIONS = ["JP13", "JP13", "JP27-01", "JP26-01", "JP23-01", "JP14-01",
               "JP40-01", "JP01-01", "JP28-01", "JP04-01"]
+
+# 비어 있던 프로필 칸 채우기(사용자 2026-12-24 "관심사도 랜덤으로 1개에서 3개 … 채울 수 있는것 등은 채워줘").
+# uid: (자기소개, 관심사, 활동 지역, 마지막 접속 몇 시간 전) — None은 이미 있던 칸이다. 관심사는 무작위로 뽑아 박아 두고
+# 자기소개를 거기에 맞춰 썼다. `demo-`는 대화방·친구 데모 12명(demo_talk.sql · demo_friend.sql이 만든다).
+FILL = {
+    "temp-01": (None, None, "KR01", 5),
+    "temp-03": (None, None, "KR03", None),
+    "temp-06": ("강아지랑 카페 다니는 게 낙이에요. 저녁엔 와인 한 잔 🍷", None, None, None),
+    "temp-09": (None, None, None, 9),
+    "temp-10": (None, "INT026", "KR05", None),
+    "temp-11": ("공연이랑 미술관 다니는 걸 좋아해요. 클래식 추천도 환영합니다", None, None, None),
+    "temp-12": (None, "INT034 INT039", None, None),
+    "temp-15": ("산책하면서 영상 찍는 게 취미예요. 국내 여행지 추천해 주세요!", None, None, None),
+    "temp-18": ("하루 끝에 짧은 글을 써요. 천천히 이야기 나눠요", None, None, None),
+    "temp-19": (None, "INT002 INT021", None, 30),
+    "temp-22": ("休みの日は読書と美術館。最近ヨガを始めました", None, "JP13", None),
+    "temp-25": ("山に登って景色を描くのが好きです。のんびり話しましょう", None, "JP26-01", None),
+    "temp-27": (None, None, None, 52),
+    "temp-29": (None, None, "JP27-01", 7),
+    "temp-31": ("クラシックを聴きながら料理するのが好きです。ジムにも通っています", None, None, 20),
+    "temp-33": ("おいしいお店探しが趣味です。韓国のグルメも教えてください！", None, None, 4),
+    "temp-37": (None, None, "JP14-01", 75),
+    "temp-38": (None, "INT001 INT011 INT034", None, None),
+    "temp-39": ("デザインの仕事をしています。静かなカフェでクラシックを聴く時間が好き", None, None, None),
+    "temp-40": (None, "INT001 INT006 INT014", None, None),
+    "demo-u1": (None, "INT020", None, 3),
+    "demo-u2": ("요리하면서 일본어 공부하고 있어요. 맛있는 레시피 나눠요!", "INT014 INT033", "KR03", 6),
+    "demo-u3": (None, "INT015 INT036 INT039", None, 11),
+    "demo-u4": ("주말엔 전시 보고 사진 찍어요. 필라테스 3년 차예요 :)", "INT009 INT021 INT028", "KR05", 26),
+    "demo-u5": ("그림 그리는 걸 좋아해요. 좋아하는 화가 이야기해요", "INT009", "KR04", 49),
+    "demo-f3": ("예쁜 옷 구경이랑 와인 한 잔이 행복이에요. 부산 놀러 오세요!", "INT034 INT039", None, None),
+    "demo-f4": ("미술관 혼자 가는 거 좋아해요. 같이 이야기할 친구 구해요", "INT009", "KR07", 98),
+    "demo-f5": ("犬と一緒にドライブするのが週末の楽しみです🐶", "INT003 INT035", None, None),
+    "demo-f6": ("책 읽는 시간이 제일 좋아요. 인생 책 하나씩 추천해요!", "INT011", None, None),
+    "demo-f7": ("ファッションと写真が好き。最近はジムにハマっています💪", "INT021 INT025 INT039", None, None),
+}
 
 
 # ───────────────────────── 데이터 ─────────────────────────
@@ -201,6 +237,28 @@ def users_sql(users, existing):
     return "\n".join(s)
 
 
+def fill_sql(users):
+    """[FILL](없으면 [build_users]의 값)로 **빈 칸만** 채운다 — 값이 있는 칸과 없는 사람(데모를 안 넣은 DB)은 그대로 둔다."""
+    s = []
+    rows = {u["id"]: (u["intro"], " ".join(u["interests"]), u["region"],
+                      u["seen"] and max(1, int(u["seen"].total_seconds() // 3600))) for u in users}
+    for uid, fill in FILL.items():
+        rows[uid] = [f or r for f, r in zip(fill, rows.get(uid, (None,) * 4))]
+    for uid, (intro, interests, region, hours) in rows.items():
+        if intro:
+            s.append("UPDATE user_profiles SET intro = %s WHERE user_id = %s AND (intro IS NULL OR intro = '');"
+                     % (q(intro), q(uid)))
+        if hours:
+            s.append("UPDATE users SET last_seen_at = NOW() - INTERVAL %d HOUR WHERE id = %s AND last_seen_at IS NULL;"
+                     % (hours, q(uid)))
+        for table, codes in (("user_interests", interests), ("user_regions", region)):
+            if codes:
+                s.append("INSERT INTO %s (user_id, code) SELECT u.id, c.code FROM users u JOIN (%s) c "
+                         "WHERE u.id = %s AND NOT EXISTS (SELECT 1 FROM %s x WHERE x.user_id = u.id);"
+                         % (table, " UNION ALL ".join("SELECT %s AS code" % q(c) for c in codes.split()), q(uid), table))
+    return "\n".join(s)
+
+
 def posts_sql(users, sdate):
     """오늘 영업일 포스트. 이미 있으면 그대로 둔다 — 오늘 달린 좋아요·댓글이 지워지지 않게.
 
@@ -261,7 +319,7 @@ def main():
     made = people_photos.ensure()
     sdate = session_date()
     existing = set(run_sql("SELECT id FROM users WHERE id LIKE 'temp-%'").split())
-    sql = users_sql(users, existing) + "\n" + photos_sql(users) + "\n" + posts_sql(users, sdate)
+    sql = users_sql(users, existing) + "\n" + photos_sql(users) + "\n" + fill_sql(users) + "\n" + posts_sql(users, sdate)
     if "--ties" in sys.argv:
         sql += "\n" + ties_sql()
     out = run_sql(sql)
