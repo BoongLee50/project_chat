@@ -22,7 +22,7 @@ import '../widgets/friend_art.dart';
 /// 대화방 받은 신청 팝업과 **같은 화면**이다(시안 둘을 겹치면 수락 버튼 그림만 다르다).
 /// - 신청 한마디는 **번역문이 기본**, `[원문보기]`를 누르면 **원문으로 바뀐다**. 번역은 **무료**(scope `REQUEST`) —
 ///   기획사항 *"받은 신청에서 번역은 무조건 공짜"* 는 대화방 문장이지만, 7-2가 "대화 목록창과 동일"이라 따른다.
-/// - `[원문보기]`는 **상대와 내 나라가 다를 때만 눌린다** — 같으면 흐리게 자리만 지킨다(대화방과 같은 규칙).
+/// - `[원문보기]`는 **상대와 내 나라가 다를 때만 보인다** — 같은 나라면 미노출(기획 답 2026-12-24).
 /// - 사진은 상대의 **오늘 포스트 사진**이다 — 탭으로 넘기고, 오늘 내 포스트가 없으면 2번째 장부터
 ///   [사진 등록 안내](달빛가든 카드와 같은 규칙, 조각은 `request_popup.dart`).
 /// - `[프로필]` → [프로필 보기] · `[✕ 요청 거절]` → 목록에서 삭제 · `[✓ 요청 수락]` → 친구가 된다.
@@ -119,9 +119,8 @@ class _FriendRequestScreenState extends ConsumerState<FriendRequestScreen> {
 
   Widget _body(BuildContext context, double s, PostInfo? info) {
     final message = _r.message ?? '';
-    // `[원문보기]`는 **상대와 내 나라가 다를 때만 눌린다.** 같은 나라면 흐리게 보이고 반응이 없다
-    // (2026-10-04 사용자 결정 — 기획서 261002 7-2는 "미노출"). 대화방 받은 신청과 같은 규칙이다.
-    // 어느 한쪽 나라를 모르면 옛 규칙(번역문이 원문과 다를 때만 눌림)으로 돌아간다.
+    // `[원문보기]`는 **상대와 내 나라가 다를 때만 보인다**(기획서 261002 7-2 · 기획 답 2026-12-24 — 같은 나라는 미노출).
+    // 어느 한쪽 나라를 모르면 번역문이 원문과 다를 때만 보인다.
     final myCountry = ref.watch(sessionProvider).profile?.country;
     final partnerCountry = info?.country ?? _r.partnerCountry;
     final translated = _translated;
@@ -146,6 +145,7 @@ class _FriendRequestScreenState extends ConsumerState<FriendRequestScreen> {
               nickname: info?.nickname ?? _r.partnerNickname,
               age: info?.age ?? _r.partnerAge,
               country: info?.country ?? _r.partnerCountry,
+              gender: info?.gender ?? _r.partnerGender,
               controller: _pages,
               page: _page,
               onPageChanged: (i) => setState(() => _page = i),

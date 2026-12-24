@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/person_face.dart';
 import '../../../garden/presentation/widgets/photo_lock.dart';
 import '../../../postinfo/data/models/post_info.dart';
 import '../../../profile/data/models/profile_catalog.dart';
@@ -38,6 +39,7 @@ class PopupPhotoArea extends StatelessWidget {
     required this.nickname,
     required this.age,
     required this.country,
+    required this.gender,
     required this.controller,
     required this.page,
     required this.onPageChanged,
@@ -49,6 +51,9 @@ class PopupPhotoArea extends StatelessWidget {
   final String nickname;
   final int? age;
   final String? country;
+
+  /// 사진이 한 장도 없을 때 얼굴 그림을 고른다.
+  final String? gender;
   final PageController controller;
   final int page;
   final ValueChanged<int> onPageChanged;
@@ -114,7 +119,11 @@ class PopupPhotoArea extends StatelessWidget {
                 topRight: radius,
               ),
               child: photos.isEmpty
-                  ? const ColoredBox(color: AppColors.surfaceHigh)
+                  ? NoPhotoPanel(
+                      gender: gender,
+                      // 밝은 바탕이면 흰 뒤로가기 화살표·핀이 안 보인다.
+                      background: AppColors.surfaceHigh,
+                    )
                   // 포스트 사진 넘기기 — 달빛가든 카드와 같다(기획 4-1 "우측 영역 탭은 다음 사진,
                   // 좌측 탭은 이전 사진"). 이 팝업은 좌우로 밀어도 사람이 넘어가지 않으니 밀기도 그대로 둔다.
                   // 끝에서 더 누르면 그 자리에 머문다(`1/9`가 위치를 알려 준다).
@@ -310,8 +319,7 @@ class PanelItem {
 /// - 본문 기본은 **번역문**. `[원문보기]`를 누르면 **원문으로 바뀌고**, 다시 누르면 번역문으로 돌아온다
 ///   (기획서 261002 6-2·7-2 "번역문을 신청 메시지 원문으로 전환하여 표시"). 260919판의
 ///   "원문 위 · 구분선 · 번역문 아래"는 버렸다.
-/// - `[원문보기]`를 누를 수 있는지는 [canViewOriginal] — 못 누를 때도 **흐리게 자리는 지킨다**.
-///   주지 않으면 옛 규칙(번역문이 원문과 다를 때만 보이고, 그때는 누를 수 있다).
+/// - `[원문보기]`는 [canViewOriginal]일 때만 **보인다**.
 /// - 글이 길면 **패널이 아래로 늘어난다**(기획사항 "문구가 길어지면 아래로 늘어남").
 /// - [footer]는 패널 **아래쪽에 붙는** 줄이다(친구 포스트의 하트 + 관심사). 본문이 그 줄을
 ///   덮지 않도록 [footerHeight]만큼 자리를 비운다.
@@ -324,7 +332,7 @@ class PopupPanel extends StatelessWidget {
     required this.translated,
     required this.showOriginal,
     required this.onToggleOriginal,
-    this.canViewOriginal,
+    required this.canViewOriginal,
     this.footer,
     this.footerHeight = 0,
     this.footerBottom = 0,
@@ -339,14 +347,9 @@ class PopupPanel extends StatelessWidget {
   final bool showOriginal;
   final VoidCallback onToggleOriginal;
 
-  /// `[원문보기]`를 누를 수 있나. 받은 신청은 **상대와 내 나라가 다를 때만** 누를 수 있다.
-  ///
-  /// - true → 보이고 눌린다(원문 ↔ 번역문)
-  /// - false → **흐리게 보이고 눌러도 반응이 없다**(2026-10-04 사용자 결정). 기획서 261002 6-2는
-  ///   "동일 국가 사용자일 경우는 미노출"이지만 신뢰 순서상 대화 중 결정이 앞선다.
-  ///   📌 나중에 **회색 아이콘**(비활성 그림)이 오면 흐리게 한 것을 그 그림으로 바꾼다.
-  /// - null → 옛 규칙. [translated]가 있을 때만 보이고 눌린다(번역문이 원문과 같으면 부르는 쪽이 null을 준다).
-  final bool? canViewOriginal;
+  /// `[원문보기]`를 보일까 — **상대와 내 나라가 다를 때만**. 같은 나라면 아예 안 보인다
+  /// (기획 답 2026-12-24 "미노출로 해줘" — 2026-10-04의 "흐리게 자리만"을 뒤집었다).
+  final bool canViewOriginal;
 
   final Widget? footer;
 
@@ -365,15 +368,13 @@ class PopupPanel extends StatelessWidget {
       height: 1.6,
     );
 
-    final showViewOriginal = canViewOriginal != null || translated != null;
-    final viewOriginalEnabled = canViewOriginal ?? true;
     // 원문 ↔ 번역문을 **바꿔 끼운다**(기획서 261002). 번역이 아직 없으면 원문뿐이다.
     final body = Text(
       showOriginal || translated == null ? original : translated!,
       style: textStyle,
     );
 
-    Widget item(PanelItem it, {double opacity = 1}) => Positioned(
+    Widget item(PanelItem it) => Positioned(
       left: it.left * s,
       top: (it.top - TalkArt.panelRowTop) * s,
       child: GestureDetector(
@@ -383,7 +384,6 @@ class PopupPanel extends StatelessWidget {
           it.asset,
           width: it.size.width,
           height: it.size.height,
-          opacity: opacity,
         ),
       ),
     );
@@ -409,20 +409,14 @@ class PopupPanel extends StatelessWidget {
                   clipBehavior: Clip.none,
                   children: [
                     item(leading),
-                    if (showViewOriginal)
+                    if (canViewOriginal)
                       item(
                         PanelItem(
                           asset: TalkArt.viewOriginal,
                           size: TalkArt.viewOriginalSize,
                           left: TalkArt.viewOriginalLeft,
-                          onTap: viewOriginalEnabled ? onToggleOriginal : null,
+                          onTap: onToggleOriginal,
                         ),
-                        // 못 누를 때(같은 나라)만 흐리게. 회색 그림이 오면 그 그림으로 바꾼다.
-                        // 📌 전엔 "원문이 보이는 동안" 0.55로 흐렸는데 지웠다 — 못 누르는 흐림과
-                        // 헷갈린다. 눌렀다는 표시는 글이 원문 ↔ 번역문으로 바뀌는 것으로 충분하다.
-                        opacity: viewOriginalEnabled
-                            ? 1
-                            : TalkArt.viewOriginalDisabledOpacity,
                       ),
                     item(trailing),
                   ],

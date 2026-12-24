@@ -16,6 +16,7 @@ class MainBottomNav extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.chatMark = false,
+    this.friendMark = false,
   });
 
   final int selected;
@@ -25,11 +26,18 @@ class MainBottomNav extends StatelessWidget {
   /// 언제 켜고 끄는지는 셸이 정한다(`app/chat_request_mark.dart`).
   final bool chatMark;
 
+  /// [친구] 아이콘의 **N마크** — 안 읽은 친구 신청이 있다(기획 답 2026-12-24).
+  /// 언제 켜고 끄는지는 `app/friend_request_mark.dart`.
+  final bool friendMark;
+
   /// 그림은 대화방 목록 셀의 N과 같은 것(전달본 바이트까지 같다).
   static const String _newMark = 'assets/images/scene_talk/talk_list/icon_newmark.png';
 
   /// 시안 `달빛가든_대화 신청 수신 마크_좌표값.png`의 `552, 2315` — 외곽선(23, 2295) 기준.
   static const Offset _newMarkAt = Offset(529, 20);
+
+  /// [친구] 자리는 시안이 없다 — [대화방]과 같은 간격(아이콘 오른쪽 끝에서 19 안쪽, 13 위).
+  static const Offset _friendMarkAt = Offset(750, 18);
 
   /// 주메뉴 그림은 **달빛가든 폴더로 전달됐다**(전용이 아니라 모든 화면이 쓴다).
   static const String _dir = 'assets/images/scene_garden';
@@ -114,6 +122,12 @@ class MainBottomNav extends StatelessWidget {
                 Positioned(
                   left: _newMarkAt.dx * fs,
                   top: _newMarkAt.dy * fs,
+                  child: ArtImage(_newMark, width: 54, height: 55, scale: fs),
+                ),
+              if (friendMark)
+                Positioned(
+                  left: _friendMarkAt.dx * fs,
+                  top: _friendMarkAt.dy * fs,
                   child: ArtImage(_newMark, width: 54, height: 55, scale: fs),
                 ),
               // 탭 영역은 그림 위치와 무관하게 **다섯 칸으로 균등 분할**한다.

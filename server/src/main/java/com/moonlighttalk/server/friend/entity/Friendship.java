@@ -25,6 +25,7 @@ public class Friendship {
     // 조인으로 채우는 상대 정보(요청 목록 표시용)
     private String partnerNickname;
     private Integer partnerBirthYear;
+    private String partnerGender;
     private String partnerCountry;
     private String partnerPhotoKey;
 
@@ -144,6 +145,14 @@ public class Friendship {
 
     public void setPartnerBirthYear(Integer partnerBirthYear) {
         this.partnerBirthYear = partnerBirthYear;
+    }
+
+    public String getPartnerGender() {
+        return partnerGender;
+    }
+
+    public void setPartnerGender(String partnerGender) {
+        this.partnerGender = partnerGender;
     }
 
     public String getPartnerCountry() {

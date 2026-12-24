@@ -84,6 +84,7 @@ class FriendRequest {
     required this.status,
     required this.partnerNickname,
     this.partnerAge,
+    this.partnerGender,
     this.partnerCountry,
     this.partnerPhotoUrl,
     this.message,
@@ -101,6 +102,9 @@ class FriendRequest {
 
   final String partnerNickname;
   final int? partnerAge;
+
+  /// `MALE`·`FEMALE` — 사진이 없을 때 얼굴 그림을 고른다(수정사항 12-24).
+  final String? partnerGender;
   final String? partnerCountry;
   final String? partnerPhotoUrl;
 
@@ -127,6 +131,7 @@ class FriendRequest {
     status: json['status'] as String? ?? 'PENDING',
     partnerNickname: json['partnerNickname'] as String? ?? '',
     partnerAge: json['partnerAge'] as int?,
+    partnerGender: json['partnerGender'] as String?,
     partnerCountry: json['partnerCountry'] as String?,
     partnerPhotoUrl: json['partnerPhotoUrl'] as String?,
     message: json['message'] as String?,

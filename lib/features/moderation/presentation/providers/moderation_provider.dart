@@ -38,6 +38,8 @@ class ModerationActions {
       await _ref.read(chatRoomsProvider.notifier).refresh();
       await _ref.read(friendsProvider.notifier).refresh();
       _ref.invalidate(receivedRequestsProvider);
+      // 신고·차단하면 오가던 친구 신청도 지워진다 — 안 읽으면 주메뉴 [친구] N이 남는다.
+      _ref.invalidate(friendRequestsProvider);
       return null;
     } on ApiException catch (e) {
       return e;

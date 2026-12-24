@@ -212,8 +212,8 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
     final s = DesignCanvas.scaleOf(context);
     final info = ref.watch(postInfoProvider(_friend.userId)).valueOrNull;
     final intro = _friend.intro ?? '';
-    // `[원문보기]`는 **친구와 내 나라가 다를 때만 눌린다** — 같으면 흐리게 자리만 지킨다
-    // (2026-10-04 사용자 결정, [친구 요청 상세]·대화방 받은 신청과 같은 규칙).
+    // `[원문보기]`는 **친구와 내 나라가 다를 때만 보인다** — 같은 나라면 미노출
+    // (기획 답 2026-12-24, [친구 요청 상세]와 같은 규칙).
     final myCountry = ref.watch(sessionProvider).profile?.country;
     final partnerCountry = info?.country ?? _friend.country;
     final translated = _translated;
@@ -244,6 +244,7 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
                   nickname: info?.nickname ?? _friend.nickname,
                   age: info?.age ?? _friend.age,
                   country: info?.country ?? _friend.country,
+                  gender: info?.gender ?? _friend.gender,
                   controller: _pages,
                   page: _page,
                   onPageChanged: (i) => setState(() => _page = i),

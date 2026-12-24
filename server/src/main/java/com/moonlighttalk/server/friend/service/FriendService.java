@@ -464,7 +464,8 @@ public class FriendService {
     private FriendRequestDto toRequestDto(Friendship f) {
         return new FriendRequestDto(
                 f.getId(), f.getRequesterId(), f.getAddresseeId(), f.getStatus(),
-                f.getPartnerNickname(), age(f.getPartnerBirthYear()), f.getPartnerCountry(),
+                f.getPartnerNickname(), age(f.getPartnerBirthYear()), f.getPartnerGender(),
+                f.getPartnerCountry(),
                 photoUrl(f.getPartnerPhotoKey()), f.getMessage(),
                 presenceService.isOnline(f.getRequesterId()), f.getCreatedAt(),
                 f.getViewedAt() != null);

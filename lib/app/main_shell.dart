@@ -12,6 +12,7 @@ import '../shared/widgets/confirm_dialog.dart';
 import '../shared/widgets/main_bottom_nav.dart';
 import 'chat_request_mark.dart';
 import 'chat_request_popup.dart';
+import 'friend_request_mark.dart';
 
 /// 지금 보이는 탭 번호.
 ///
@@ -104,6 +105,7 @@ class _MainShellState extends ConsumerState<MainShell> {
     final showNav = _index != MainTab.profile;
     // 주메뉴가 숨어도 계속 지켜본다 — 프로필에서 돌아왔을 때 바로 보이게.
     final chatMark = ref.watch(chatRequestMarkProvider);
+    final friendMark = ref.watch(friendRequestMarkProvider);
 
     return PopScope(
       canPop: false,
@@ -134,6 +136,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     selected: _index,
                     onTap: _select,
                     chatMark: chatMark,
+                    friendMark: friendMark,
                   ),
                 )
               : null,

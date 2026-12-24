@@ -30,9 +30,9 @@ final seenRequestStoreProvider =
 
 /// 앱을 껐다 켜도 이미 본 신청으로 N이 다시 켜지지 않게 기기에 적어 둔다.
 class SeenRequestStore {
-  const SeenRequestStore();
+  const SeenRequestStore([this._key = 'seen_chat_requests']);
 
-  static const _key = 'seen_chat_requests';
+  final String _key;
   static const _storage = FlutterSecureStorage();
 
   Future<Set<String>> read() async {

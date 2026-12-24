@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/art_top_bar.dart';
-import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/person_face.dart';
 import '../../../chat/presentation/widgets/talk_art.dart';
 import '../../../chat/presentation/widgets/talk_cell.dart';
 import '../../../profile/data/models/profile_catalog.dart';
@@ -213,11 +213,10 @@ class _FriendCircle extends StatelessWidget {
               children: [
                 Padding(
                   padding: EdgeInsets.all(inset),
-                  child: ClipOval(
-                    // 사진이 없으면 빈 원 그대로(아이콘을 그려 넣지 않는다 — 14 §3).
-                    child: friend.photoUrl == null
-                        ? const ColoredBox(color: AppColors.night)
-                        : AuthedImage(url: friend.photoUrl!),
+                  // 사진이 없으면 성별 얼굴 그림(기획 답 2026-12-24 — 모든 화면 공통).
+                  child: PersonFace(
+                    photoUrl: friend.photoUrl,
+                    gender: friend.gender,
                   ),
                 ),
                 IgnorePointer(

@@ -16,6 +16,7 @@
         <result property="addresseePinnedAt" column="addressee_pinned_at"/>
         <result property="partnerNickname" column="partner_nickname"/>
         <result property="partnerBirthYear" column="partner_birth_year"/>
+        <result property="partnerGender" column="partner_gender"/>
         <result property="partnerCountry" column="partner_country"/>
         <result property="partnerPhotoKey" column="partner_photo_key"/>
     </resultMap>
@@ -103,7 +104,7 @@
 
     <select id="selectReceivedRequests" resultMap="FriendshipResultMap">
         SELECT f.*, u.nickname AS partner_nickname, u.birth_year AS partner_birth_year,
-               u.country AS partner_country, p.photo_key AS partner_photo_key
+               u.gender AS partner_gender, u.country AS partner_country, p.photo_key AS partner_photo_key
         FROM friendships f
                  JOIN users u ON u.id = f.requester_id
                  LEFT JOIN user_profiles p ON p.user_id = u.id
