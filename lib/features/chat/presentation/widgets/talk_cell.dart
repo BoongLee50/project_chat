@@ -5,6 +5,7 @@ import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/person_face.dart';
 import 'talk_art.dart';
 
 // 대화방(`Scene_Talk`)에서 만든 셀·탭을 **친구 화면도 그대로 쓴다.**
@@ -165,6 +166,7 @@ class TalkCell extends StatelessWidget {
   const TalkCell({
     super.key,
     required this.photoUrl,
+    required this.gender,
     required this.nickname,
     required this.age,
     required this.country,
@@ -176,6 +178,9 @@ class TalkCell extends StatelessWidget {
   });
 
   final String? photoUrl;
+
+  /// 사진이 없을 때의 얼굴 그림을 고른다(`MALE`/`FEMALE`).
+  final String? gender;
   final String nickname;
   final int? age;
   final String? country;
@@ -191,6 +196,21 @@ class TalkCell extends StatelessWidget {
     final s = DesignCanvas.scaleOf(context);
     final flag = TalkArt.flagOf(country);
     final time = timeAgoWithin30Days(l10n, at);
+    // 사진이 없거나 못 받으면 신청 팝업의 얼굴 그림(기획 답 2026-12-24 — 모든 화면 공통).
+    // 바탕은 어둡게 — 이름·시간·글이 흰 글자다. 얼굴은 국기·나이에 안 걸리게 이름 줄 위쪽 가운데.
+    final noPhoto = ColoredBox(
+      color: AppColors.surfaceHigh,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: (TalkArt.cellSize.height - TalkArt.nameTop) * s,
+        ),
+        child: NoPhotoPanel(
+          gender: gender,
+          background: Colors.transparent,
+          faceRatio: 0.74,
+        ),
+      ),
+    );
 
     // 사진은 외곽선 **안쪽**까지만 — 선 두께만큼 밀어 넣고 곡률도 그만큼 줄인다(함정 #51·#52).
     final inset = TalkArt.cellLine * s;
@@ -206,11 +226,9 @@ class TalkCell extends StatelessWidget {
             padding: EdgeInsets.all(inset),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(radius),
-              // 사진이 없으면 **빈 칸 그대로** 둔다 — 예시 그림의 빈 셀과 같은 모습이다.
-              // (아이콘을 그려 넣지 않는다: 아이콘도 그림이 정본이다 — 14 §3)
               child: photoUrl == null
-                  ? const ColoredBox(color: AppColors.night)
-                  : AuthedImage(url: photoUrl!),
+                  ? noPhoto
+                  : AuthedImage(url: photoUrl!, fallback: noPhoto),
             ),
           ),
           // 외곽선 + 아래쪽 어둠. 탭을 삼키지 않게 IgnorePointer(함정 #38).

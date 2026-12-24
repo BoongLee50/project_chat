@@ -363,6 +363,7 @@ class _RequestGrid extends ConsumerWidget {
         final r = list[i];
         return TalkCell(
           photoUrl: r.partnerPhotoUrl,
+          gender: r.partnerGender,
           nickname: r.partnerNickname,
           age: r.partnerAge,
           country: r.partnerCountry,

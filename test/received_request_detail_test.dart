@@ -70,6 +70,7 @@ void main() {
     String lang = 'ko',
     String myCountry = 'JP',
     double height = 2640,
+    PostInfo info = _info,
   }) async {
     t.view.physicalSize = Size(1080, height);
     t.view.devicePixelRatio = 2.625;
@@ -81,7 +82,7 @@ void main() {
           gardenApiProvider.overrideWithValue(_Garden()),
           serverImageLoaderProvider.overrideWithValue(ServerImageLoader((_) async => throw StateError('no photo'))),
           sessionProvider.overrideWith(() => _Session(myCountry)),
-          postInfoProvider.overrideWith((ref, id) async => _info),
+          postInfoProvider.overrideWith((ref, id) async => info),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -129,7 +130,9 @@ void main() {
     if (dir == null) return;
     await t.runAsync(() async {
       for (final e in find.byType(Image).evaluate()) {
-        await precacheImage((e.widget as Image).image, e);
+        final image = (e.widget as Image).image;
+        // 서버 사진은 시험에 없다 — 기다리면 끝나지 않는다.
+        if (image is AssetImage) await precacheImage(image, e);
       }
     });
     await t.pumpAndSettle();
@@ -190,11 +193,37 @@ void main() {
     expect(find.text('번역:반가워요'), findsOneWidget);
   });
 
-  testWidgets('같은 나라면 [원문]이 안 눌린다', (t) async {
+  testWidgets('같은 나라면 [원문]이 없고, 글·버튼 자리는 그대로', (t) async {
+    await open(t, message: '반가워요');
+    final before = rect(t, find.text('번역:반가워요')).top;
     await open(t, message: '반가워요', myCountry: 'KR');
-    await t.tap(art(RequestDetailArt.viewOriginal));
-    await t.pumpAndSettle();
-    expect(find.text('번역:반가워요'), findsOneWidget);
+    expect(art(RequestDetailArt.viewOriginal), findsNothing);
+    expect(rect(t, find.text('번역:반가워요')).top, closeTo(before, 1));
+    expect(rect(t, art(RequestDetailArt.accept)).top, closeTo(2292, 2));
+  });
+
+  testWidgets('사진 없는 사람은 성별 얼굴 그림', (t) async {
+    for (final (gender, face) in [
+      ('FEMALE', 'assets/images/scene_popup/frame_face_area.png'),
+      ('MALE', 'assets/images/scene_login/step1/button_male_unselect.png'),
+    ]) {
+      await open(
+        t,
+        info: PostInfo(
+          userId: 'u1',
+          nickname: '강단비',
+          age: 27,
+          gender: gender,
+          country: 'KR',
+          regions: const ['KR_SEOUL'],
+          photoUrls: const [],
+          totalPhotos: 0,
+          hasTodayPost: false,
+        ),
+      );
+      expect(art(face), findsOneWidget);
+      await shot(t, 'detail_noface_$gender');
+    }
   });
 
   testWidgets('한마디가 비면 [원문]도 없고, 버튼 자리는 그대로', (t) async {

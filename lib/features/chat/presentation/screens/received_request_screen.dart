@@ -11,6 +11,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/person_face.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../garden/presentation/widgets/photo_lock.dart';
 import '../../../postinfo/data/models/post_info.dart';
@@ -30,7 +31,7 @@ import 'chat_screen.dart';
 ///
 /// - 🚨 **번역은 무조건 공짜**(기획사항 2026-09-19). 서버 scope `REQUEST`로 부른다 — 쿼터를 세지 않는다.
 /// - 기본은 **번역문**(기획서 — "번역은 자동 번역 지원"). `[원문]`을 누르면 **원문으로 바뀐다.**
-///   `[원문]`은 **상대와 내 나라가 다를 때만** 눌린다 — 같으면 흐리게 자리만 지킨다.
+///   `[원문]`은 **상대와 내 나라가 다를 때만** 보인다 — 같으면 빈 자리만 남는다(기획 답 2026-12-24).
 /// - 한마디는 **비어 있을 수 있다**(기획서 261215 4-3 "(선택)") — 그때는 `[원문]`도 없다(바꿔 볼 글이 없다).
 /// - 사진은 상대의 **오늘 포스트 사진**이다 — 탭(오른쪽 반 다음 · 왼쪽 반 이전)·밀기로 넘기고,
 ///   오늘 내 포스트가 없으면 2번째 장부터 [사진 등록 안내]가 뜬다(달빛가든 카드와 같은 규칙).
@@ -192,19 +193,20 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
 
   Widget _body(BuildContext context, double s, PostInfo? info) {
     final r = widget.request;
-    // `[원문]`은 **상대와 내 나라가 다를 때만 눌린다.** 같은 나라면 흐리게 보이고 반응이 없다
-    // (2026-10-04 사용자 결정 — 기획서 6-2는 "미노출"). 번역문이 원문과 같아도 눌린다 —
+    // `[원문]`은 **상대와 내 나라가 다를 때만 보인다**(기획 답 2026-12-24 "미노출로 해줘" —
+    // 10-04의 "흐리게"를 뒤집음). 자리는 비워 둬 한마디가 움직이지 않는다. 번역문이 원문과 같아도 보인다 —
     // 번역 공급자가 붙기 전(개발 중)엔 눌러도 글이 그대로지만, 붙으면 그대로 원문 ↔ 번역문이 된다.
-    // 어느 한쪽 나라를 모르면 옛 규칙(번역문이 원문과 다를 때만 보이고 눌림)으로 돌아간다.
+    // 어느 한쪽 나라를 모르면 옛 규칙(번역문이 원문과 다를 때만 보임)으로 돌아간다.
     final myCountry = ref.watch(sessionProvider).profile?.country;
     final partnerCountry = info?.country ?? r.partnerCountry;
     final translated = _translated;
     final hasMessage = r.message.trim().isNotEmpty;
     final knowsBoth = myCountry != null && partnerCountry != null;
-    final canViewOriginal = knowsBoth
-        ? myCountry != partnerCountry
-        : translated != null && translated.trim() != r.message.trim();
-    final showViewOriginal = hasMessage && (knowsBoth || canViewOriginal);
+    final showViewOriginal =
+        hasMessage &&
+        (knowsBoth
+            ? myCountry != partnerCountry
+            : translated != null && translated.trim() != r.message.trim());
 
     // 🚨 **이 화면은 스크롤하지 않는다**(기획 결정 2026-09-19 — 끌면 "울렁울렁" 움직였다).
     //
@@ -248,17 +250,12 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
                     alignment: Alignment.centerLeft,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: canViewOriginal
-                          ? () => setState(() => _showOriginal = !_showOriginal)
-                          : null,
+                      onTap: () =>
+                          setState(() => _showOriginal = !_showOriginal),
                       child: ArtImage(
                         RequestDetailArt.viewOriginal,
                         width: RequestDetailArt.viewOriginalSize.width,
                         height: RequestDetailArt.viewOriginalSize.height,
-                        // 회색 그림이 오면 흐리게 한 것을 그 그림으로 바꾼다.
-                        opacity: canViewOriginal
-                            ? 1
-                            : TalkArt.viewOriginalDisabledOpacity,
                       ),
                     ),
                   ),
@@ -375,6 +372,13 @@ class _PhotoCard extends StatelessWidget {
         ? ProfileCatalog.regionLabel(l10n, region)
         : (country == null ? null : ProfileCatalog.countryLabel(l10n, country));
 
+    // 사진이 없거나 못 받으면 신청 팝업의 얼굴 그림(기획 답 2026-12-24 — 모든 화면 공통).
+    // 바탕은 어둡게 — 이름·나라가 흰 글자다(친구 요청 상세와 같은 값).
+    final noPhoto = NoPhotoPanel(
+      gender: info?.gender ?? request.partnerGender,
+      background: AppColors.surfaceHigh,
+    );
+
     // 사진 위 흰 글자 — 밝은 사진에서도 읽히게 그림자를 깐다.
     TextStyle white(double size) => TextStyle(
       color: Colors.white,
@@ -390,7 +394,7 @@ class _PhotoCard extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (photos.isEmpty)
-            const ColoredBox(color: Color(0xFFE6E6EB))
+            noPhoto
           else
             // 포스트 사진 넘기기(기획 4-1 "우측 영역 탭은 다음 사진, 좌측 탭은 이전 사진") + 밀기.
             LayoutBuilder(
@@ -412,7 +416,7 @@ class _PhotoCard extends StatelessWidget {
                   itemCount: pageCount,
                   onPageChanged: onPageChanged,
                   itemBuilder: (context, i) => i < photos.length
-                      ? AuthedImage(url: photos[i])
+                      ? AuthedImage(url: photos[i], fallback: noPhoto)
                       : PhotoLockBackdrop(mainPhotoUrl: photos.first),
                 ),
               ),

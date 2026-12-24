@@ -135,6 +135,7 @@ class _RoomGrid extends StatelessWidget {
         final room = list[i];
         return TalkCell(
           photoUrl: room.partnerPhotoUrl,
+          gender: room.partnerGender,
           nickname: room.partnerNickname,
           age: room.partnerAge,
           country: room.partnerCountry,
@@ -172,6 +173,7 @@ class _RequestGrid extends ConsumerWidget {
         final request = list[i];
         return TalkCell(
           photoUrl: request.partnerPhotoUrl,
+          gender: request.partnerGender,
           nickname: request.partnerNickname,
           age: request.partnerAge,
           country: request.partnerCountry,
