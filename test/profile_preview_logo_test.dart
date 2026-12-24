@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/app/theme/app_theme.dart';
+import 'package:project_chat/core/network/server_image.dart';
 import 'package:project_chat/core/providers.dart';
 import 'package:project_chat/features/profile/presentation/widgets/profile_preview_view.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
@@ -34,7 +35,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       ProviderScope(
-        overrides: [authHeadersProvider.overrideWith((ref) async => {})],
+        overrides: [serverImageLoaderProvider.overrideWithValue(ServerImageLoader((_) async => throw StateError('no photo')))],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           locale: Locale(lang),

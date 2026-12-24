@@ -12,6 +12,7 @@ import '../features/postinfo/data/datasources/post_info_api.dart';
 import '../features/profile/data/datasources/profile_api.dart';
 import 'network/dio_client.dart';
 import 'network/packet.dart';
+import 'network/server_image.dart';
 import 'network/session_events.dart';
 import 'network/socket_client.dart';
 import 'storage/token_storage.dart';
@@ -90,9 +91,8 @@ final socketPacketProvider = StreamProvider<Packet>(
   (ref) => ref.watch(socketClientProvider).packets,
 );
 
-/// 인증이 걸린 이미지 URL(`GET /files?key=`)을 로드할 때 쓸 헤더.
-/// `Image.network`는 dio 인터셉터를 타지 않으므로 헤더를 직접 넘겨야 한다.
-final authHeadersProvider = FutureProvider<Map<String, String>>((ref) async {
-  final token = await ref.watch(tokenStorageProvider).readAccessToken();
-  return token == null ? const {} : {'Authorization': 'Bearer $token'};
-});
+/// 서버 사진(`GET /files?key=`)을 받는 곳 — 토큰 갱신·폰 저장까지 여기서 한다.
+/// 화면에서는 `AuthedImage`를 쓴다. `Image.network`로 직접 부르지 말 것(토큰이 60분이면 끝난다).
+final serverImageLoaderProvider = Provider<ServerImageLoader>(
+  (ref) => ServerImageLoader(ref.watch(dioClientProvider).getBytes),
+);

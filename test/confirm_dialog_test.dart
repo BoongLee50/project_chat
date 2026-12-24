@@ -148,28 +148,28 @@ void main() {
     expect(find.text('제목'), findsOneWidget);
   });
 
-  testWidgets('카드 크기 — 보통 942×1059 고정, 제목 없는 [확인]만 942×602', (t) async {
-    Size card() => t.getSize(find.byKey(ConfirmDialog.cardKey));
-    Future<void> close() async {
-      Navigator.of(t.element(find.byKey(ConfirmDialog.cardKey))).pop();
-      await t.pumpAndSettle();
-    }
-
-    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q', title: 't'));
-    final full = card();
-    expect(full.width / full.height, closeTo(942 / 1059, 0.01));
-    await close();
-    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q'));
-    expect(card(), full); // 제목이 없어도 두 버튼이면 그대로
-    await close();
-    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, 'x', title: 't'));
-    expect(card(), full); // 제목이 있는 한 버튼도 그대로
-    await close();
-    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, '닉네임은 2자 이상 10자\n미만으로 등록할 수 있어요'));
-    final short = card();
-    expect(short.width, full.width);
-    expect(short.height / full.height, closeTo(602 / 1059, 0.01));
+  // 수정사항 2026-12-24: 거주 지역 고르기처럼 아래에서 올라오는 시트.
+  testWidgets('화면 폭을 다 쓰고 아래에 붙는다 — 높이는 글을 따라간다', (t) async {
+    Rect sheet() => t.getRect(find.byKey(ConfirmDialog.cardKey));
+    final screen = const Size(1080, 2400) / 2.625;
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, 'x'));
+    final short = sheet();
+    expect(short.width, closeTo(screen.width, 0.1));
+    expect(short.bottom, closeTo(screen.height, 0.1));
+    await t.tap(find.text('확인'));
+    await t.pumpAndSettle();
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, '한 줄\n두 줄\n세 줄', title: 't'));
+    expect(sheet().height, greaterThan(short.height));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('아래로 끌어내리면 닫힌다 — 답은 false', (t) async {
+    bool? result;
+    await pumpHost(t, 'ko', (c) async => result = await ConfirmDialog.show(c, 'q', title: 't'));
+    await t.fling(find.text('t'), const Offset(0, 400), 1500);
+    await t.pumpAndSettle();
+    expect(find.byKey(ConfirmDialog.cardKey), findsNothing);
+    expect(result, isFalse);
   });
 
   testWidgets('본문이 길어도 넘치지 않는다(글만 줄어든다)', (t) async {

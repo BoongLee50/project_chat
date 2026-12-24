@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/util/jpeg.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
@@ -13,11 +14,11 @@ import '../../../../shared/widgets/design_canvas.dart';
 /// 흔한 "자르기 틀" 방식(사용자 2026-11-28): 틀(2:3, 테두리 그림 `frame_profile_photoediting` + 코드로 그린 3×3 흰 기준선)은 가만히 있고
 /// 사진을 한 손가락으로 끌어 옮기고 두 손가락으로 벌려 키운다. 사진은 언제나 **틀을 빈틈없이 덮는다**
 /// (그보다 작게 줄거나 틀 밖으로 빠지지 않는다). [완료]를 누르면 틀 안에 보이는 부분만 잘라
-/// 2:3 PNG(가로 최대 1080)로 돌려준다. `<`는 아무것도 돌려주지 않는다(null).
+/// 2:3 JPEG(가로 최대 1080)로 돌려준다. `<`는 아무것도 돌려주지 않는다(null).
 ///
 /// **얼굴 사진**([face], 프로필 메인의 동그라미 — `프로필 화면. 프로필_얼굴 사진 편집 화면`, 2026-12-07)은 같은 틀 위에
 /// 3×3 선 대신 **동그라미 + 십자 안내**(`frame_profile_facephotoediting`, 601×601)를 얹고, 동그라미에 든 부분만
-/// **정사각형** PNG로 잘라 돌려준다(그리는 쪽이 동그랗게 자른다).
+/// **정사각형** JPEG로 잘라 돌려준다(그리는 쪽이 동그랗게 자른다).
 ///
 /// [confirmLeave](프로필 얼굴·프로필 사진 편집, 기획서 261207 8-2·8-4)면 `<`·뒤로를 눌렀을 때
 /// 하단 **[사진 등록] 확인 팝업**을 띄운다 — [네]면 지금 틀대로 등록하고, [아니요]면 버리고 나간다
@@ -41,7 +42,7 @@ class PhotoCropScreen extends StatefulWidget {
   /// 저장하지 않고 나갈 때 [사진 등록] 확인 팝업을 띄우는가(프로필 편집).
   final bool confirmLeave;
 
-  /// 띄우고, 잘라 낸 PNG를 받는다(취소면 null).
+  /// 띄우고, 잘라 낸 JPEG([jpegContentType])를 받는다(취소면 null). 예전엔 PNG라 한 장이 1~3MB였다(2026-12-24).
   static Future<Uint8List?> open(
     BuildContext context,
     Uint8List bytes, {
@@ -240,16 +241,16 @@ class _PhotoCropScreenState extends State<PhotoCropScreen> {
     );
     final picture = recorder.endRecording();
     final out = await picture.toImage(outW, outH);
-    final data = await out.toByteData(format: ui.ImageByteFormat.png);
+    final jpeg = await encodeJpeg(out);
     picture.dispose();
     out.dispose();
     if (!mounted) return;
-    if (data == null) {
+    if (jpeg == null) {
       setState(() => _saving = false);
       return;
     }
     _leaving = true;
-    Navigator.of(context).pop(data.buffer.asUint8List());
+    Navigator.of(context).pop(jpeg);
   }
 
   @override

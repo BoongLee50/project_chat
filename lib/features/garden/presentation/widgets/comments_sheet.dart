@@ -252,6 +252,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
   Future<void> _pickImage() async {
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
       imageQuality: 85,
     );
     if (file == null) return;

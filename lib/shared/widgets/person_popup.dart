@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/util/korean_wrap.dart';
-import 'authed_image.dart';
+import 'person_face.dart';
 import 'design_canvas.dart';
 import 'popup_parts.dart';
 import 'request_message_input.dart';
@@ -296,7 +296,10 @@ class _PersonCard extends StatelessWidget {
             top: px(248),
             width: px(350),
             height: px(356),
-            child: _Face(person: person),
+            child: PersonFace(
+              photoUrl: person.photoUrl,
+              gender: person.female ? 'FEMALE' : 'MALE',
+            ),
           ),
           at(
             610,
@@ -383,34 +386,6 @@ class _PersonCard extends StatelessWidget {
         TextSpan(text: text.substring(i + mark!.length)),
       ],
     );
-  }
-}
-
-/// 얼굴 동그라미. 사진이 없으면 성별 그림.
-///
-/// 📌 전달본 `frame_face_area.png`에는 **여자 얼굴**이 그려져 있다. 남자판이 안 와서
-/// 가입 STEP 1의 남자 버튼 그림을 동그랗게 잘라 쓴다 — 남자판이 오면 그걸로 바꾼다.
-class _Face extends StatelessWidget {
-  const _Face({required this.person});
-
-  final PopupPerson person;
-
-  @override
-  Widget build(BuildContext context) {
-    final empty = person.female
-        ? Image.asset('assets/images/scene_popup/frame_face_area.png', fit: BoxFit.fill)
-        : ClipOval(
-            child: Transform.scale(
-              scale: 1.12, // 버튼 테두리를 동그라미 밖으로 밀어낸다.
-              child: Image.asset(
-                'assets/images/scene_login/step1/button_male_unselect.png',
-                fit: BoxFit.cover,
-              ),
-            ),
-          );
-    final url = person.photoUrl;
-    if (url == null) return empty;
-    return ClipOval(child: AuthedImage(url: url, fallback: empty));
   }
 }
 

@@ -16,7 +16,7 @@ class PostApi {
   /// 사진 업로드: 업로드 URL 발급 → 바이트 직접 전송 → 메타 등록(맨 뒤 칸에 붙는다).
   Future<void> uploadPhoto({
     required List<int> bytes,
-    String contentType = 'image/png',
+    String contentType = 'image/jpeg',
   }) async {
     final key = await uploadFile(bytes: bytes, contentType: contentType);
     await _client.post('/posts/photos', body: {'storageKey': key});
@@ -25,7 +25,7 @@ class PostApi {
   /// 파일만 올리고 저장 키를 돌려준다 — 등록은 [saveAlbum]이 한꺼번에 한다.
   Future<String> uploadFile({
     required List<int> bytes,
-    String contentType = 'image/png',
+    String contentType = 'image/jpeg',
   }) async {
     final issued = await _client.post(
       '/posts/photos:upload-url',

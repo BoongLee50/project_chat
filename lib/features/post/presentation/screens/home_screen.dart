@@ -6,12 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/main_shell.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
-import '../../../../core/providers.dart';
 import '../../../../core/util/freshness.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../widgets/post_art.dart';
@@ -390,7 +389,6 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
 
   @override
   Widget build(BuildContext context) {
-    final headers = ref.watch(authHeadersProvider).valueOrNull ?? const {};
     final hasPhoto = _photos.isNotEmpty;
     // 🆕 **등록한 사진 뒤에 빈 칸 하나**(수정사항 20261212 — "포스트 화면에서도 비어 있는 칸을 불러와 넣을 수 있게").
     // 넘겨 가다 빈 칸에 닿으면 그 칸을 눌러 바로 사진을 넣는다. 새 사진은 맨 뒤에 붙으므로
@@ -450,7 +448,7 @@ class _PostPhotoCardState extends ConsumerState<_PostPhotoCard> {
                       : index - 1;
                   setState(() => _index = next.clamp(0, slotCount - 1));
                 },
-                child: _AuthedImage(url: _photos[index].url, headers: headers),
+                child: AuthedImage(url: _photos[index].url),
               )
             else
               // 빈 칸 — 누르면 [사진 선택] → [사진 편집] → 이 칸에 등록. 사진이 있으면
@@ -924,33 +922,6 @@ class _ArtStatusButton extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// 인증이 필요한 이미지(`GET /files?key=`) 로더.
-class _AuthedImage extends StatelessWidget {
-  const _AuthedImage({required this.url, required this.headers});
-
-  final String url;
-  final Map<String, String> headers;
-
-  @override
-  Widget build(BuildContext context) {
-    if (headers.isEmpty) {
-      return const ColoredBox(color: AppColors.surface);
-    }
-    return Image.network(
-      _absolute(url),
-      fit: BoxFit.cover,
-      headers: headers,
-      errorBuilder: (_, _, _) => const _EmptyPhoto(),
-    );
-  }
-
-  /// 서버는 상대 경로(`/files?key=...`)를 주므로 base URL을 붙인다.
-  static String _absolute(String url) {
-    if (url.startsWith('http')) return url;
-    return '${AppConfig.apiBaseUrl}$url';
   }
 }
 

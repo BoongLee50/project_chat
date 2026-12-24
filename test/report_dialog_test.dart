@@ -80,7 +80,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('두 문단 확인 팝업은 키 큰 카드 ($lang)', (tester) async {
+    testWidgets('두 문단 확인 팝업 — 화면 아래에 붙고 [아니요]면 false ($lang)', (tester) async {
       final ctx = await open(tester, lang);
       final l10n = L10n.of(ctx);
       for (final (title, text) in [
@@ -90,8 +90,8 @@ void main() {
         final answer = ConfirmDialog.show(ctx, text, title: title);
         await tester.pumpAndSettle();
         final card = tester.getRect(find.byKey(ConfirmDialog.cardKey));
-        expect(card.top, closeTo(1285, 2));
-        expect(card.height, 1169);
+        expect(card.bottom, tester.getRect(find.byType(MaterialApp)).bottom);
+        expect(find.text(title), findsWidgets);
         expect(tester.takeException(), isNull);
         await tester.tap(find.text(l10n.commonNo));
         await tester.pumpAndSettle();
@@ -106,7 +106,7 @@ void main() {
     ReportDialog.show(ctx, targetUserId: 'u1');
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.reportAction));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     expect(find.byKey(ReportDialog.cardKey), findsOneWidget);
     expect(find.byKey(ConfirmDialog.cardKey), findsOneWidget);
     // [확인]은 안내만 닫고 신고 창은 남긴다.

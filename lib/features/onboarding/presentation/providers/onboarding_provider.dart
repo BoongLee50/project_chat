@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/util/jpeg.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../profile/data/datasources/profile_api.dart';
 import '../../data/onboarding_draft_store.dart';
@@ -61,7 +62,7 @@ class OnboardingForm {
   final String intro;
 
   /// 프로필 **자유 사진**(미리 보기 큰 칸, `main_photo_key`, 사용자 2026-11-28) —
-  /// [사진 수정하기]에서 2:3으로 잘라 낸 PNG. 비어도 된다.
+  /// [사진 수정하기]에서 2:3으로 잘라 낸 JPEG. 비어도 된다.
   final Uint8List? photo;
 
   /// 가입 마무리(STEP 7 `>`) 중.
@@ -249,7 +250,7 @@ class OnboardingController extends Notifier<OnboardingForm> {
         await api.uploadProfilePhoto(
           bytes: form.photo!,
           slot: ProfilePhotoSlot.main,
-          contentType: 'image/png',
+          contentType: jpegContentType,
         );
       }
       await _drafts.clear();

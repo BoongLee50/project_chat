@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
 import '../error/api_exception.dart';
@@ -15,11 +16,13 @@ class DioClient {
     required TokenStorage tokenStorage,
     SessionEvents? sessionEvents,
     Dio? dio,
+    @visibleForTesting Future<bool> Function()? refresh,
   })
     // ignore: prefer_initializing_formals (named private param은 Dart에서 불가)
     : _tokenStorage = tokenStorage,
        // ignore: prefer_initializing_formals
        _sessionEvents = sessionEvents,
+       _refreshOverride = refresh,
        _dio =
            dio ??
            Dio(
@@ -70,6 +73,7 @@ class DioClient {
   final Dio _dio;
   final TokenStorage _tokenStorage;
   final SessionEvents? _sessionEvents;
+  final Future<bool> Function()? _refreshOverride;
 
   static bool _isReplaced(Object? body) =>
       body is Map && body['code'] == SessionEvents.replacedCode;
@@ -85,7 +89,16 @@ class DioClient {
   /// 액세스 토큰을 강제로 갱신한다(소켓 AUTH 실패 복구 등 REST 밖에서도 필요).
   Future<bool> refreshTokens() => _tryRefresh();
 
-  Future<bool> _tryRefresh() async {
+  /// 갱신은 **한 번에 하나만** — 사진 여러 장이 함께 401을 받으면 저마다 갱신하려 들고,
+  /// 먼저 끝난 쪽이 바꾼 refresh 토큰 때문에 나머지가 실패해 로그아웃될 수 있다.
+  Future<bool>? _refreshing;
+
+  Future<bool> _tryRefresh() =>
+      _refreshing ??= (_refreshOverride ?? _refresh)().whenComplete(() {
+        _refreshing = null;
+      });
+
+  Future<bool> _refresh() async {
     final refreshToken = await _tokenStorage.readRefreshToken();
     if (refreshToken == null) return false;
     try {
@@ -120,6 +133,8 @@ class DioClient {
       options: Options(
         method: options.method,
         headers: options.headers,
+        // 빠지면 사진·음성 바이트를 글로 읽어 버린다.
+        responseType: options.responseType,
         extra: {...options.extra, 'retried': true},
       ),
     );

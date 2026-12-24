@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/app/theme/app_theme.dart';
+import 'package:project_chat/core/network/server_image.dart';
 import 'package:project_chat/core/providers.dart';
 import 'package:project_chat/features/auth/presentation/providers/session_provider.dart';
 import 'package:project_chat/features/chat/data/models/chat_models.dart';
@@ -78,7 +79,7 @@ void main() {
         key: UniqueKey(),
         overrides: [
           gardenApiProvider.overrideWithValue(_Garden()),
-          authHeadersProvider.overrideWith((ref) async => {}),
+          serverImageLoaderProvider.overrideWithValue(ServerImageLoader((_) async => throw StateError('no photo'))),
           sessionProvider.overrideWith(() => _Session(myCountry)),
           postInfoProvider.overrideWith((ref, id) async => _info),
         ],

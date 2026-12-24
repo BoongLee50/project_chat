@@ -7,6 +7,7 @@ import '../../../../app/main_shell.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
+import '../../../../core/util/jpeg.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
@@ -112,7 +113,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     setState(() => _uploading = slot);
     final ApiException? error = await ref
         .read(profileEditActionsProvider)
-        .updatePhoto(cropped, slot: slot, contentType: 'image/png');
+        .updatePhoto(cropped, slot: slot, contentType: jpegContentType);
     if (!mounted) return;
     setState(() => _uploading = null);
     if (error != null) _notice(errorMessage(L10n.of(context), error));

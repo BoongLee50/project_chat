@@ -10,6 +10,7 @@ import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/util/korean_wrap.dart';
+import '../../../../core/util/jpeg.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
@@ -133,7 +134,7 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
     try {
       final key = await ref
           .read(dailyApiProvider)
-          .uploadImage(bytes: bytes, contentType: 'image/png');
+          .uploadImage(bytes: bytes, contentType: jpegContentType);
       if (!mounted) return;
       setState(() {
         _imageKey = key;

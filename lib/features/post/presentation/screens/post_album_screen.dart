@@ -5,11 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/config/app_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
-import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../onboarding/presentation/widgets/photo_crop_screen.dart';
@@ -517,19 +516,13 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
   }
 
   Widget _photo(_Slot slot, double k) {
-    final headers = ref.watch(authHeadersProvider).valueOrNull ?? const {};
     final Widget image;
     if (slot.bytes != null) {
       image = Image.memory(slot.bytes!, fit: BoxFit.cover);
-    } else if (headers.isEmpty) {
-      image = const ColoredBox(color: Color(0xFFE3E1DF));
     } else {
-      final url = slot.url!;
-      image = Image.network(
-        url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url',
-        headers: headers,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFE3E1DF)),
+      image = AuthedImage(
+        url: slot.url!,
+        fallback: const ColoredBox(color: Color(0xFFE3E1DF)),
       );
     }
     return ClipRRect(

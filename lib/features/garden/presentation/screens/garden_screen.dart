@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
 import '../../../../app/main_shell.dart';
 import '../../../../core/error/error_messages.dart';
+import '../../../../core/network/server_image.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/util/freshness.dart';
 import '../../../../shared/widgets/authed_image.dart';
@@ -430,12 +431,12 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
 
   /// 볼 수 있는 사진을 미리 받아 둔다 — 누를 때마다 빈 칸이 번쩍이지 않게.
   void _precache(FeedItem item) {
-    final headers = ref.read(authHeadersProvider).valueOrNull;
-    if (headers == null || headers.isEmpty) return;
+    final loader = ref.read(serverImageLoaderProvider);
     for (final url in item.photoUrls.skip(1)) {
       precacheImage(
-        NetworkImage(AuthedImage.absoluteUrl(url), headers: headers),
+        ServerImage(url, loader),
         context,
+        onError: (_, _) {}, // 미리 받기는 덤 — 볼 때 다시 받는다.
       );
     }
   }

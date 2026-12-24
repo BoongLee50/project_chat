@@ -213,6 +213,8 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
       source: choice == PhotoSource.camera
           ? ImageSource.camera
           : ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
       imageQuality: 85,
     );
     if (file == null || !mounted) return;
