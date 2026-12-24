@@ -3,14 +3,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/person_face.dart';
+import '../../../../shared/widgets/photo_source_sheet.dart';
 import '../../../../shared/widgets/translate_pass_button.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../../core/network/packet.dart';
@@ -29,6 +31,7 @@ import '../providers/chat_provider.dart';
 import '../providers/voice_player.dart';
 import '../providers/voice_recorder.dart';
 import '../widgets/chat_art.dart';
+import '../widgets/photo_message.dart';
 import '../widgets/voice_message.dart';
 
 /// 채팅창 — 기획서 261011 **5장**, 시안 `Scene_Chat`(2026-10-25).
@@ -37,7 +40,7 @@ import '../widgets/voice_message.dart';
 /// 소켓 화면이라 공통 갱신 방침("낡았으면 1분마다 다시 읽기")의 예외다.
 ///
 /// 위에서부터 머리(뒤로·사진·이름 나이 국기·[⋯]) → 안내 줄(문구 · [번역 | …]) →
-/// 메시지 → 입력줄([GIF] · 칸 · [음성]/[보내기]). 시안은 **밝은 바탕**이다 — 앱의 다른 화면과 달리.
+/// 메시지 → 입력줄([사진] · 칸([GIF]) · [음성]/[보내기]). 시안은 **밝은 바탕**이다 — 앱의 다른 화면과 달리.
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, required this.room});
 
@@ -53,6 +56,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// 음성 전송 중. 올리기 버튼을 두 번 눌러 같은 녹음이 두 번 가는 걸 막는다.
   bool _sendingVoice = false;
+
+  /// 보내기 전의 사진(한 장). 글 없이 사진만 보내도 된다(수정사항 12-24).
+  ({Uint8List bytes, int width, int height})? _photo;
+  bool _sendingPhoto = false;
 
   /// 이 방에서 번역이 되는가(기획 5장 — "대화방 5개까지, 삭제 전까지 계속").
   ///
@@ -83,6 +90,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ChatArt.sendOn,
       ChatArt.sendOff,
       ChatArt.delete,
+      ChatArt.photoRemove,
     ]) {
       precacheImage(AssetImage(asset), context);
     }
@@ -171,11 +179,65 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _scrollToBottom();
   }
 
+  /// [사진] — 앨범·카메라에서 한 장을 골라 입력줄 위에 올려 둔다. 보내기는 [보내기]가 한다.
+  Future<void> _pickPhoto() async {
+    if (_sendingPhoto) return;
+    FocusScope.of(context).unfocus(); // 함정 #88
+    final l10n = L10n.of(context);
+    final choice = await PhotoSourceSheet.show(
+      context,
+      title: l10n.commentsAttachImage,
+      subtitle: l10n.chatPhotoSheetSubtitle,
+    );
+    if (choice == null || !mounted) return;
+    final file = await ImagePicker().pickImage(
+      source: choice == PhotoSource.camera
+          ? ImageSource.camera
+          : ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 85,
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    // 찍은 방향(EXIF)까지 반영된 크기 — 화면에 그려지는 그대로다.
+    final image = await decodeImageFromList(bytes);
+    final photo = (bytes: bytes, width: image.width, height: image.height);
+    image.dispose();
+    if (mounted) setState(() => _photo = photo);
+  }
+
+  /// 올려 둔 것을 보낸다 — 사진만 · 글만 · 둘 다(사진 → 글, 메시지 두 개).
   Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (_sendingPhoto) return;
     final myId = ref.read(sessionProvider).profile?.id;
     if (myId == null) return;
+
+    final photo = _photo;
+    if (photo != null) {
+      setState(() => _sendingPhoto = true);
+      final error = await ref
+          .read(chatMessagesProvider(widget.room.roomId).notifier)
+          .sendImage(
+            bytes: photo.bytes,
+            width: photo.width,
+            height: photo.height,
+            myUserId: myId,
+          );
+      if (!mounted) return;
+      setState(() {
+        _sendingPhoto = false;
+        if (error == null) _photo = null; // 실패하면 남겨 둔다 — 다시 누르면 그대로 보낸다.
+      });
+      if (error != null) {
+        _notice(errorMessage(L10n.of(context), error));
+        return;
+      }
+      _scrollToBottom();
+    }
+
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
 
     _controller.clear();
     final error = await ref
@@ -324,6 +386,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final s = DesignCanvas.scaleOf(context);
     final messages = ref.watch(chatMessagesProvider(widget.room.roomId));
     final myId = ref.watch(sessionProvider).profile?.id;
+    // 신청 수락·[대화하기]로 들어오면 방 정보에 성별이 없다 — 대화 목록이 아는 값을 쓴다.
+    final gender =
+        widget.room.partnerGender ??
+        ref.watch(
+          chatRoomsProvider.select(
+            (rooms) => rooms.valueOrNull
+                ?.where((r) => r.roomId == widget.room.roomId)
+                .firstOrNull
+                ?.partnerGender,
+          ),
+        );
 
     // 새 메시지가 오면 아래로 스크롤.
     ref.listen(chatMessagesProvider(widget.room.roomId), (_, _) {
@@ -364,6 +437,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             children: [
               _Header(
                 room: widget.room,
+                gender: gender,
                 onLeave: _leave,
                 // 이미 친구면 null — 메뉴에서 [친구 신청]이 빠진다.
                 onRequestFriend: _isFriend ? null : _requestFriend,
@@ -410,6 +484,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           message: list[i],
                           mine: list[i].senderId == myId,
                           avatarUrl: widget.room.partnerPhotoUrl,
+                          gender: gender,
                           onAvatar: () =>
                               showProfileView(context, widget.room.partnerId),
                         ),
@@ -418,10 +493,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 ),
               ),
+              if (_photo case final photo?)
+                ChatPhotoStrip(
+                  bytes: photo.bytes,
+                  sending: _sendingPhoto,
+                  onRemove: () => setState(() => _photo = null),
+                ),
               _InputBar(
                 controller: _controller,
                 phase: ref.watch(voiceRecorderProvider).phase,
                 sendingVoice: _sendingVoice,
+                hasPhoto: _photo != null,
+                sendingPhoto: _sendingPhoto,
+                onPhoto: _pickPhoto,
                 onGif: _openGif,
                 onSend: _send,
                 onRecord: _startRecording,
@@ -442,11 +526,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 class _RingedPhoto extends StatelessWidget {
   const _RingedPhoto({
     required this.url,
+    required this.gender,
     required this.ring,
     required this.size,
   });
 
   final String? url;
+  final String? gender;
   final String ring;
 
   /// 논리 픽셀(배율 적용 후).
@@ -466,11 +552,7 @@ class _RingedPhoto extends StatelessWidget {
             top: inset,
             right: inset,
             bottom: inset,
-            child: ClipOval(
-              child: url == null
-                  ? const ColoredBox(color: Color(0xFFEDE7DD))
-                  : AuthedImage(url: url!),
-            ),
+            child: PersonFace(photoUrl: url, gender: gender),
           ),
           Positioned.fill(
             child: Image.asset(ring, filterQuality: FilterQuality.medium),
@@ -485,6 +567,7 @@ class _RingedPhoto extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({
     required this.room,
+    required this.gender,
     required this.onLeave,
     required this.onRequestFriend,
     required this.onReport,
@@ -492,6 +575,7 @@ class _Header extends StatelessWidget {
   });
 
   final ChatRoomSummary room;
+  final String? gender;
   final VoidCallback onLeave;
   final VoidCallback? onRequestFriend;
   final VoidCallback onReport;
@@ -552,6 +636,7 @@ class _Header extends StatelessWidget {
                     onTap: () => showProfileView(context, room.partnerId),
                     child: _RingedPhoto(
                       url: room.partnerPhotoUrl,
+                      gender: gender,
                       ring: ChatArt.profileRing,
                       size: ChatArt.profileSize * s,
                     ),
@@ -936,11 +1021,13 @@ class _MessageRow extends StatelessWidget {
     required this.mine,
     required this.onAvatar,
     this.avatarUrl,
+    this.gender,
   });
 
   final ChatMessage message;
   final bool mine;
   final String? avatarUrl;
+  final String? gender;
   final VoidCallback onAvatar;
 
   @override
@@ -959,14 +1046,17 @@ class _MessageRow extends StatelessWidget {
             ),
           );
 
-    final bubble = _SlicedBubble(
-      asset: mine ? ChatArt.myBubble : ChatArt.counterBubble,
-      slice: mine ? ChatArt.mySlice : ChatArt.counterSlice,
-      padding: message.isVoice
-          ? ChatArt.voicePad
-          : (mine ? ChatArt.myPad : ChatArt.counterPad),
-      child: body,
-    );
+    // 사진은 말풍선 틀 없이 그대로 놓는다.
+    final Widget bubble = message.isImage
+        ? ChatPhoto(message: message, scale: s)
+        : _SlicedBubble(
+            asset: mine ? ChatArt.myBubble : ChatArt.counterBubble,
+            slice: mine ? ChatArt.mySlice : ChatArt.counterSlice,
+            padding: message.isVoice
+                ? ChatArt.voicePad
+                : (mine ? ChatArt.myPad : ChatArt.counterPad),
+            child: body,
+          );
 
     final timeText = Padding(
       padding: EdgeInsets.only(bottom: ChatArt.timeLift * s),
@@ -1010,6 +1100,7 @@ class _MessageRow extends StatelessWidget {
             onTap: onAvatar,
             child: _RingedPhoto(
               url: avatarUrl,
+              gender: gender,
               ring: ChatArt.avatarRing,
               size: ChatArt.avatarSize * s,
             ),
@@ -1039,7 +1130,7 @@ class _MessageRow extends StatelessWidget {
 ///
 /// | | 왼쪽 | 칸 | 오른쪽 |
 /// |---|---|---|---|
-/// | 기본 | [GIF] | 입력 | 글이 있으면 [보내기], 없으면 [음성] |
+/// | 기본 | [사진] | 입력 · [GIF] | 글이나 사진이 있으면 [보내기], 없으면 [음성] |
 /// | 녹음 중 | (빈자리) | 실시간 파형 · 경과 | [정지] |
 /// | 녹음 완료 | [녹음 삭제] | 파형 · 길이 · [녹음 재생] | [보내기] |
 class _InputBar extends StatelessWidget {
@@ -1047,6 +1138,9 @@ class _InputBar extends StatelessWidget {
     required this.controller,
     required this.phase,
     required this.sendingVoice,
+    required this.hasPhoto,
+    required this.sendingPhoto,
+    required this.onPhoto,
     required this.onGif,
     required this.onSend,
     required this.onRecord,
@@ -1058,6 +1152,9 @@ class _InputBar extends StatelessWidget {
   final TextEditingController controller;
   final VoiceRecordPhase phase;
   final bool sendingVoice;
+  final bool hasPhoto;
+  final bool sendingPhoto;
+  final VoidCallback onPhoto;
   final VoidCallback onGif;
   final VoidCallback onSend;
   final VoidCallback onRecord;
@@ -1071,7 +1168,12 @@ class _InputBar extends StatelessWidget {
     final s = DesignCanvas.scaleOf(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
 
-    Widget round(String asset, String label, VoidCallback? onTap) => Semantics(
+    Widget round(
+      String asset,
+      String label,
+      VoidCallback? onTap, [
+      double size = ChatArt.roundButton,
+    ]) => Semantics(
       button: true,
       label: label,
       child: GestureDetector(
@@ -1079,14 +1181,18 @@ class _InputBar extends StatelessWidget {
         onTap: onTap,
         child: ArtImage(
           asset,
-          width: ChatArt.roundButton,
-          height: ChatArt.roundButton,
+          width: size,
+          height: size,
         ),
       ),
     );
 
     final left = switch (phase) {
-      VoiceRecordPhase.idle => round(ChatArt.gif, 'GIF', onGif),
+      VoiceRecordPhase.idle => round(
+        ChatArt.photo,
+        l10n.commentsAttachImage,
+        onPhoto,
+      ),
       // 녹음 중에는 왼쪽 자리를 비운다 — [녹음 삭제]는 정지한 뒤에 생긴다(기획서 5장).
       VoiceRecordPhase.recording => SizedBox(width: ChatArt.roundButton * s),
       VoiceRecordPhase.preview => round(
@@ -1100,29 +1206,35 @@ class _InputBar extends StatelessWidget {
         ? Padding(
             padding: EdgeInsets.only(
               left: ChatArt.inputTextLeft * s,
-              right: 40 * s,
+              right: 15 * s,
             ),
-            child: Center(
-              child: TextField(
-                controller: controller,
-                cursorColor: ChatArt.sloganInk,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => onSend(),
-                style: TextStyle(
-                  color: ChatArt.messageInk,
-                  fontSize: ChatArt.inputFont * s,
-                ),
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  hintText: l10n.chatInputHint,
-                  hintStyle: TextStyle(
-                    color: ChatArt.hintInk,
-                    fontSize: ChatArt.inputFont * s,
-                    fontWeight: FontWeight.w600,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    cursorColor: ChatArt.sloganInk,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => onSend(),
+                    style: TextStyle(
+                      color: ChatArt.messageInk,
+                      fontSize: ChatArt.inputFont * s,
+                    ),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      border: InputBorder.none,
+                      hintText: l10n.chatInputHint,
+                      hintStyle: TextStyle(
+                        color: ChatArt.hintInk,
+                        fontSize: ChatArt.inputFont * s,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                SizedBox(width: 15 * s),
+                round(ChatArt.gif, 'GIF', onGif, ChatArt.gifInside),
+              ],
             ),
           )
         : Padding(
@@ -1135,12 +1247,16 @@ class _InputBar extends StatelessWidget {
           );
 
     final right = switch (phase) {
-      // 글을 치면 [음성]이 [보내기]로 바뀐다(기획서 5장).
+      // 글을 치거나 사진을 올려 두면 [음성]이 [보내기]로 바뀐다(기획서 5장 · 수정사항 12-24).
       VoiceRecordPhase.idle => ValueListenableBuilder<TextEditingValue>(
         valueListenable: controller,
-        builder: (context, value, _) => value.text.trim().isEmpty
+        builder: (context, value, _) => !hasPhoto && value.text.trim().isEmpty
             ? round(ChatArt.record, l10n.voiceRecord, onRecord)
-            : round(ChatArt.sendOn, l10n.voiceSend, onSend),
+            : round(
+                sendingPhoto ? ChatArt.sendOff : ChatArt.sendOn,
+                l10n.voiceSend,
+                sendingPhoto ? null : onSend,
+              ),
       ),
       // 🚧 노란 [정지] 그림은 안 왔다 — 받은 것 중 [멈춤](`button_playstop`)을 같은 자리에 쓴다.
       VoiceRecordPhase.recording => Semantics(

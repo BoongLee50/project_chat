@@ -13,6 +13,7 @@ class ChatRoomSummary {
     this.partnerAge,
     this.partnerCountry,
     this.partnerPhotoUrl,
+    this.partnerGender,
     this.lastMessage,
     this.lastMessageType = ChatMessageType.text,
     this.lastMessageAt,
@@ -30,6 +31,9 @@ class ChatRoomSummary {
   final int? partnerAge;
   final String? partnerCountry;
   final String? partnerPhotoUrl;
+
+  /// `MALE`/`FEMALE` — 사진이 없는 상대의 얼굴 그림을 고른다(수정사항 12-24).
+  final String? partnerGender;
   final String? lastMessage;
 
   /// 마지막 메시지 종류. 음성이면 [lastMessage]가 비어 있으므로
@@ -60,6 +64,7 @@ class ChatRoomSummary {
         partnerAge: json['partnerAge'] as int?,
         partnerCountry: json['partnerCountry'] as String?,
         partnerPhotoUrl: json['partnerPhotoUrl'] as String?,
+        partnerGender: json['partnerGender'] as String?,
         lastMessage: json['lastMessage'] as String?,
         lastMessageType: ChatMessageType.parse(
           json['lastMessageType'] as String?,
@@ -190,6 +195,9 @@ class ChatMessage {
     this.type = ChatMessageType.text,
     this.audioUrl,
     this.audioDurationMs,
+    this.imageUrl,
+    this.imageWidth,
+    this.imageHeight,
     this.read = false,
   });
 
@@ -197,7 +205,7 @@ class ChatMessage {
   final String roomId;
   final String senderId;
 
-  /// TEXT면 [body], VOICE면 [audioUrl]·[audioDurationMs]를 쓴다.
+  /// TEXT면 [body], VOICE면 [audioUrl]·[audioDurationMs], IMAGE면 [imageUrl]·가로·세로를 쓴다.
   final ChatMessageType type;
   final String body;
 
@@ -206,10 +214,15 @@ class ChatMessage {
   final String? audioUrl;
   final int? audioDurationMs;
 
+  final String? imageUrl;
+  final int? imageWidth;
+  final int? imageHeight;
+
   final DateTime createdAt;
   final bool read;
 
   bool get isVoice => type == ChatMessageType.voice;
+  bool get isImage => type == ChatMessageType.image;
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
     id: (json['id'] ?? json['messageId']) as String,
@@ -219,6 +232,9 @@ class ChatMessage {
     body: json['body'] as String? ?? '',
     audioUrl: json['audioUrl'] as String?,
     audioDurationMs: (json['audioDurationMs'] as num?)?.toInt(),
+    imageUrl: json['imageUrl'] as String?,
+    imageWidth: (json['imageWidth'] as num?)?.toInt(),
+    imageHeight: (json['imageHeight'] as num?)?.toInt(),
     createdAt: parseServerTimeOr(json['createdAt']),
     read: json['read'] as bool? ?? false,
   );
@@ -228,10 +244,14 @@ class ChatMessage {
 /// 서버에 종류가 늘어도 구버전 앱이 죽지 않게 하려는 것.
 enum ChatMessageType {
   text,
-  voice;
+  voice,
+  image;
 
-  static ChatMessageType parse(String? raw) =>
-      raw == 'VOICE' ? ChatMessageType.voice : ChatMessageType.text;
+  static ChatMessageType parse(String? raw) => switch (raw) {
+    'VOICE' => voice,
+    'IMAGE' => image,
+    _ => text,
+  };
 
-  String get wire => this == ChatMessageType.voice ? 'VOICE' : 'TEXT';
+  String get wire => name.toUpperCase();
 }

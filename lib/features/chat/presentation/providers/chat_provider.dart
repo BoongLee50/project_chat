@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/network/packet.dart';
 import '../../../../core/providers.dart';
-import '../../../../core/util/server_time.dart';
 import '../../data/models/chat_models.dart';
 
 /// 대화방 목록(매칭 대화). 소켓 이벤트가 오면 자동 갱신된다.
@@ -90,39 +89,7 @@ class ChatMessagesController
   Future<ApiException?> send(String body, String myUserId) async {
     final text = body.trim();
     if (text.isEmpty) return null;
-
-    final socket = ref.read(socketClientProvider);
-    final seq = socket.send(Op.chatSend, {'roomId': arg, 'body': text});
-    if (seq == null) {
-      unawaited(socket.connect()); // 끊겨 있으면 즉시 재연결 시도
-      return const ApiException(
-        message: '연결이 끊겼어요. 잠시 후 다시 보내주세요.',
-        code: ClientErrorCode.socketDisconnected,
-      );
-    }
-
-    // ACK를 기다렸다가 서버가 확정한 id/시각으로 추가(낙관적 표시 대신 정확성 우선).
-    final Packet ack;
-    try {
-      ack = await socket.packets
-          .firstWhere((p) => p.op == Op.chatSentAck && p.seq == seq)
-          .timeout(const Duration(seconds: 5));
-    } on TimeoutException {
-      return const ApiException(
-        message: '메시지를 보내지 못했어요. 다시 시도해 주세요.',
-        code: ClientErrorCode.socketSendTimeout,
-      );
-    }
-    _append(
-      ChatMessage(
-        id: ack.data['messageId'] as String,
-        roomId: arg,
-        senderId: myUserId,
-        body: text,
-        createdAt: parseServerTimeOr(ack.data['createdAt']),
-      ),
-    );
-    return null;
+    return _deliver(ChatMessageType.text, {'body': text}, myUserId);
   }
 
   /// 음성 메시지 전송 — 파일을 먼저 올리고, 받은 key를 소켓으로 보낸다.
@@ -142,44 +109,83 @@ class ChatMessagesController
     } on ApiException catch (e) {
       return e;
     }
+    return _deliver(ChatMessageType.voice, {
+      'audioKey': audioKey,
+      'audioDurationMs': durationMs,
+    }, myUserId);
+  }
 
+  /// 사진 메시지 전송(수정사항 12-24) — 순서는 [sendVoice]와 같다.
+  /// 가로·세로를 함께 보내 받는 쪽이 사진을 받기 전에 자리를 잡게 한다.
+  Future<ApiException?> sendImage({
+    required List<int> bytes,
+    required int width,
+    required int height,
+    required String myUserId,
+  }) async {
+    final String imageKey;
+    try {
+      imageKey = await ref
+          .read(chatApiProvider)
+          .uploadImage(roomId: arg, bytes: bytes);
+    } on ApiException catch (e) {
+      return e;
+    }
+    return _deliver(ChatMessageType.image, {
+      'imageKey': imageKey,
+      'imageWidth': width,
+      'imageHeight': height,
+    }, myUserId);
+  }
+
+  /// 소켓으로 보내고, 서버가 확정한 id·시각으로 목록에 넣는다(낙관적 표시 대신 정확성 우선).
+  Future<ApiException?> _deliver(
+    ChatMessageType type,
+    Map<String, dynamic> data,
+    String myUserId,
+  ) async {
     final socket = ref.read(socketClientProvider);
     final seq = socket.send(Op.chatSend, {
       'roomId': arg,
-      'type': ChatMessageType.voice.wire,
-      'audioKey': audioKey,
-      'audioDurationMs': durationMs,
+      'type': type.wire,
+      ...data,
     });
     if (seq == null) {
-      unawaited(socket.connect());
+      unawaited(socket.connect()); // 끊겨 있으면 즉시 재연결 시도
       return const ApiException(
         message: '연결이 끊겼어요. 잠시 후 다시 보내주세요.',
         code: ClientErrorCode.socketDisconnected,
       );
     }
 
-    final Packet ack;
+    final Packet reply;
     try {
-      ack = await socket.packets
-          .firstWhere((p) => p.op == Op.chatSentAck && p.seq == seq)
-          .timeout(const Duration(seconds: 10));
+      reply = await socket.packets
+          .firstWhere(
+            (p) => p.seq == seq && (p.op == Op.chatSentAck || p.op == Op.error),
+          )
+          .timeout(
+            Duration(seconds: type == ChatMessageType.text ? 5 : 10),
+          );
     } on TimeoutException {
       return const ApiException(
         message: '메시지를 보내지 못했어요. 다시 시도해 주세요.',
         code: ClientErrorCode.socketSendTimeout,
       );
     }
+    // 서버가 거절했으면(닫힌 방 · 음성 횟수 소진 …) 기다리지 말고 그 이유를 말한다.
+    if (reply.op == Op.error) {
+      return ApiException(
+        message: reply.data['message'] as String? ?? '',
+        code: reply.data['code'] as String?,
+      );
+    }
     _append(
-      ChatMessage(
-        id: ack.data['messageId'] as String,
-        roomId: arg,
-        senderId: myUserId,
-        type: ChatMessageType.voice,
-        body: '',
-        audioUrl: ack.data['audioUrl'] as String?,
-        audioDurationMs: (ack.data['audioDurationMs'] as num?)?.toInt(),
-        createdAt: parseServerTimeOr(ack.data['createdAt']),
-      ),
+      ChatMessage.fromJson({
+        ...reply.data,
+        'senderId': myUserId,
+        'body': data['body'],
+      }),
     );
     return null;
   }

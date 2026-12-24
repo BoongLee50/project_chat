@@ -1,4 +1,5 @@
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/util/jpeg.dart';
 import '../models/chat_models.dart';
 
 /// 대화 신청·대화방 REST 호출. (docs/01 §1.5~1.6)
@@ -76,9 +77,21 @@ class ChatApi {
     required String roomId,
     required List<int> bytes,
     String contentType = 'audio/mp4',
-  }) async {
+  }) => _upload('/chat/rooms/$roomId/voice:upload-url', bytes, contentType);
+
+  /// 사진 업로드 → 스토리지 key 반환. 쓰는 법은 [uploadVoice]와 같다.
+  Future<String> uploadImage({
+    required String roomId,
+    required List<int> bytes,
+  }) => _upload('/chat/rooms/$roomId/image:upload-url', bytes, jpegContentType);
+
+  Future<String> _upload(
+    String path,
+    List<int> bytes,
+    String contentType,
+  ) async {
     final issued = await _client.post(
-      '/chat/rooms/$roomId/voice:upload-url',
+      path,
       query: {'contentType': contentType},
     );
     final map = Map<String, dynamic>.from(issued as Map);

@@ -103,17 +103,25 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     requireAuth(userId);
                     String roomId = data.path("roomId").asText();
                     // type이 없으면 TEXT다 — 구버전 클라가 보내던 봉투를 그대로 받기 위해서.
-                    ChatMessageDto sent = "VOICE".equals(data.path("type").asText("TEXT"))
-                            ? chatService.sendVoiceMessage(userId, roomId,
-                                    data.path("audioKey").asText(null),
-                                    data.path("audioDurationMs").asInt(0))
-                            : chatService.sendMessage(userId, roomId, data.path("body").asText());
+                    ChatMessageDto sent = switch (data.path("type").asText("TEXT")) {
+                        case "VOICE" -> chatService.sendVoiceMessage(userId, roomId,
+                                data.path("audioKey").asText(null),
+                                data.path("audioDurationMs").asInt(0));
+                        case "IMAGE" -> chatService.sendImageMessage(userId, roomId,
+                                data.path("imageKey").asText(null),
+                                data.path("imageWidth").asInt(0),
+                                data.path("imageHeight").asInt(0));
+                        default -> chatService.sendMessage(userId, roomId, data.path("body").asText());
+                    };
                     Map<String, Object> ack = new HashMap<>();
                     ack.put("messageId", sent.id());
                     ack.put("roomId", sent.roomId());
                     ack.put("type", sent.type());
                     ack.put("audioUrl", sent.audioUrl());
                     ack.put("audioDurationMs", sent.audioDurationMs());
+                    ack.put("imageUrl", sent.imageUrl());
+                    ack.put("imageWidth", sent.imageWidth());
+                    ack.put("imageHeight", sent.imageHeight());
                     ack.put("createdAt", sent.createdAt().toString());
                     registry.send(session, Packet.of(Opcodes.CHAT_SENT_ACK, seq, ack));
                 }

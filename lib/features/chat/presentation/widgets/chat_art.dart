@@ -146,9 +146,25 @@ class ChatArt {
   static const double durationFont = 40;
   static const Color waveInk = Color(0xFF4A5162);
 
+  // ── 사진 메시지(수정사항 12-24, 시안 없음 — 카카오톡처럼 틀 없이 둥근 사진) ──
+
+  static const double photoMaxWidth = 600;
+  static const double photoMaxHeight = 780;
+  static const double photoMin = 240;
+  static const double photoRadius = 36;
+
+  /// 사진이 오기 전의 자리.
+  static const Color photoEmpty = Color(0xFFEDE7DD);
+
   // ── 입력줄(`2373`) ─────────────────────────────────────────
 
-  /// [GIF] `25` · 메시지 칸 `164`(751×122) · [음성]/[보내기] `935`.
+  /// [사진] `25` · 메시지 칸 `164`(751×122) · [음성]/[보내기] `935`.
+  /// 사진 버튼 자리는 `참고화면.png`를 따른다(12-24에 기능이 생겼다). [GIF]는 칸 안 오른쪽 끝으로 옮겼다 —
+  /// 대화방·댓글·한마디 입력줄을 하나로 맞추는 시안이 오면 그때 다시 놓는다.
+  static const String photo = '$_wordDetail/button_addphoto_m.png';
+  static const String photoRemove =
+      'assets/images/scene_word/reply_register/button_wordclose.png';
+  static const double gifInside = 92;
   static const String gif = '$_dir/button_chat_gif.png';
   static const String record = '$_dir/button_chat_recording.png';
   static const String delete = '$_dir/button_chat_delete.png';

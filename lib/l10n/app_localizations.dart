@@ -1339,6 +1339,18 @@ abstract class L10n {
   /// **'작은 배려, 아름다운 대화'**
   String get chatSlogan;
 
+  /// No description provided for @chatPhoto.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진'**
+  String get chatPhoto;
+
+  /// No description provided for @chatPhotoSheetSubtitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에 보낼 사진 한 장을 골라 주세요.'**
+  String get chatPhotoSheetSubtitle;
+
   /// No description provided for @chatGifNotReady.
   ///
   /// In ko, this message translates to:
@@ -3084,6 +3096,12 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'음성 파일이 업로드되지 않았어요.'**
   String get errorChatVoiceKeyRequired;
+
+  /// No description provided for @errorChatImageKeyInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'첨부한 사진이 올바르지 않아요. 다시 선택해 주세요.'**
+  String get errorChatImageKeyInvalid;
 
   /// No description provided for @errorChatVoiceKeyInvalid.
   ///

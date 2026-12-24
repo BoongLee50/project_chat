@@ -370,6 +370,7 @@ public class ChatService {
                         age(s.getPartnerBirthYear()),
                         s.getPartnerCountry(),
                         photoUrl(s.getPartnerPhotoKey()),
+                        s.getPartnerGender(),
                         s.getLastMessage(),
                         s.getLastMessageType(),
                         s.getLastMessageAt(),
@@ -413,7 +414,47 @@ public class ChatService {
     /** 메시지 저장 후 양쪽에 전달. 반환값은 발신자에게 줄 ACK 정보. */
     @Transactional
     public ChatMessageDto sendMessage(String userId, String roomId, String body) {
-        return saveAndDeliver(userId, roomId, "TEXT", body, null, null);
+        ChatMessage message = new ChatMessage();
+        message.setType("TEXT");
+        message.setBody(body);
+        return saveAndDeliver(userId, roomId, message);
+    }
+
+    /**
+     * 사진 메시지 전송(수정사항 12-24). 음성처럼 파일은 이미 올라가 있고 key만 받는다.
+     * 크기는 화면이 자리를 미리 잡는 데만 쓴다 — 모르거나 이상한 값이면 비워 둔다.
+     */
+    @Transactional
+    public ChatMessageDto sendImageMessage(String userId, String roomId, String imageKey,
+                                           int width, int height) {
+        if (imageKey == null || !imageKey.startsWith(imageKeyPrefix(userId))) {
+            throw new ApiException(ErrorCode.CHAT_IMAGE_KEY_INVALID, HttpStatus.FORBIDDEN,
+                    "첨부한 사진이 올바르지 않아요.");
+        }
+        ChatMessage message = new ChatMessage();
+        message.setType("IMAGE");
+        message.setImageKey(imageKey);
+        if (width > 0 && height > 0) {
+            message.setImageWidth(width);
+            message.setImageHeight(height);
+        }
+        return saveAndDeliver(userId, roomId, message);
+    }
+
+    /** 사진 업로드 URL 발급. key에 발신자 id가 들어가 소유자를 나중에 확인할 수 있다. */
+    public UploadUrlResponse issueImageUploadUrl(String userId, String roomId, String contentType) {
+        requireMemberRoom(userId, roomId);
+        String extension = switch (contentType == null ? "" : contentType) {
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            default -> ".jpg";
+        };
+        String storageKey = imageKeyPrefix(userId) + UUID.randomUUID() + extension;
+        return new UploadUrlResponse(fileStorageService.issueUploadUrl(storageKey, contentType), storageKey);
+    }
+
+    private String imageKeyPrefix(String userId) {
+        return "chat-images/" + userId + "/";
     }
 
     /**
@@ -448,7 +489,11 @@ public class ChatService {
                     String.valueOf(freeVoiceMessages));
         }
 
-        ChatMessageDto sent = saveAndDeliver(userId, roomId, "VOICE", "", audioKey, durationMs);
+        ChatMessage message = new ChatMessage();
+        message.setType("VOICE");
+        message.setAudioKey(audioKey);
+        message.setAudioDurationMs(durationMs);
+        ChatMessageDto sent = saveAndDeliver(userId, roomId, message);
         // 보낸 뒤에 센다 — 저장이 실패하면 횟수가 날아가면 안 된다(되돌릴 수 없는 값이다).
         if (!unlimited) {
             lunaService.useLifetime(userId, USAGE_VOICE_MESSAGE);
@@ -476,18 +521,16 @@ public class ChatService {
         return ".m4a";
     }
 
-    private ChatMessageDto saveAndDeliver(String userId, String roomId, String type,
-                                          String body, String audioKey, Integer durationMs) {
+    /** 종류별 칸은 부르는 쪽이 채워 온다. 여기서는 방 확인·저장·전달만 한다. */
+    private ChatMessageDto saveAndDeliver(String userId, String roomId, ChatMessage message) {
         ChatRoom room = requireMemberRoom(userId, roomId);
 
-        ChatMessage message = new ChatMessage();
         message.setId(UUID.randomUUID().toString());
         message.setRoomId(roomId);
         message.setSenderId(userId);
-        message.setType(type);
-        message.setBody(body == null ? "" : body);
-        message.setAudioKey(audioKey);
-        message.setAudioDurationMs(durationMs);
+        if (message.getBody() == null) {
+            message.setBody("");
+        }
         chatMapper.insertMessage(message);
 
         ChatMessage saved = chatMapper.selectMessage(message.getId());
@@ -578,6 +621,7 @@ public class ChatService {
         return new ChatMessageDto(m.getId(), m.getRoomId(), m.getSenderId(), type, m.getBody(),
                 m.getAudioKey() == null ? null : fileStorageService.issueDownloadUrl(m.getAudioKey()),
                 m.getAudioDurationMs(),
+                photoUrl(m.getImageKey()), m.getImageWidth(), m.getImageHeight(),
                 m.getCreatedAt(), m.getReadAt() != null);
     }
 
@@ -591,6 +635,9 @@ public class ChatService {
         // HashMap이라 null을 넣어도 되지만, 받는 쪽이 키 유무로 분기하지 않도록 항상 넣는다.
         map.put("audioUrl", dto.audioUrl());
         map.put("audioDurationMs", dto.audioDurationMs());
+        map.put("imageUrl", dto.imageUrl());
+        map.put("imageWidth", dto.imageWidth());
+        map.put("imageHeight", dto.imageHeight());
         map.put("createdAt", dto.createdAt().toString());
         return map;
     }

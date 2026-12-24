@@ -374,6 +374,8 @@
   },
   "chatLoadFailed": "대화를 불러오지 못했어요.",
   "chatSlogan": "작은 배려, 아름다운 대화",
+  "chatPhoto": "사진",
+  "chatPhotoSheetSubtitle": "대화에 보낼 사진 한 장을 골라 주세요.",
   "chatGifNotReady": "GIF 검색은 아직 준비 중이에요.",
   "chatLeaveConfirm": "대화방에서 나가시겠어요?\n\n대화방에서 나가면 대화목록\n에서 확인할 수 없습니다.",
   "chatInputHint": "메시지를 입력해 주세요",
@@ -992,6 +994,7 @@
   "voiceRecord": "음성 메시지",
   "voicePermissionDenied": "마이크 권한이 필요해요. 설정에서 허용해 주세요.",
   "errorChatVoiceKeyRequired": "음성 파일이 업로드되지 않았어요.",
+  "errorChatImageKeyInvalid": "첨부한 사진이 올바르지 않아요. 다시 선택해 주세요.",
   "errorChatVoiceKeyInvalid": "잘못된 음성 파일이에요.",
   "errorChatVoiceTooLong": "음성 메시지는 최대 {seconds}초까지예요.",
   "@errorChatVoiceTooLong": {

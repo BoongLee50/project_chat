@@ -676,6 +676,12 @@ class L10nKo extends L10n {
   String get chatSlogan => '작은 배려, 아름다운 대화';
 
   @override
+  String get chatPhoto => '사진';
+
+  @override
+  String get chatPhotoSheetSubtitle => '대화에 보낼 사진 한 장을 골라 주세요.';
+
+  @override
   String get chatGifNotReady => 'GIF 검색은 아직 준비 중이에요.';
 
   @override
@@ -1659,6 +1665,9 @@ class L10nKo extends L10n {
 
   @override
   String get errorChatVoiceKeyRequired => '음성 파일이 업로드되지 않았어요.';
+
+  @override
+  String get errorChatImageKeyInvalid => '첨부한 사진이 올바르지 않아요. 다시 선택해 주세요.';
 
   @override
   String get errorChatVoiceKeyInvalid => '잘못된 음성 파일이에요.';

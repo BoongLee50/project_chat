@@ -142,6 +142,8 @@ public enum ErrorCode {
     CHAT_VOICE_TOO_LONG,
     /** 무료 음성 메시지 소진 — field에 무료 횟수를 싣는다. 이 값은 초기화되지 않는다. */
     CHAT_VOICE_QUOTA_EXCEEDED,
+    /** 사진 key가 없거나 보낸 사람의 경로가 아니다. */
+    CHAT_IMAGE_KEY_INVALID,
     VALIDATION_FAILED,
     NOT_FOUND,
     INTERNAL_ERROR

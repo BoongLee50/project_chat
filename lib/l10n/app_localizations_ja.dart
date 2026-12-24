@@ -674,6 +674,12 @@ class L10nJa extends L10n {
   String get chatSlogan => '小さな気づかい、すてきな会話';
 
   @override
+  String get chatPhoto => '写真';
+
+  @override
+  String get chatPhotoSheetSubtitle => 'トークに送る写真を1枚選んでください。';
+
+  @override
   String get chatGifNotReady => 'GIF検索はまだ準備中です。';
 
   @override
@@ -1646,6 +1652,9 @@ class L10nJa extends L10n {
 
   @override
   String get errorChatVoiceKeyRequired => '音声ファイルがアップロードされていません。';
+
+  @override
+  String get errorChatImageKeyInvalid => '添付した写真が正しくありません。選び直してください。';
 
   @override
   String get errorChatVoiceKeyInvalid => '無効な音声ファイルです。';

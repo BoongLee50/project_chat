@@ -40,6 +40,7 @@
         <result property="partnerBirthYear" column="partner_birth_year"/>
         <result property="partnerCountry" column="partner_country"/>
         <result property="partnerPhotoKey" column="partner_photo_key"/>
+        <result property="partnerGender" column="partner_gender"/>
         <result property="lastMessage" column="last_message"/>
         <result property="lastMessageType" column="last_message_type"/>
         <result property="lastMessageAt" column="last_message_at"/>
@@ -54,6 +55,9 @@
         <result property="body" column="body"/>
         <result property="audioKey" column="audio_key"/>
         <result property="audioDurationMs" column="audio_duration_ms"/>
+        <result property="imageKey" column="image_key"/>
+        <result property="imageWidth" column="image_width"/>
+        <result property="imageHeight" column="image_height"/>
         <result property="createdAt" column="created_at"/>
         <result property="readAt" column="read_at"/>
     </resultMap>
@@ -177,6 +181,7 @@
                u.birth_year                               AS partner_birth_year,
                u.country                                  AS partner_country,
                pr.photo_key                               AS partner_photo_key,
+               u.gender                                   AS partner_gender,
                <!--
                  미리보기는 **마지막 글 메시지**다 — "이미지 및 음성 대화는 제외"(기획서 260919 6-1).
                  음성을 마지막으로 보냈어도 그 전의 글을 보여 준다(음성뿐이면 비어 있다).
@@ -222,8 +227,10 @@
 
     <!-- ── 메시지 ── -->
     <insert id="insertMessage">
-        INSERT INTO chat_messages (id, room_id, sender_id, type, body, audio_key, audio_duration_ms, created_at)
-        VALUES (#{id}, #{roomId}, #{senderId}, #{type}, #{body}, #{audioKey}, #{audioDurationMs}, NOW(3))
+        INSERT INTO chat_messages (id, room_id, sender_id, type, body, audio_key, audio_duration_ms,
+                                   image_key, image_width, image_height, created_at)
+        VALUES (#{id}, #{roomId}, #{senderId}, #{type}, #{body}, #{audioKey}, #{audioDurationMs},
+                #{imageKey}, #{imageWidth}, #{imageHeight}, NOW(3))
     </insert>
 
     <select id="selectMessages" resultMap="MessageResultMap">

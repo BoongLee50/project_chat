@@ -207,6 +207,8 @@
   "ageYears": "{age}歳",
   "chatLoadFailed": "会話を読み込めませんでした。",
   "chatSlogan": "小さな気づかい、すてきな会話",
+  "chatPhoto": "写真",
+  "chatPhotoSheetSubtitle": "トークに送る写真を1枚選んでください。",
   "chatGifNotReady": "GIF検索はまだ準備中です。",
   "chatLeaveConfirm": "ルームを出ますか？\n\n出ると、トーク一覧に\n表示されなくなります。",
   "chatInputHint": "メッセージを入力してください",
@@ -501,6 +503,7 @@
   "voiceRecord": "音声メッセージ",
   "voicePermissionDenied": "マイクの許可が必要です。設定から許可してください。",
   "errorChatVoiceKeyRequired": "音声ファイルがアップロードされていません。",
+  "errorChatImageKeyInvalid": "添付した写真が正しくありません。選び直してください。",
   "errorChatVoiceKeyInvalid": "無効な音声ファイルです。",
   "errorChatVoiceTooLong": "音声メッセージは最大{seconds}秒までです。",
   "chatRoomsVoicePreview": "音声メッセージ"

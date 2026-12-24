@@ -62,6 +62,15 @@ public class ChatController {
         return chatService.issueVoiceUploadUrl(userId, roomId, contentType);
     }
 
+    /** 사진 메시지 업로드 URL 발급. 보내는 순서는 음성과 같다({@code type=IMAGE} + {@code imageKey}). */
+    @PostMapping("/chat/rooms/{roomId}/image:upload-url")
+    public UploadUrlResponse issueImageUploadUrl(
+            @CurrentUserId String userId,
+            @PathVariable String roomId,
+            @RequestParam(defaultValue = "image/jpeg") String contentType) {
+        return chatService.issueImageUploadUrl(userId, roomId, contentType);
+    }
+
     @GetMapping("/chat/rooms/{roomId}/messages")
     public MessagePageDto messages(@CurrentUserId String userId,
                                     @PathVariable String roomId,
