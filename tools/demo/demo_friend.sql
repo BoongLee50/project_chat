@@ -14,7 +14,7 @@
 --   ⚠️ 접속 표시(ON)는 소켓이 붙어야 켜지므로 데모로는 못 본다(온라인은 최근 접속보다 위다).
 -- [받은 신청] 2칸 — 다인(안 열어 봄 → N · 탭 숫자 1) · なな(열어 봄, 일본어 한마디 — 번역 확인용).
 --
--- 사진은 `uploads/seed/people/demo_*_face.jpg` — `python tools/demo/people_photos.py`가 받는다(없으면 사진 칸만 빈다).
+-- 사진은 `uploads/seed/people/demo_*.jpg`(얼굴 · 프로필 큰 사진) — `python tools/demo/people_photos.py`가 받는다(없으면 사진 칸만 빈다).
 -- 지우기: 아래 CLEANUP 블록만 돌리면 된다(다시 돌려도 먼저 비운 뒤 넣는다). 친구 관계는 사용자 삭제로 함께 지워진다.
 SET @me = (SELECT id FROM users WHERE provider = 'LINE' AND provider_uid = 'mock-dev-line');
 
@@ -38,14 +38,14 @@ INSERT INTO users (id, provider, provider_uid, nickname, birth_year, gender, cou
  ('demo-f6', 'GOOGLE', 'demo-f6', '다인',   2003, 'FEMALE', 'KR', NOW() - INTERVAL 1 HOUR),
  ('demo-f7', 'GOOGLE', 'demo-f7', 'なな',   2000, 'FEMALE', 'JP', NOW() - INTERVAL 1 DAY);
 
-INSERT INTO user_profiles (user_id, photo_key, intro, updated_at) VALUES
- ('demo-f1', 'seed/people/demo_f1_face.jpg', '주말엔 영화 보고 카페 가는 걸 좋아해요. 편하게 이야기해요!', NOW()),
- ('demo-f2', 'seed/people/demo_f2_face.jpg', '東京に住んでいます。韓国ドラマが大好きです！', NOW()),
- ('demo-f3', 'seed/people/demo_f3_face.jpg', NULL, NOW()),
- ('demo-f4', NULL, NULL, NOW()),
- ('demo-f5', 'seed/people/demo_f5_face.jpg', NULL, NOW()),
- ('demo-f6', 'seed/people/demo_f6_face.jpg', NULL, NOW()),
- ('demo-f7', 'seed/people/demo_f7_face.jpg', NULL, NOW());
+INSERT INTO user_profiles (user_id, photo_key, main_photo_key, intro, updated_at) VALUES
+ ('demo-f1', 'seed/people/demo_f1_face.jpg', 'seed/people/demo_f1_main.jpg', '주말엔 영화 보고 카페 가는 걸 좋아해요. 편하게 이야기해요!', NOW()),
+ ('demo-f2', 'seed/people/demo_f2_face.jpg', 'seed/people/demo_f2_main.jpg', '東京に住んでいます。韓国ドラマが大好きです！', NOW()),
+ ('demo-f3', 'seed/people/demo_f3_face.jpg', 'seed/people/demo_f3_main.jpg', NULL, NOW()),
+ ('demo-f4', 'seed/people/demo_f4_face.jpg', 'seed/people/demo_f4_main.jpg', NULL, NOW()),
+ ('demo-f5', 'seed/people/demo_f5_face.jpg', 'seed/people/demo_f5_main.jpg', NULL, NOW()),
+ ('demo-f6', 'seed/people/demo_f6_face.jpg', 'seed/people/demo_f6_main.jpg', NULL, NOW()),
+ ('demo-f7', 'seed/people/demo_f7_face.jpg', 'seed/people/demo_f7_main.jpg', NULL, NOW());
 
 INSERT INTO user_regions (user_id, code) VALUES
  ('demo-f1', 'KR01'), ('demo-f2', 'JP13'), ('demo-f3', 'KR04'), ('demo-f5', 'JP27-01'),

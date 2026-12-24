@@ -235,16 +235,14 @@ def run_sql(text):
 def photos_sql(users):
     """이미 있던 사람의 옛 그림(`seed/temp/`)을 실사로 갈고, 3장 이상인 사람에게 앨범 패스를 준다.
 
-    사진이 `seed/`가 아니면(앱에서 바꾼 것) 건드리지 않는다. 대화방·친구 데모의 `demo-` 유저도 있으면 같이 간다 —
-    사진 없는 칸을 보려고 일부러 비워 둔 두 명(demo-u4·demo-f4)은 그대로 둔다.
+    사진이 `seed/`가 아니면(앱에서 바꾼 것) 건드리지 않는다. 대화방·친구 데모의 `demo-` 유저 12명도 있으면 같이 간다 —
+    비어 있던 큰 프로필 사진(과 두 명의 얼굴)까지 채운다(사용자 2026-12-24 "프로필 사진 두개도 저것들과 같게").
     """
     s = []
     for uid in people_photos.PEOPLE:
-        s.append("UPDATE user_profiles SET photo_key = %s WHERE user_id = %s AND photo_key LIKE 'seed/%%';"
-                 % (q(people_photos.key(uid, "face")), q(uid)))
-        if uid.startswith("temp-"):
-            s.append("UPDATE user_profiles SET main_photo_key = %s WHERE user_id = %s AND main_photo_key LIKE 'seed/%%';"
-                     % (q(people_photos.key(uid, "main")), q(uid)))
+        for col, kind in (("photo_key", "face"), ("main_photo_key", "main")):
+            s.append("UPDATE user_profiles SET %s = %s WHERE user_id = %s AND (%s IS NULL OR %s LIKE 'seed/%%');"
+                     % (col, q(people_photos.key(uid, kind)), q(uid), col, col))
     for u in users:
         if u["photos"] > 2:
             s.append("INSERT INTO user_entitlements (user_id, kind, source, started_at, expires_at) "

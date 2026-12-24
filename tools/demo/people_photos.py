@@ -7,7 +7,7 @@
 
 출처: Hugging Face `willalexm/synthetic-identity-faces` (CC BY 4.0 — 출처 표시 조건).
 누가 어느 인물·어느 장면을 쓰는지는 `people_photos.json`에 골라 두었다:
-`{"temp-01": {"identity": …, "split": …, "face": 행번호, "main": 행번호, "posts": [행번호 …]}, "demo-f1": {… "face"만}}`
+`{"temp-01": {"identity": …, "split": …, "face": 행번호, "main": 행번호, "posts": [행번호 …]}, "demo-f1": {… "posts" 없음}}`
 행 번호는 데이터셋 버전에 묶이므로, 받을 때 **인물 이름이 맞는지 확인**하고 다르면 멈춘다.
 """
 import io
