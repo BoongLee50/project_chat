@@ -27,6 +27,7 @@ import 'word_art.dart';
 /// - 답변글 **200자**(띄어쓰기 포함). 시안의 `0 / 300`은 오류다(2026-10-11 기획자 확인).
 ///   🚨 **코드포인트로 센다** — 서버(`codePointCount`)·DB(`VARCHAR`)와 같은 단위(함정 #82).
 ///   Flutter `maxLength`는 글자 모양 단위라 이모지가 섞이면 앱은 받고 서버는 거절했다.
+/// - **글이나 사진 중 하나만 있으면 등록된다**(수정사항 2026-12-24).
 /// - 사진 **1장, 선택** — **앨범 / 촬영**에서 고르고 [사진 편집]에서 맞춘다(프로필과 같은 화면, 기획서 261215).
 ///   [완료]를 누르는 즉시 올리고 키만 들고 있다.
 ///   ⚠️ 올린 뒤 `✕`로 닫으면 저장소에 사진이 남는다 — 키가 어디에도 안 붙어 화면에는 안 나온다.
@@ -152,7 +153,8 @@ class _DailyWriteSheetState extends ConsumerState<DailyWriteSheet> {
     final text = _controller.text.trim();
     if (_busy) return;
     if (_uploading) return _notice(l10n.dailyWriteUploading);
-    if (text.isEmpty) return _notice(l10n.dailyWriteEmpty);
+    // 글이나 사진 중 하나만 있으면 된다(수정사항 2026-12-24).
+    if (text.isEmpty && _imageKey == null) return _notice(l10n.dailyWriteEmpty);
 
     setState(() => _busy = true);
     try {

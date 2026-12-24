@@ -132,7 +132,13 @@ public class DailyQuestionService {
      */
     @Transactional
     public DailyAnswerDto write(String userId, String body, String imageKey) {
-        if (body != null && body.codePointCount(0, body.length()) > maxLength) {
+        // 글이나 사진 중 하나는 있어야 한다 — 사진만 있는 한마디도 된다(수정사항 2026-12-24, 댓글과 같다).
+        String text = body == null || body.isBlank() ? "" : body;
+        if (text.isEmpty() && emptyToNull(imageKey) == null) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST,
+                    "글이나 사진을 넣어 주세요.", "body");
+        }
+        if (text.codePointCount(0, text.length()) > maxLength) {
             throw new ApiException(ErrorCode.DAILY_ANSWER_TOO_LONG, HttpStatus.BAD_REQUEST,
                     "한마디가 너무 깁니다.", String.valueOf(maxLength));
         }
@@ -149,7 +155,7 @@ public class DailyQuestionService {
         answer.setQuestionId(question.getId());
         answer.setUserId(userId);
         answer.setSessionDate(question.getSessionDate());
-        answer.setBody(body);
+        answer.setBody(text);
         answer.setImageKey(emptyToNull(imageKey));
         mapper.insertAnswer(answer);
 
@@ -272,6 +278,7 @@ public class DailyQuestionService {
                     a.getPhotoKey() == null
                             ? null
                             : fileStorageService.issueDownloadUrl(a.getPhotoKey()),
+                    a.getGender(),
                     presenceService.isOnline(a.getUserId()),
                     a.getBody(),
                     a.getImageKey() == null

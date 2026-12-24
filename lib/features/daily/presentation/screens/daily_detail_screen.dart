@@ -11,6 +11,7 @@ import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/image_viewer.dart';
+import '../../../../shared/widgets/person_face.dart';
 import '../../../../shared/widgets/photo_source_sheet.dart';
 import '../../../../shared/widgets/request_message_input.dart';
 import '../../../../shared/widgets/translate_pass_button.dart';
@@ -161,16 +162,24 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
   /// 나는 글쓴이이거나 그 스레드를 연 사람 · 🚨 **아직 답글이 없는 댓글**(댓글 하나에 답글은 하나,
   /// 사용자 확정 2026-10-11, V30). 규칙은 가든 `comments_sheet.dart`와 같다 — 정본 `docs/01` §댓글.
   /// 순서가 뜻이다: 제3자에게는 "이미 답글이 있다"보다 "이 대화의 사람이 아니다"가 맞는 말이다.
-  String? _replyBlockedReason(Comment comment, List<Comment> all, String ownerId) {
+  String? _replyBlockedReason(
+    Comment comment,
+    List<Comment> all,
+    String ownerId,
+  ) {
     final me = ref.read(sessionProvider).profile?.id;
     final l10n = L10n.of(context);
-    if (comment.depth >= _maxDepth) return l10n.errorCommentDepthExceeded(_maxDepth);
+    if (comment.depth >= _maxDepth) {
+      return l10n.errorCommentDepthExceeded(_maxDepth);
+    }
     if (me == null ||
         comment.authorId == me ||
         (me != ownerId && me != _threadStarterId(comment, all))) {
       return l10n.errorCommentReplyNotAllowed;
     }
-    if (all.any((c) => c.parentId == comment.id)) return l10n.errorCommentAlreadyReplied;
+    if (all.any((c) => c.parentId == comment.id)) {
+      return l10n.errorCommentAlreadyReplied;
+    }
     return null;
   }
 
@@ -236,9 +245,12 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     }
   }
 
-  /// 보내기는 **글이 있을 때만 노랗고, 노랄 때만 눌린다**(기획 메모 2026-10-11).
+  /// 보내기는 **보낼 것이 있을 때만 노랗고, 노랄 때만 눌린다**(기획 메모 2026-10-11).
+  /// 글이나 사진 중 하나만 있으면 된다 — 사진만 올려도 등록된다(수정사항 2026-12-24).
   bool get _canSend =>
-      _controller.text.trim().isNotEmpty && !_sending && !_uploading;
+      (_controller.text.trim().isNotEmpty || _imageKey != null) &&
+      !_sending &&
+      !_uploading;
 
   Future<void> _send(DailyAnswer answer) async {
     if (!_canSend) return;
@@ -312,126 +324,131 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
       if (next.hasValue) _translateVisible();
     });
 
-    return Scaffold(
-      backgroundColor: WordArt.paper,
-      // 스크롤 화면이라 자판이 오르면 입력줄이 따라 오르고 본문 칸이 줄어든다.
-      resizeToAvoidBottomInset: true,
-      body: answer.when(
-        loading: () =>
-            const Center(child: CircularProgressIndicator(color: WordArt.gold)),
-        error: (error, _) => SafeArea(
-          child: Stack(
-            children: [
-              _BackButton(scale: s),
-              Center(
-                child: Text(
-                  error is ApiException
-                      ? errorMessage(l10n, error)
-                      : l10n.dailyLoadFailed,
-                  style: TextStyle(color: WordArt.muted, fontSize: 34 * s),
-                ),
-              ),
-            ],
+    // 미색 바탕이라 상태바 글자는 어둡게. 닫으면 앱 뿌리의 기본값(밝게)으로 저절로 돌아간다.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: WordArt.paper,
+        // 스크롤 화면이라 자판이 오르면 입력줄이 따라 오르고 본문 칸이 줄어든다.
+        resizeToAvoidBottomInset: true,
+        body: answer.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: WordArt.gold),
           ),
-        ),
-        data: (a) {
-          final list = comments.valueOrNull ?? const <Comment>[];
-          return Column(
-            children: [
-              _Header(answer: a, scale: s),
-              Image.asset(
-                WordArt.titleDivider,
-                width: WordArt.titleDividerSize.width * s,
-                height: WordArt.titleDividerSize.height * s,
-                fit: BoxFit.fill,
-              ),
-              // 🚧 이름 바로 아래부터 스크롤(기획 메모) — 머리와 입력줄은 그대로 있다.
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.only(bottom: 40 * s),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  children: [
-                    _Body(answer: a, scale: s),
-                    _Counts(
-                      answer: a,
-                      scale: s,
-                      access: _translate,
-                      onLike: () => _like(a),
-                      onComment: () {
-                        setState(() => _replyTo = null);
-                        _focus.requestFocus();
-                      },
-                    ),
-                    SizedBox(height: 12 * s),
-                    Center(
-                      child: Image.asset(
-                        WordArt.listDivider,
-                        width: WordArt.listDividerSize.width * s,
-                        height: WordArt.listDividerSize.height * s,
-                        fit: BoxFit.fill,
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(61 * s, 22 * s, 0, 14 * s),
-                      child: Text(
-                        l10n.commentsCount(
-                          comments.valueOrNull?.length ?? a.comments,
-                        ),
-                        style: TextStyle(
-                          color: WordArt.ink,
-                          fontSize: 42 * s,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    for (final c in list)
-                      _CommentRow(
-                        comment: c,
+          error: (error, _) => SafeArea(
+            child: Stack(
+              children: [
+                _BackButton(scale: s),
+                Center(
+                  child: Text(
+                    error is ApiException
+                        ? errorMessage(l10n, error)
+                        : l10n.dailyLoadFailed,
+                    style: TextStyle(color: WordArt.muted, fontSize: 34 * s),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          data: (a) {
+            final list = comments.valueOrNull ?? const <Comment>[];
+            return Column(
+              children: [
+                _Header(answer: a, scale: s),
+                Image.asset(
+                  WordArt.titleDivider,
+                  width: WordArt.titleDividerSize.width * s,
+                  height: WordArt.titleDividerSize.height * s,
+                  fit: BoxFit.fill,
+                ),
+                // 🚧 이름 바로 아래부터 스크롤(기획 메모) — 머리와 입력줄은 그대로 있다.
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.only(bottom: 40 * s),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    children: [
+                      _Body(answer: a, scale: s),
+                      _Counts(
+                        answer: a,
                         scale: s,
-                        translated: _translated[c.id],
-                        selected: _replyTo?.id == c.id,
-                        showMenu: c.authorId != me,
-                        onTap: () => _select(c, list, a.userId),
-                        onMenu: (m) => _onMenu(m, c),
+                        access: _translate,
+                        onLike: () => _like(a),
+                        onComment: () {
+                          setState(() => _replyTo = null);
+                          _focus.requestFocus();
+                        },
                       ),
-                  ],
+                      SizedBox(height: 12 * s),
+                      Center(
+                        child: Image.asset(
+                          WordArt.listDivider,
+                          width: WordArt.listDividerSize.width * s,
+                          height: WordArt.listDividerSize.height * s,
+                          fit: BoxFit.fill,
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(61 * s, 22 * s, 0, 14 * s),
+                        child: Text(
+                          l10n.commentsCount(
+                            comments.valueOrNull?.length ?? a.comments,
+                          ),
+                          style: TextStyle(
+                            color: WordArt.ink,
+                            fontSize: 42 * s,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      for (final c in list)
+                        _CommentRow(
+                          comment: c,
+                          scale: s,
+                          translated: _translated[c.id],
+                          selected: _replyTo?.id == c.id,
+                          showMenu: c.authorId != me,
+                          onTap: () => _select(c, list, a.userId),
+                          onMenu: (m) => _onMenu(m, c),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              if (_replyTo != null)
-                _StripBar(
+                if (_replyTo != null)
+                  _StripBar(
+                    scale: s,
+                    label: l10n.commentsReplyingTo(_replyTo!.authorNickname),
+                    cancelLabel: l10n.commentsCancelReply,
+                    onCancel: () => setState(() => _replyTo = null),
+                  ),
+                // 기획서 261011(갱신판) image26 "답글 사진 등록 썸네일" — 보낼 때까지 남는다.
+                if (_imageBytes != null)
+                  _PhotoStrip(
+                    scale: s,
+                    bytes: _imageBytes!,
+                    onRemove: () => setState(() {
+                      _imageKey = null;
+                      _imageBytes = null;
+                    }),
+                  ),
+                _InputBar(
                   scale: s,
-                  label: l10n.commentsReplyingTo(_replyTo!.authorNickname),
-                  cancelLabel: l10n.commentsCancelReply,
-                  onCancel: () => setState(() => _replyTo = null),
+                  controller: _controller,
+                  focus: _focus,
+                  formatters: _formatters,
+                  // 내 한마디에선 새 댓글이 안 되므로 "댓글을 눌러 답글 달기"로 안내한다(포스트와 같은 문구).
+                  hint: a.mine && _replyTo == null
+                      ? l10n.commentsHintOwnPost
+                      : l10n.dailyCommentHint,
+                  canSend: _canSend,
+                  uploading: _uploading,
+                  onPickImage: _pickImage,
+                  onSend: () => _send(a),
                 ),
-              // 기획서 261011(갱신판) image26 "답글 사진 등록 썸네일" — 보낼 때까지 남는다.
-              if (_imageBytes != null)
-                _PhotoStrip(
-                  scale: s,
-                  bytes: _imageBytes!,
-                  onRemove: () => setState(() {
-                    _imageKey = null;
-                    _imageBytes = null;
-                  }),
-                ),
-              _InputBar(
-                scale: s,
-                controller: _controller,
-                focus: _focus,
-                formatters: _formatters,
-                // 내 한마디에선 새 댓글이 안 되므로 "댓글을 눌러 답글 달기"로 안내한다(포스트와 같은 문구).
-                hint: a.mine && _replyTo == null
-                    ? l10n.commentsHintOwnPost
-                    : l10n.dailyCommentHint,
-                canSend: _canSend,
-                uploading: _uploading,
-                onPickImage: _pickImage,
-                onSend: () => _send(a),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -503,10 +520,9 @@ class _Header extends StatelessWidget {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(3 * s),
-                      child: ClipOval(
-                        child: answer.photoUrl == null
-                            ? const ColoredBox(color: Color(0xFFEDE4D8))
-                            : AuthedImage(url: answer.photoUrl!),
+                      child: PersonFace(
+                        photoUrl: answer.photoUrl,
+                        gender: answer.gender,
                       ),
                     ),
                     ArtImage(
@@ -574,22 +590,24 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            WordArt.detailTextLeft * s,
-            20 * s,
-            50 * s,
-            0,
-          ),
-          child: Text(
-            answer.body,
-            style: TextStyle(
-              color: WordArt.ink,
-              fontSize: 32 * s,
-              height: 1.62,
+        // 사진만 올린 한마디는 글 줄을 두지 않는다(빈 줄이 생긴다).
+        if (answer.body.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              WordArt.detailTextLeft * s,
+              20 * s,
+              50 * s,
+              0,
+            ),
+            child: Text(
+              answer.body,
+              style: TextStyle(
+                color: WordArt.ink,
+                fontSize: 32 * s,
+                height: 1.62,
+              ),
             ),
           ),
-        ),
         if (answer.imageUrl != null)
           Padding(
             padding: EdgeInsets.fromLTRB(
@@ -836,10 +854,9 @@ class _CommentRow extends StatelessWidget {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(3 * s),
-                      child: ClipOval(
-                        child: comment.authorPhotoUrl == null
-                            ? const ColoredBox(color: Color(0xFFEDE4D8))
-                            : AuthedImage(url: comment.authorPhotoUrl!),
+                      child: PersonFace(
+                        photoUrl: comment.authorPhotoUrl,
+                        gender: comment.authorGender,
                       ),
                     ),
                     Image.asset(
@@ -889,15 +906,17 @@ class _CommentRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  SizedBox(height: 10 * s),
-                  Text(
-                    comment.body,
-                    style: TextStyle(
-                      color: WordArt.ink,
-                      fontSize: 33 * s,
-                      height: 1.4,
+                  if (comment.body.isNotEmpty) ...[
+                    SizedBox(height: 10 * s),
+                    Text(
+                      comment.body,
+                      style: TextStyle(
+                        color: WordArt.ink,
+                        fontSize: 33 * s,
+                        height: 1.4,
+                      ),
                     ),
-                  ),
+                  ],
                   if (translated != null) ...[
                     SizedBox(height: 6 * s),
                     Text(translated!, style: muted.copyWith(height: 1.4)),

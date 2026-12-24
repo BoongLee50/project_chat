@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -155,169 +154,163 @@ class _DailyIntroScreenState extends ConsumerState<DailyIntroScreen>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _writing) _closeSheet();
       },
-      // 어두운 배경이라 상태바 글자는 희게 — 흰 [사진 편집] 화면에서 돌아오면 검은 글자가 남는다.
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: Scaffold(
-          backgroundColor: AppColors.night,
-          // 키보드는 시트가 직접 피한다([DailyWriteSheet]) — 배경까지 밀려 올라가면 그림이 찌그러진다.
-          resizeToAvoidBottomInset: false,
-          body: LayoutBuilder(
-            builder: (context, box) {
-              final c = _Canvas(box.biggest);
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: Image.asset(
-                      DesignCanvas.localizedAsset(context, WordArt.titleBack),
-                      fit: BoxFit.cover,
-                      alignment: Alignment.topCenter,
-                      filterQuality: FilterQuality.medium,
-                    ),
+      // 상태바 글자는 앱 뿌리의 기본값(밝게)을 쓴다 — 흰 [사진 편집]에서 돌아와도 저절로 밝아진다.
+      child: Scaffold(
+        backgroundColor: AppColors.night,
+        // 키보드는 시트가 직접 피한다([DailyWriteSheet]) — 배경까지 밀려 올라가면 그림이 찌그러진다.
+        resizeToAvoidBottomInset: false,
+        body: LayoutBuilder(
+          builder: (context, box) {
+            final c = _Canvas(box.biggest);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: Image.asset(
+                    DesignCanvas.localizedAsset(context, WordArt.titleBack),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    filterQuality: FilterQuality.medium,
                   ),
-                  // 오늘의 질문 — 구워진 카드의 점선 칸에 같은 기울기로 얹는다.
-                  Positioned(
-                    left: c.x(
-                      WordArt.questionCenter.dx - WordArt.questionBox.width / 2,
-                    ),
-                    top: c.y(
-                      WordArt.questionCenter.dy -
-                          WordArt.questionBox.height / 2,
-                    ),
-                    width: WordArt.questionBox.width * c.s,
-                    height: WordArt.questionBox.height * c.s,
-                    child: Transform.rotate(
-                      angle: WordArt.questionAngle,
-                      child: Center(
-                        child: today.when(
-                          loading: () => const CircularProgressIndicator(
-                            color: AppColors.moonlight,
+                ),
+                // 오늘의 질문 — 구워진 카드의 점선 칸에 같은 기울기로 얹는다.
+                Positioned(
+                  left: c.x(
+                    WordArt.questionCenter.dx - WordArt.questionBox.width / 2,
+                  ),
+                  top: c.y(
+                    WordArt.questionCenter.dy - WordArt.questionBox.height / 2,
+                  ),
+                  width: WordArt.questionBox.width * c.s,
+                  height: WordArt.questionBox.height * c.s,
+                  child: Transform.rotate(
+                    angle: WordArt.questionAngle,
+                    child: Center(
+                      child: today.when(
+                        loading: () => const CircularProgressIndicator(
+                          color: AppColors.moonlight,
+                        ),
+                        error: (_, _) => Text(
+                          l10n.dailyLoadFailed,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: WordArt.ink,
+                            fontSize: 36 * c.s,
                           ),
-                          error: (_, _) => Text(
-                            l10n.dailyLoadFailed,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: WordArt.ink,
-                              fontSize: 36 * c.s,
-                            ),
-                          ),
-                          // 글자 46 → 60(30%↑, 수정사항 20261212). 세 줄이 점선 칸(230)에 들도록 줄 간격 1.4 → 1.25.
-                          data: (d) => Text(
-                            keepKoreanWords(d.question), // 낱말 중간에서 줄이 바뀌지 않게
-                            textAlign: TextAlign.center,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: WordArt.ink,
-                              fontSize: 60 * c.s,
-                              fontWeight: FontWeight.w800,
-                              height: 1.25,
-                            ),
+                        ),
+                        // 글자 46 → 60(30%↑, 수정사항 20261212). 세 줄이 점선 칸(230)에 들도록 줄 간격 1.4 → 1.25.
+                        data: (d) => Text(
+                          keepKoreanWords(d.question), // 낱말 중간에서 줄이 바뀌지 않게
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: WordArt.ink,
+                            fontSize: 60 * c.s,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  // 남은 시간 · [참여하기] — 화면 아래에 붙는다(세로가 짧은 폰에서도 잘리지 않게).
-                  if (remaining != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: c.fromBottom(WordArt.clockTop),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ArtImage(
-                            WordArt.clock,
-                            width: WordArt.clockSize.width,
-                            height: WordArt.clockSize.height,
-                            scale: c.s,
+                ),
+                // 남은 시간 · [참여하기] — 화면 아래에 붙는다(세로가 짧은 폰에서도 잘리지 않게).
+                if (remaining != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: c.fromBottom(WordArt.clockTop),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ArtImage(
+                          WordArt.clock,
+                          width: WordArt.clockSize.width,
+                          height: WordArt.clockSize.height,
+                          scale: c.s,
+                        ),
+                        SizedBox(width: 18 * c.s),
+                        Text(
+                          '${l10n.dailyRemaining} ',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 42 * c.s,
+                            fontWeight: FontWeight.w800,
                           ),
-                          SizedBox(width: 18 * c.s),
-                          Text(
-                            '${l10n.dailyRemaining} ',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 42 * c.s,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        ),
+                        Text(
+                          _hm(remaining),
+                          style: TextStyle(
+                            color: WordArt.gold,
+                            fontSize: 42 * c.s,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
-                          Text(
-                            _hm(remaining),
-                            style: TextStyle(
-                              color: WordArt.gold,
-                              fontSize: 42 * c.s,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+                Positioned(
+                  left: c.x(WordArt.joinAt.dx),
+                  top: c.fromBottom(WordArt.joinAt.dy),
+                  child: Semantics(
+                    button: true,
+                    label: l10n.dailyJoin,
+                    child: GestureDetector(
+                      onTap: data == null ? null : _join,
+                      child: ArtImage(
+                        WordArt.join,
+                        width: WordArt.joinSize.width,
+                        height: WordArt.joinSize.height,
+                        scale: c.s,
                       ),
                     ),
-                  Positioned(
-                    left: c.x(WordArt.joinAt.dx),
-                    top: c.fromBottom(WordArt.joinAt.dy),
-                    child: Semantics(
-                      button: true,
-                      label: l10n.dailyJoin,
-                      child: GestureDetector(
-                        onTap: data == null ? null : _join,
+                  ),
+                ),
+                if (_writing)
+                  AnimatedBuilder(
+                    animation: _sheet,
+                    builder: (context, child) {
+                      final t = Curves.easeOutCubic.transform(_sheet.value);
+                      return Transform.translate(
+                        offset: Offset(0, (1 - t) * box.maxHeight),
+                        child: child,
+                      );
+                    },
+                    child: DailyWriteSheet(
+                      canvasScale: c.s,
+                      canvasLeft: c.x(0),
+                      screen: box.biggest,
+                      question: data?.question ?? '',
+                      onClose: _closeSheet,
+                      onRegistered: _registered,
+                    ),
+                  ),
+                // `<` 나가기 — 시트가 떠 있어도 보이는 자리라(시안) 맨 위에 둔다. 누르면 가든으로.
+                Positioned(
+                  left: c.x(WordArt.exitMoonAt.dx),
+                  top: c.y(WordArt.exitMoonAt.dy),
+                  child: Semantics(
+                    button: true,
+                    label: l10n.commonBack,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Padding(
+                        padding: EdgeInsets.all(12 * c.s),
                         child: ArtImage(
-                          WordArt.join,
-                          width: WordArt.joinSize.width,
-                          height: WordArt.joinSize.height,
+                          WordArt.exitMoon,
+                          width: WordArt.exitMoonSize.width,
+                          height: WordArt.exitMoonSize.height,
                           scale: c.s,
                         ),
                       ),
                     ),
                   ),
-                  if (_writing)
-                    AnimatedBuilder(
-                      animation: _sheet,
-                      builder: (context, child) {
-                        final t = Curves.easeOutCubic.transform(_sheet.value);
-                        return Transform.translate(
-                          offset: Offset(0, (1 - t) * box.maxHeight),
-                          child: child,
-                        );
-                      },
-                      child: DailyWriteSheet(
-                        canvasScale: c.s,
-                        canvasLeft: c.x(0),
-                        screen: box.biggest,
-                        question: data?.question ?? '',
-                        onClose: _closeSheet,
-                        onRegistered: _registered,
-                      ),
-                    ),
-                  // `<` 나가기 — 시트가 떠 있어도 보이는 자리라(시안) 맨 위에 둔다. 누르면 가든으로.
-                  Positioned(
-                    left: c.x(WordArt.exitMoonAt.dx),
-                    top: c.y(WordArt.exitMoonAt.dy),
-                    child: Semantics(
-                      button: true,
-                      label: l10n.commonBack,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => Navigator.of(context).pop(),
-                        child: Padding(
-                          padding: EdgeInsets.all(12 * c.s),
-                          child: ArtImage(
-                            WordArt.exitMoon,
-                            width: WordArt.exitMoonSize.width,
-                            height: WordArt.exitMoonSize.height,
-                            scale: c.s,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

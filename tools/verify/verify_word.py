@@ -7,6 +7,7 @@
   2. 답변글 **200자**(띄어쓰기 포함) — **코드포인트**로 센다. 이모지가 섞인 200자는 되고
      (`length()`로 세면 201이라 예전엔 거절됐다 — 함정 #82), 201자는 `DAILY_ANSWER_TOO_LONG`.
   3. 목록 셀 재료 — 얼굴 사진(`photoUrl`) · 접속(`online`) · 나라 · 시간(`createdAt`)이 실린다.
+  5. **글이나 사진 중 하나만 있으면 등록된다**(수정사항 2026-12-24) · 목록에 성별(`gender`)이 온다.
   4. **내 한마디에는 좋아요도, 먼저 댓글도 못 한다**(2026-10-11 사용자 결정). 남의 댓글에 답글은 된다.
 
 실행: python tools/verify/verify_word.py   (local 프로필 서버 + MariaDB)
@@ -97,6 +98,28 @@ st, body = call('POST', '/daily-question/answers/%s/comments' % mine['id'], ta,
 check('A가 B의 댓글에 답글(A → B → A의 B 자리) → 된다', st == 200, (st, body))
 sql("DELETE FROM comments WHERE target_type = 'DAILY_ANSWER' AND target_id IN ('%s','%s')"
     % (mine['id'], b_mine['id']))
+
+print('\n== 5. 글이나 사진 중 하나만 있으면 된다 (수정사항 2026-12-24) ==')
+sql("DELETE FROM daily_answers WHERE user_id = '%s'" % b)
+for name, req in (('아무것도 없음', {}), ('공백뿐', {'body': '  '}), ('빈 key', {'body': '', 'imageKey': ''})):
+    st, body = call('POST', '/daily-question/answers', tb, req)
+    check('%s → 400 VALIDATION_FAILED' % name,
+          st == 400 and body.get('code') == 'VALIDATION_FAILED', (st, body))
+st, body = call('POST', '/daily-question/answers', tb, {'imageKey': 'daily-answers/%s/verify.jpg' % a})
+check('남의 사진 key → 403', st == 403 and body.get('code') == 'DAILY_ANSWER_IMAGE_KEY_INVALID', (st, body))
+for name, req in (('body 없음', {}), ('body 공백', {'body': '   '})):
+    st, body = call('POST', '/daily-question/answers', tb,
+                    dict(req, imageKey='daily-answers/%s/verify.jpg' % b))
+    check('%s + 사진 → 등록, 글은 빈 글자' % name,
+          st == 200 and body.get('body') == '' and body.get('imageUrl'), (st, body))
+    if name == 'body 없음':
+        sql("DELETE FROM daily_answers WHERE user_id = '%s'" % b)
+st, rows = call('GET', '/daily-question/answers', ta)
+genders = {r['userId']: r.get('gender') for r in rows}
+check('목록에 성별이 온다(얼굴 사진이 없을 때 그림)',
+      genders.get(a) == 'FEMALE' and genders.get(b) == 'MALE', genders)
+st, body = call('GET', '/daily-question/answers/me', tb)
+check('내 한마디에도 성별이 온다', st == 200 and body.get('gender') == 'MALE', (st, body))
 
 # 검증 데이터는 실기기 목록에도 뜬다(함정 #81) — 끝나면 지운다. 화면을 보려면 이 줄을 잠시 막을 것.
 sql("DELETE FROM daily_answers WHERE user_id IN ('%s','%s')" % (a, b))

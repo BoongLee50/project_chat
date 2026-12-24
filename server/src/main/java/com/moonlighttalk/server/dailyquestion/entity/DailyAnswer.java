@@ -24,6 +24,8 @@ public class DailyAnswer {
     private String country;
     /** 얼굴 사진(user_profiles.photo_key) — 목록 셀의 동그라미. */
     private String photoKey;
+    /** 성별 — 얼굴 사진이 없을 때 그릴 그림을 고른다. */
+    private String gender;
     private int likes;
     private boolean likedByMe;
 }

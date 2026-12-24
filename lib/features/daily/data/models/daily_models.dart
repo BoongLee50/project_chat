@@ -51,6 +51,7 @@ class DailyAnswer {
     this.age,
     this.country,
     this.photoUrl,
+    this.gender,
     this.online = false,
     this.imageUrl,
     this.createdAt,
@@ -65,9 +66,14 @@ class DailyAnswer {
   /// 얼굴 사진 — 셀 왼쪽 동그라미. 누르면 [프로필 보기](기획 9-2).
   final String? photoUrl;
 
+  /// `MALE`·`FEMALE` — 얼굴 사진이 없을 때 그릴 그림(`PersonFace`).
+  final String? gender;
+
   /// 지금 접속 중 → `● ON`, 아니면 쓴 지 얼마나 됐는지(시안 두 칸이 둘을 하나씩 보여 준다).
   final bool online;
   final DateTime? createdAt;
+
+  /// 사진만 올린 한마디는 **빈 글자**다 — 글 줄을 두지 말 것(수정사항 2026-12-24).
   final String body;
   final String? imageUrl;
   final int likes;
@@ -90,6 +96,7 @@ class DailyAnswer {
     age: json['age'] as int?,
     country: json['country'] as String?,
     photoUrl: json['photoUrl'] as String?,
+    gender: json['gender'] as String?,
     online: json['online'] as bool? ?? false,
     createdAt: parseServerTime(json['createdAt']),
     body: json['body'] as String? ?? '',
