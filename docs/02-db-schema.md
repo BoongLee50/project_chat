@@ -188,10 +188,12 @@ chat_messages                              -- 서버 30일 보관(영속). 진�
   id          uuid PK
   room_id     uuid FK
   sender_id   uuid FK
-  type        enum(TEXT,VOICE)               -- V9. VOICE면 body는 비고 audio_* 를 쓴다
+  type        enum(TEXT,VOICE,IMAGE)         -- V9·V39. VOICE면 audio_*, IMAGE면 image_* 를 쓰고 body는 빈다
   body        varchar(500)
   audio_key   varchar(255) null              -- V9. 스토리지 key(파일 자체는 스토리지에)
   audio_duration_ms int null                 -- V9. 파일을 열지 않고 길이를 그리려고 저장
+  image_key   varchar(255) null              -- V39. 스토리지 key
+  image_width / image_height int null        -- V39. 사진을 받기 전에 자리를 잡으려고 저장
   created_at  timestamptz                    -- 보관 만료(30일) 판정 기준
   read_at     timestamptz null
 ```

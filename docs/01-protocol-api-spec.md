@@ -393,6 +393,9 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 3. 소켓 `CHAT_SEND`에 `type=VOICE` + `audioKey`(= 위 `storageKey`) + `audioDurationMs`
 - `storageKey`는 `chat-voice/{보낸사람 id}/…` 형태이고, 서버가 **보내는 사람의 경로인지 확인**한다(남의 key 차단).
 - 길이는 서버가 `app.chat.voice-max-duration-ms`(기본 30초)로 검사한다. 인코더 여유분 1초를 더 허용한다.
+- **사진 메시지**(2026-12-24, V39)도 같은 순서다 — `POST /chat/rooms/{roomId}/image:upload-url?contentType=image/jpeg` → PUT →
+  `CHAT_SEND`에 `type=IMAGE` + `imageKey` + `imageWidth`·`imageHeight`(px, 모르면 빼도 된다). key는 `chat-images/{보낸사람 id}/…`,
+  아니면 `CHAT_IMAGE_KEY_INVALID`. 글과 함께 보내면 **메시지 두 개**(사진 → 글)다. 횟수 제한은 없다.
 - **무료 5회는 계정당 평생**이다(⑦단계, `lifetime_usage` V21 — 초기화되지 않는다). 프라임이면 무제한.
 
 친구는 **양방향(상호 동의)** — 요청→수락 시 친구가 되며 대화방이 만들어진다. 최대 친구 수는
@@ -460,9 +463,9 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 | C→S | `PING` / S→C `PONG` | `{}` | heartbeat/프레즌스 |
 | C→S | `APP_STATE` | `{ active }` | 🆕 앱이 화면에 떠 있는가 — 내려갈 때 `false`, 돌아올 때 `true`. 안 보내면 떠 있는 것으로 본다. `false`면 대화 요청을 푸시로 보낸다(§1.1) |
 | C→S | `ROOM_SUBSCRIBE` | `{ roomId }` | 채팅창 진입 |
-| C→S | `CHAT_SEND` | `{ roomId, type?, body, audioKey?, audioDurationMs?, seq }` | 메시지 전송. `type`은 `TEXT`(기본)/`VOICE` |
-| S→C | `CHAT_SENT_ACK` | `{ seq, messageId, type, audioUrl, audioDurationMs, ts }` | 전송 확인 |
-| S→C | `CHAT_RECV` | `{ roomId, messageId, senderId, type, body, audioUrl, audioDurationMs, ts }` | 메시지 수신 |
+| C→S | `CHAT_SEND` | `{ roomId, type?, body, audioKey?, audioDurationMs?, imageKey?, imageWidth?, imageHeight?, seq }` | 메시지 전송. `type`은 `TEXT`(기본)/`VOICE`/`IMAGE`. 거절되면 같은 `seq`의 `ERROR` |
+| S→C | `CHAT_SENT_ACK` | `{ seq, messageId, type, audioUrl, audioDurationMs, imageUrl, imageWidth, imageHeight, ts }` | 전송 확인 |
+| S→C | `CHAT_RECV` | `{ roomId, messageId, senderId, type, body, audioUrl, audioDurationMs, imageUrl, imageWidth, imageHeight, ts }` | 메시지 수신 |
 | C→S | `CHAT_READ` | `{ roomId, lastMessageId }` | 읽음 처리 |
 | S→C | `CHAT_READ_RECEIPT` | `{ roomId, readerId, lastMessageId }` | 읽음 수신 |
 | S→C | `CHAT_REQ_INCOMING` | `{ requestId, fromUser }` | 새 대화 신청 도착 — **커밋 뒤에** 보낸다. 앱은 `/chat/rooms/received`에서 이 id를 찾아 [대화 요청 수락] 팝업을 띄운다 |
