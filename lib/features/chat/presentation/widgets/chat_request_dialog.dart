@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/util/korean_wrap.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/person_popup.dart';
-import '../../../../shared/widgets/popup_parts.dart';
 import '../../../../shared/widgets/request_message_input.dart';
 import '../../../postinfo/data/models/post_info.dart';
 import '../../../profile/data/models/profile_catalog.dart';
@@ -68,86 +66,10 @@ Future<bool?> showIncomingChatRequest(
 /// **[대화 신청 발송 확인]** — 보낸 뒤의 안내, [확인] 하나.
 ///
 /// 📌 12-07에는 토스트였다(공통 규칙 "알림은 토스트"). 261215가 **팝업으로 하라고 시안까지 줬다.**
-Future<void> showChatRequestSent(BuildContext context) => showDialog<void>(
-  context: context,
-  barrierColor: PopupColors.barrier,
-  builder: (_) => const _SentCard(),
-);
-
-/// 시안 `대화 신청 확인 팝업창_좌표값.png` — 카드 높이 695, 글 (109, 99)·(109, 244), 버튼 (84, 453).
-/// 확인 메시지 양식(602)과 높이·글 자리가 달라 `ConfirmDialog.alert`로는 안 된다.
-class _SentCard extends StatelessWidget {
-  const _SentCard();
-
-  static const double _height = 695;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    double px(double v) => DesignCanvas.px(context, v);
-
-    // 글이 칸보다 길면 글만 줄인다. [oneLine]은 접지 않고 줄인다 — 접히면 높이에 걸려 글이 확 작아진다.
-    Widget text(
-      double top,
-      double height,
-      String value, {
-      bool oneLine = false,
-    }) => Positioned(
-      left: px(109),
-      top: px(top),
-      width: px(PopupFrame.width - 109 - 80),
-      height: px(height),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: oneLine
-                ? double.infinity
-                : px(PopupFrame.width - 109 - 80),
-          ),
-          child: Text(
-            keepKoreanWords(value),
-            style: TextStyle(
-              color: PopupColors.message,
-              fontSize: px(65),
-              height: 1.1,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(px(40), px(40), px(40), px(186)),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Material(
-            type: MaterialType.transparency,
-            child: SizedBox(
-              width: px(PopupFrame.width),
-              height: px(_height),
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: PopupFrame(height: _height)),
-                  text(91, 80, l10n.gardenChatRequestSent, oneLine: true),
-                  text(236, 200, l10n.gardenChatRequestSentBody),
-                  Positioned(
-                    left: px(84),
-                    top: px(453),
-                    child: PopupButton.black(
-                      label: l10n.commonConfirm,
-                      onTap: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+Future<void> showChatRequestSent(BuildContext context) {
+  final l10n = L10n.of(context);
+  return ConfirmDialog.alert(
+    context,
+    '${l10n.gardenChatRequestSent}\n\n${l10n.gardenChatRequestSentBody}',
+  );
 }

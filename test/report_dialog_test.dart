@@ -64,15 +64,15 @@ void main() {
   }
 
   for (final lang in ['ko', 'ja']) {
-    testWidgets('신고 팝업: 카드 자리 · 이유 여섯 ($lang)', (tester) async {
+    testWidgets('신고 팝업: 화면 아래에 붙는다 · 이유 여섯 ($lang)', (tester) async {
       final ctx = await open(tester, lang);
       final l10n = L10n.of(ctx);
       ReportDialog.show(ctx, targetUserId: 'u1');
       await tester.pumpAndSettle();
 
-      final card = tester.getRect(find.byKey(ReportDialog.cardKey));
-      expect(card.top, closeTo(217, 2));
-      expect(card.size, const Size(942, 2237));
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      expect(sheet.bottom, 2640);
+      expect(sheet.width, 1080);
       expect(ReportReason.values, hasLength(6));
       for (final r in ReportReason.values) {
         expect(find.text(r.label(l10n)), findsOneWidget);

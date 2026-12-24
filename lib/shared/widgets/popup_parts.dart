@@ -1,11 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'design_canvas.dart';
 
-/// 흰 팝업들이 함께 쓰는 조각 — 카드([PopupFrame])와 버튼([PopupButton]).
+/// 흰 팝업들이 함께 쓰는 조각 — 시트([showPopupSheet] · [PopupCanvas])와 버튼([PopupButton]).
 ///
-/// 그래픽 소스 `팝업창`의 모든 팝업은 **같은 카드 그림 · 같은 버튼 틀 둘**로 되어 있고 높이만 다르다.
-/// 그래서 팝업마다 그리지 않고 여기 것을 쓴다([ConfirmDialog] · [PersonPopup]).
+/// 버튼은 그래픽 소스 `팝업창`의 틀 그림 둘이다(카드 그림 `frame_popup.png`는 2026-12-24부터 쓰지 않는다).
+/// 그래서 팝업마다 그리지 않고 여기 것을 쓴다([ConfirmDialog] · [PersonPopup] · 신고).
 abstract final class PopupColors {
   static const title = Color(0xFF515152);
   static const message = Color(0xFF4F4E4E);
@@ -25,57 +27,80 @@ abstract final class PopupColors {
   static const barrier = Color(0x66000000);
 }
 
-/// 카드 그림 `frame_popup.png`(942×1059)를 **원하는 높이로** 그린다.
+/// 확인·신고·신청 팝업은 모두 **아래에서 올라오는 흰 시트**로 띄운다(상점 팝업만 틀 그림이 따로다. 수정사항 2026-12-24 · 사용자 "모두 바꿔줘").
 ///
-/// 위·아래 반쪽을 그대로 쓰고 높이 차이는 가운데 흰 면에서 흡수한다 —
-/// 둥근 모서리가 늘거나 찌그러지지 않는다(낮으면 가운데를 덜어 내고, 높으면 흰 면을 채운다).
-class PopupFrame extends StatelessWidget {
-  const PopupFrame({super.key, required this.height});
+/// 폭 전체 · 둥근 윗모서리 80 — [거주 지역]·[프로필 사진 추가]와 같은 모양. 바깥을 누르거나 아래로 끌어내리면
+/// 닫히고 값은 `null`이다. 안의 짜임은 [ConfirmDialog]처럼 글을 따라가거나, 자리가 정해진 것은 [PopupCanvas]로.
+Future<T?> showPopupSheet<T>(BuildContext context, WidgetBuilder builder) =>
+    showModalBottomSheet<T>(
+      context: context,
+      useRootNavigator: true, // 다른 시트·탭 위에서 불러도 맨 위에.
+      isScrollControlled: true, // 높이는 내용이 정한다(기본은 화면의 9/16까지).
+      useSafeArea: true, // 키가 커도 상태바는 덮지 않는다.
+      backgroundColor: Colors.white,
+      barrierColor: PopupColors.barrier,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(DesignCanvas.px(context, 80)),
+        ),
+      ),
+      builder: builder,
+    );
 
-  /// 시안 픽셀 높이.
-  final double height;
+/// [showPopupSheet] 안에서 **자리가 정해진 내용**(942 폭)을 올리는 판.
+///
+/// 화면이 낮으면 통째로 줄인다(스크롤은 두지 않는다 — 고정 화면 규칙). 자판이 올라오면
+/// [keepVisible]까지(보내기 버튼 아랫변)는 자판 위에 보이게 올리고, 그 아래는 자판 뒤로 숨긴다.
+class PopupCanvas extends StatelessWidget {
+  const PopupCanvas({
+    super.key,
+    required this.height,
+    required this.child,
+    double? keepVisible,
+  }) : keepVisible = keepVisible ?? height;
 
   static const double width = 942;
-  static const double imageHeight = 1059;
 
-  static const _asset = 'assets/images/scene_popup/frame_popup.png';
+  /// 내용 높이(시안 픽셀). 아래 여백 70과 제스처 막대 자리는 따로 붙는다.
+  final double height;
+  final double keepVisible;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     double px(double v) => DesignCanvas.px(context, v);
-    final w = px(width);
-    final full = px(imageHeight);
-    final h = px(height);
-    Widget img() => Image.asset(_asset, width: w, height: full, fit: BoxFit.fill);
-    if (height == imageHeight) return img();
-
-    Widget half(Alignment a) => ClipRect(
-          child: OverflowBox(
-            alignment: a,
-            minHeight: full,
-            maxHeight: full,
-            child: img(),
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final base = px(70) + MediaQuery.viewPaddingOf(context).bottom;
+    return LayoutBuilder(
+      builder: (context, box) {
+        var k = math.min(1.0, (box.maxHeight - base) / px(height));
+        if (keyboard > 0) {
+          k = math.min(k, (box.maxHeight - keyboard - px(30)) / px(keepVisible));
+        }
+        k = math.max(0.1, k);
+        final bottom = math.max(
+          base,
+          keyboard + px(30) - px(height - keepVisible) * k,
+        );
+        return SizedBox(
+          width: double.infinity,
+          height: px(height) * k + bottom,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: px(width) * k,
+              height: px(height) * k,
+              child: FittedBox(
+                child: SizedBox(
+                  width: px(width),
+                  height: px(height),
+                  child: child,
+                ),
+              ),
+            ),
           ),
         );
-    final part = (h < full ? h : full) / 2;
-    return SizedBox(
-      width: w,
-      height: h,
-      child: Stack(
-        children: [
-          if (h > full)
-            // 그림의 좌우 끝 2px은 투명이다. 반쪽과 1px씩 겹쳐 이음매를 없앤다.
-            Positioned(
-              left: px(2),
-              right: px(2),
-              top: part - 1,
-              bottom: part - 1,
-              child: const ColoredBox(color: Colors.white),
-            ),
-          Positioned(left: 0, right: 0, top: 0, height: part, child: half(Alignment.topCenter)),
-          Positioned(left: 0, right: 0, bottom: 0, height: part, child: half(Alignment.bottomCenter)),
-        ],
-      ),
+      },
     );
   }
 }

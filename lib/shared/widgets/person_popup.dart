@@ -34,7 +34,8 @@ class PopupPerson {
 /// 👤 **얼굴 + 메시지 팝업** — 친구 신청 · 친구 수락 · 대화 신청 · 대화 요청 수락 넷이 쓰는 공용 틀.
 ///
 /// 그래픽 소스 `팝업창`의 네 폴더(2026-12-16)는 골격이 픽셀까지 같고 **글자만 다르다.**
-/// 카드 (79, 562) 942×1892 · 화면 아래쪽(아래 여백 186). 치수는 시안 픽셀(1080 캔버스) 그대로다.
+/// 🔁 2026-12-24부터 카드가 아니라 **아래에서 올라오는 시트**([showPopupSheet])다 — 얼굴·글·칸의 크기와
+/// 가로 자리는 시안 그대로, 세로는 버튼 사이만 좁혔다.
 ///
 /// - [compose] — 한마디를 **써서 보내는** 쪽(친구 신청 · 대화 신청)
 /// - [incoming] — 받은 한마디를 **보고 답하는** 쪽(친구 수락 · 대화 요청 수락)
@@ -43,7 +44,7 @@ class PopupPerson {
 class PersonPopup {
   const PersonPopup._();
 
-  /// 시험용 — 카드 상자를 찾는 열쇠.
+  /// 시험용 — 내용을 찾는 열쇠.
   @visibleForTesting
   static const cardKey = ValueKey('person-popup-card');
 
@@ -62,10 +63,9 @@ class PersonPopup {
     String? highlight,
     int maxLength = RequestMessageInput.defaultMax,
   }) =>
-      showDialog<String>(
-        context: context,
-        barrierColor: PopupColors.barrier,
-        builder: (_) => _ComposeCard(
+      showPopupSheet<String>(
+        context,
+        (_) => _ComposeCard(
           person: person,
           title: title,
           body: body,
@@ -91,10 +91,9 @@ class PersonPopup {
     required String declineLabel,
     String? highlight,
   }) =>
-      showDialog<bool>(
-        context: context,
-        barrierColor: PopupColors.barrier,
-        builder: (ctx) => _PersonCard(
+      showPopupSheet<bool>(
+        context,
+        (ctx) => _PersonCard(
           person: person,
           title: title,
           body: body,
@@ -228,7 +227,7 @@ class _ComposeCardState extends State<_ComposeCard> {
   }
 }
 
-/// 네 팝업의 골격. 자리는 전부 **카드 왼쪽 위(79, 562) 기준**이다.
+/// 네 팝업의 골격(942 폭). 가로 자리는 시안 카드 기준 그대로다.
 class _PersonCard extends StatelessWidget {
   const _PersonCard({
     required this.person,
@@ -248,12 +247,8 @@ class _PersonCard extends StatelessWidget {
   final Widget black;
   final Widget white;
 
-  static const double _w = PopupFrame.width;
-  static const double _h = 1892;
-  static const double _bottomGap = 186;
-
-  /// 검은 버튼 아랫변(2118)에서 카드 아랫변까지.
-  static const double _belowBlack = _h - (2118 - 562);
+  static const double _blackTop = 1369;
+  static const double _whiteTop = _blackTop + PopupButton.height + 32;
 
   @override
   Widget build(BuildContext context) {
@@ -283,17 +278,17 @@ class _PersonCard extends StatelessWidget {
           ),
         );
 
-    final card = SizedBox(
-      key: PersonPopup.cardKey,
-      width: px(_w),
-      height: px(_h),
+    return PopupCanvas(
+      height: _whiteTop + PopupButton.height,
+      // 자판이 올라와도 검은 버튼까지는 보인다.
+      keepVisible: _blackTop + PopupButton.height,
       child: Stack(
+        key: PersonPopup.cardKey,
         children: [
-          const Positioned.fill(child: PopupFrame(height: _h)),
-          at(105, 100, line(title, 78, PopupColors.title, weight: FontWeight.w700)),
+          at(86, 100, line(title, 78, PopupColors.title, weight: FontWeight.w700)),
           Positioned(
             left: px(289),
-            top: px(248),
+            top: px(229),
             width: px(350),
             height: px(356),
             child: PersonFace(
@@ -302,7 +297,7 @@ class _PersonCard extends StatelessWidget {
             ),
           ),
           at(
-            610,
+            591,
             90,
             line(
               person.age == null ? person.nickname : '${person.nickname} ${person.age}',
@@ -312,17 +307,17 @@ class _PersonCard extends StatelessWidget {
             ),
           ),
           if (person.region != null)
-            at(708, 76, line(person.region!, 60, PopupColors.title)),
+            at(689, 76, line(person.region!, 60, PopupColors.title)),
           Positioned(
             left: px(109),
             right: px(80),
-            top: px(862),
+            top: px(843),
             height: px(150),
             child: _FitText(_bodySpan(px), minScale: 0.6),
           ),
           Positioned(
             left: px(51),
-            top: px(1056),
+            top: px(1037),
             width: px(838),
             height: px(252),
             child: Image.asset(
@@ -332,42 +327,15 @@ class _PersonCard extends StatelessWidget {
           ),
           Positioned(
             left: px(116),
-            top: px(1098),
+            top: px(1079),
             width: px(728),
             height: px(184),
             child: messageBox,
           ),
-          Positioned(left: px(86), top: px(1417), child: black),
-          Positioned(left: px(86), top: px(1618), child: white),
+          Positioned(left: px(100), top: px(_blackTop), child: black),
+          Positioned(left: px(100), top: px(_whiteTop), child: white),
         ],
       ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, box) {
-        final gap = px(_bottomGap);
-        final topRoom = MediaQuery.paddingOf(context).top + px(20);
-        // 화면 분할처럼 창이 낮으면 통째로 줄인다(스크롤은 두지 않는다 — 고정 화면 규칙).
-        final k = math.min(1.0, math.max(0.1, (box.maxHeight - gap - topRoom) / px(_h)));
-        // 자판이 올라오면 **검은 버튼까지 보이도록** 카드를 올린다. 위로는 화면 밖에 나가지 않는 만큼만.
-        final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-        final lift = math.max(0.0, keyboard + px(30) - (gap + px(_belowBlack) * k));
-        final room = math.max(0.0, box.maxHeight - gap - px(_h) * k - topRoom);
-        return AnimatedPadding(
-          duration: const Duration(milliseconds: 120),
-          padding: EdgeInsets.only(bottom: gap + math.min(lift, room)),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              width: px(_w) * k,
-              height: px(_h) * k,
-              child: FittedBox(
-                child: Material(type: MaterialType.transparency, child: card),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 

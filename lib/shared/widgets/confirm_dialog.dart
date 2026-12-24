@@ -41,7 +41,7 @@ class ConfirmDialog {
     String? noLabel,
   }) async {
     final l10n = L10n.of(context);
-    final ok = await _open<bool>(
+    final ok = await showPopupSheet<bool>(
       context,
       (ctx) => _PopupSheet(
         title: title,
@@ -69,7 +69,7 @@ class ConfirmDialog {
     String? okLabel,
   }) {
     final l10n = L10n.of(context);
-    return _open<void>(
+    return showPopupSheet<void>(
       context,
       (ctx) => _PopupSheet(
         title: title,
@@ -102,7 +102,7 @@ class ConfirmDialog {
     }
     final text = _noticeText = ValueNotifier(message);
     final l10n = L10n.of(context);
-    return _noticeClosed = _open<void>(
+    return _noticeClosed = showPopupSheet<void>(
       context,
       (ctx) => _NoticeScope(
         onGone: () => _forgetNotice(text),
@@ -126,24 +126,6 @@ class ConfirmDialog {
   static void _forgetNotice(ValueNotifier<String> text) {
     if (identical(_noticeText, text)) _noticeText = null;
   }
-
-  static Future<T?> _open<T>(
-    BuildContext context,
-    WidgetBuilder builder,
-  ) =>
-      showModalBottomSheet<T>(
-        context: context,
-        useRootNavigator: true, // 다른 시트·탭 위에서 불러도 맨 위에.
-        isScrollControlled: true, // 높이는 글을 따라간다(기본은 화면의 9/16까지).
-        backgroundColor: Colors.white,
-        barrierColor: PopupColors.barrier,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(DesignCanvas.px(context, 80)),
-          ),
-        ),
-        builder: builder,
-      );
 }
 
 /// 창이 닫히지 않고 **통째로 사라진 때**(로그아웃으로 화면이 갈리는 등)도 [ConfirmDialog.notice]가 다시 뜰 수 있게 알린다.

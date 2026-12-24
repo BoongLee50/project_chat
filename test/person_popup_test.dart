@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/core/util/korean_wrap.dart';
 import 'package:project_chat/shared/widgets/main_bottom_nav.dart';
 import 'package:project_chat/shared/widgets/person_popup.dart';
+import 'package:project_chat/shared/widgets/popup_parts.dart';
 
 /// 얼굴 + 메시지 팝업(그래픽 소스 `팝업창` 네 폴더, 2026-12-16)의 공용 틀.
 void main() {
@@ -96,6 +97,21 @@ void main() {
     await t.tapAt(const Offset(5, 60));
     await t.pumpAndSettle();
     expect(result, isNull);
+    // 끌어내려 닫는 것도 거절이 아니다(2026-12-24 — 아래에서 올라오는 시트).
+    result = true;
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.fling(find.text('친구 수락'), const Offset(0, 500), 1500);
+    await t.pumpAndSettle();
+    expect(find.byKey(PersonPopup.cardKey), findsNothing);
+    expect(result, isNull);
+  });
+
+  testWidgets('화면 폭을 다 쓰고 아래에 붙는다', (t) async {
+    await pumpHost(t, compose);
+    final sheet = t.getRect(find.byType(BottomSheet));
+    expect(sheet.width, closeTo(1080 / 2.625, 0.1));
+    expect(sheet.bottom, closeTo(2640 / 2.625, 0.1));
   });
 
   testWidgets('자판이 올라와도 검은 버튼이 자판 위에 있다', (t) async {
@@ -103,7 +119,7 @@ void main() {
     t.view.viewInsets = const FakeViewPadding(bottom: 880);
     await t.pumpAndSettle();
     final keyboardTop = (2424 - 880) / 2.625;
-    expect(t.getRect(find.text('보내기')).bottom, lessThan(keyboardTop));
+    expect(t.getRect(find.widgetWithText(PopupButton, '보내기')).bottom, lessThan(keyboardTop));
     expect(t.getRect(find.byKey(PersonPopup.cardKey)).top, greaterThanOrEqualTo(0));
     expect(t.takeException(), isNull);
   });

@@ -220,7 +220,7 @@
 
 | 전달본 | 저장소 | 쓰는 곳 |
 |---|---|---|
-| `frame_popup.png` (942×1059) 🆕 12-02 | `scene_popup/frame_popup.png` | `ConfirmDialog` 카드 — **크기 고정**(사용자 2026-12-07) |
+| `frame_popup.png` (942×1059) 🆕 12-02 | `scene_popup/frame_popup.png` | 🔁 **안 씀**(2026-12-24 — 팝업이 모두 아래 시트가 됨). 파일만 남김 |
 | `button_popup_black.png` (742×139, 글자 없음) | `scene_popup/button_popup_black.png` | `ConfirmDialog` [네]·[확인] |
 | `button_popup_white.png` (742×139, 글자 없음) | `scene_popup/button_popup_white.png` | `ConfirmDialog` [아니요] |
 | `사진제거 팝업창_좌표값.png` (1080×2640) | — 시안(들이지 않음) | 좌표 기준: 카드 (79, 1395) · 제목 (376, 1519) · 본문 (229, 1735) · 버튼 (165, 1979)·(165, 2180) |

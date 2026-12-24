@@ -11,14 +11,14 @@ import '../providers/moderation_provider.dart';
 
 /// [신고 이유] 팝업 — 기획서 5장 *"신고 안내 팝업"* · 시안 `팝업창/사용자 신고 팝업`(2026-12-16).
 ///
-/// 카드 (79, 217) 942×2237 · 화면 아래쪽(아래 여백 186). 이유 여섯 중 하나를 고르고 [신고하기].
+/// 🔁 2026-12-24부터 카드가 아니라 **아래에서 올라오는 시트**다. 이유 여섯 중 하나를 고르고 [신고하기].
 /// 안 고르고 누르면 버튼을 죽이지 않고 이유를 말한다. 채팅창 · 친구 관리 · 포스트 정보가 함께 부른다.
 class ReportDialog extends ConsumerStatefulWidget {
   const ReportDialog({super.key, required this.targetUserId});
 
   final String targetUserId;
 
-  /// 시험용 — 카드 상자를 찾는 열쇠.
+  /// 시험용 — 내용을 찾는 열쇠.
   @visibleForTesting
   static const cardKey = ValueKey('report-dialog-card');
 
@@ -26,10 +26,9 @@ class ReportDialog extends ConsumerStatefulWidget {
   static Future<bool?> show(
     BuildContext context, {
     required String targetUserId,
-  }) => showDialog<bool>(
-    context: context,
-    barrierColor: PopupColors.barrier,
-    builder: (_) => ReportDialog(targetUserId: targetUserId),
+  }) => showPopupSheet<bool>(
+    context,
+    (_) => ReportDialog(targetUserId: targetUserId),
   );
 
   @override
@@ -40,11 +39,12 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
   ReportReason? _selected;
   bool _busy = false;
 
-  // 시안 좌표에서 카드 왼쪽 위(79, 217)를 뺀 값.
-  static const double _cardHeight = 2237;
-  static const double _rowTop = 883 - 217;
-  static const double _rowPitch = 178;
+  static const double _left = 100; // 버튼 왼쪽 끝
+  static const double _rowTop = 540;
+  static const double _rowPitch = 160;
   static const double _check = 92;
+  static const double _blackTop = _rowTop + _rowPitch * 6 + 50;
+  static const double _whiteTop = _blackTop + PopupButton.height + 32;
 
   void _notice(String text) => ConfirmDialog.notice(context, text);
 
@@ -71,8 +71,8 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
     double px(double v) => DesignCanvas.px(context, v);
     final body = TextStyle(
       color: PopupColors.message,
-      fontSize: px(65),
-      height: 1.1,
+      fontSize: px(58),
+      height: 1.35,
     );
 
     // 글이 칸보다 길면(일본어) 그 줄만 줄어든다.
@@ -85,44 +85,41 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
       ),
     );
 
-    final card = SizedBox(
-      key: ReportDialog.cardKey,
-      width: px(PopupFrame.width),
-      height: px(_cardHeight),
+    return PopupCanvas(
+      height: _whiteTop + PopupButton.height,
       child: Stack(
+        key: ReportDialog.cardKey,
         children: [
-          const Positioned.fill(child: PopupFrame(height: _cardHeight)),
           Positioned(
-            left: 0,
-            right: 0,
-            top: px(110),
-            child: Text(
+            left: px(_left),
+            top: px(86),
+            child: line(
               l10n.reportTitle,
-              textAlign: TextAlign.center,
-              style: TextStyle(
+              PopupButton.width,
+              TextStyle(
                 color: PopupColors.title,
-                fontSize: px(78),
-                fontWeight: FontWeight.w700,
+                fontSize: px(72),
+                fontWeight: FontWeight.w800,
                 height: 1.2,
               ),
             ),
           ),
           Positioned(
-            left: px(110),
-            top: px(322),
-            child: line(l10n.reportSelectReason, 782, body),
+            left: px(_left),
+            top: px(220),
+            child: line(l10n.reportSelectReason, PopupButton.width, body),
           ),
           Positioned(
-            left: px(110),
-            top: px(439),
-            child: line(l10n.reportPrivacyNotice, 782, body),
+            left: px(_left),
+            top: px(326),
+            child: line(l10n.reportPrivacyNotice, PopupButton.width, body),
           ),
           for (final (i, reason) in ReportReason.values.indexed)
             Positioned(
-              left: px(86),
+              left: px(_left),
               right: px(40),
               // 누르는 칸은 줄 간격만큼 — 동그라미(92)가 그 가운데.
-              top: px(_rowTop + _rowPitch * i - (_rowPitch - _check) / 2),
+              top: px(_rowTop + _rowPitch * i),
               height: px(_rowPitch),
               child: Semantics(
                 button: true,
@@ -138,55 +135,26 @@ class _ReportDialogState extends ConsumerState<ReportDialog> {
                         height: _check,
                       ),
                       SizedBox(width: px(314 - 165 - _check)),
-                      line(reason.label(l10n), 667, body),
+                      line(reason.label(l10n), 640, body),
                     ],
                   ),
                 ),
               ),
             ),
           Positioned(
-            left: px(100),
-            top: px(1979 - 217),
+            left: px(_left),
+            top: px(_blackTop),
             child: PopupButton.black(label: l10n.reportAction, onTap: _submit),
           ),
           Positioned(
-            left: px(100),
-            top: px(2180 - 217),
+            left: px(_left),
+            top: px(_whiteTop),
             child: PopupButton.white(
               label: l10n.commonCancel,
               onTap: () => Navigator.of(context).pop(false),
             ),
           ),
         ],
-      ),
-    );
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      // 투명한 Scaffold가 바깥 누름을 받으니 여기서 닫아 준다.
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).pop(),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // 화면이 시안보다 낮으면 아래 여백(186)부터 줄이고, 그래도 모자라면 통째로 줄인다
-            // (스크롤 없음 — 고정 화면 규칙).
-            final room = box.maxHeight - px(_cardHeight) - px(20);
-            return Padding(
-              padding: EdgeInsets.only(
-                top: px(20),
-                bottom: room.clamp(px(20), px(186)),
-              ),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: GestureDetector(onTap: () {}, child: card),
-                ),
-              ),
-            );
-          },
-        ),
       ),
     );
   }

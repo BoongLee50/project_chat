@@ -176,7 +176,7 @@
     버튼 기본 이름 `commonYes`·`commonNo`·`commonConfirm`(네·아니요·확인 / はい·いいえ·確認). 상황에 맞는 이름은 `yesLabel`·`noLabel`·`okLabel`로 — **그 문구도 ko·ja 둘 다 ARB에.**
   - 🆕 **얼굴 + 메시지 팝업은 `PersonPopup`**(2026-12-17, `lib/shared/widgets/person_popup.dart`) — 친구 신청·수락 · 대화 신청·대화 요청 수락이 함께 쓴다. 따로 그리지 말 것.
     `PersonPopup.compose(...)` → 쓴 글(빈 글자일 수 있음), 닫으면 `null` · `PersonPopup.incoming(...)` → [수락] `true` / 흰 버튼 `false` / **바깥·뒤로는 `null`(거절로 다루지 말 것)**. 상대는 `PopupPerson(nickname, age, region: ProfileCatalog.regionLabel(…), photoUrl, female)`, 글자는 부르는 쪽이 ARB(ko·ja)에서.
-  - 🆕 높이가 다른 흰 팝업(신고 등)은 `popup_parts.dart`의 **`PopupFrame(height: 시안높이)` · `PopupButton.black/.white`** 로 — 카드·버튼 그림을 새로 들이지 않는다.
+  - 🔁 (사용자 2026-12-24 "모두 바꿔줘") **확인·신고·신청 팝업은 전부 아래에서 올라오는 시트**다(상점 팝업은 틀 그림이 따로 있어 `showShopPopup` 그대로) — `popup_parts.dart`의 **`showPopupSheet`**로 띄우고, 자리가 정해진 내용은 **`PopupCanvas(height: 내용높이, keepVisible: 자판 위에 남길 아랫변)`**, 버튼은 `PopupButton.black/.white`. 카드 `PopupFrame`은 없앴다. 바깥 누름·끌어내림은 `null`(거절 아님).
   - 🆕 큰 글씨 한국어가 낱말 중간에서 줄이 바뀌면 **`keepKoreanWords(글)`**(`core/util/korean_wrap.dart`) — 보여 주는 글에만(저장·전송 금지).
   - 🚨 **새로 "묻는/알리는" 팝업을 만들 때 `showDialog`·`AlertDialog`로 따로 그리지 말 것.** 기획이 따로 그림을 준 특별한 팝업(상점 구매 완료, 신청 한마디 입력 등)만 예외.
   - 시안 `팝업창/사진 삭제 팝업/사진제거 팝업창_좌표값.png` 좌표(카드 (79, 1395) · 제목 78 · 본문 65 · 버튼 742×139 · 글자 68)를 맞춰 둠 — 바꾸면 모든 화면이 바뀐다(공용 파일)
