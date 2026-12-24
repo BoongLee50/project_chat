@@ -172,9 +172,7 @@
 - 🪟 (12-24부터 **아래에서 올라오는 시트** — 바깥 누름·끌어내림으로 닫힘) **확인 팝업은 공용 `ConfirmDialog` 하나**(사용자 2026-11-28 · 그래픽 소스 `팝업창`) — `lib/shared/widgets/confirm_dialog.dart`.
   - **두 버튼** `ConfirmDialog.show(context, 본문, title: 제목)` → 위 검은 **[네]** / 아래 흰 **[아니요]**, [네]면 `true`(아니요·바깥·뒤로는 `false`)
   - **한 버튼** `ConfirmDialog.alert(context, 본문, title: 제목)` → 검은 **[확인]** 하나(알리기만)
-  - 카드 그림 `frame_popup.png`(942×1059, **크기 고정** — 사용자 2026-12-07) + 버튼 틀 그림 둘(`assets/images/scene_popup/button_popup_black.png`·`_white.png`, **글자 없음**) — 글자는 전부 폰트라 한·일이 문구로만 바뀐다.
-    카드는 **화면 아래쪽**(아래 여백 186), 버튼은 카드 아래에 붙는다. 글이 칸보다 길면 글만 줄어든다.
-    🆕 **제목 없는 [확인] 한 버튼 = "확인 메시지 팝업"은 짧은 카드 942×602**(사용자 2026-12-09 · 시안 `팝업창/확인 메세지 팝업/확인 메세지 팝업 양식.png` · 기획서 261207 2장 "확인 메시지 팝업은 기본적으로 이 형식"). 제목이 있는 한 버튼은 보통 카드. 본문이 여러 줄이면 줄은 왼쪽 맞춤·덩어리는 가운데(양식대로).
+  - 🔁 (수정사항 2026-12-24) 카드 그림(942×1059 · 942×602)은 확인 팝업에서 **더 쓰지 않는다** — 폭 전체 흰 시트, 높이는 글 길이, 글이 너무 길면 글만 줄어든다. 버튼 틀 그림 둘(`button_popup_black.png`·`_white.png`, **글자 없음**)은 그대로고 글자는 전부 폰트다.
     버튼 기본 이름 `commonYes`·`commonNo`·`commonConfirm`(네·아니요·확인 / はい·いいえ·確認). 상황에 맞는 이름은 `yesLabel`·`noLabel`·`okLabel`로 — **그 문구도 ko·ja 둘 다 ARB에.**
   - 🆕 **얼굴 + 메시지 팝업은 `PersonPopup`**(2026-12-17, `lib/shared/widgets/person_popup.dart`) — 친구 신청·수락 · 대화 신청·대화 요청 수락이 함께 쓴다. 따로 그리지 말 것.
     `PersonPopup.compose(...)` → 쓴 글(빈 글자일 수 있음), 닫으면 `null` · `PersonPopup.incoming(...)` → [수락] `true` / 흰 버튼 `false` / **바깥·뒤로는 `null`(거절로 다루지 말 것)**. 상대는 `PopupPerson(nickname, age, region: ProfileCatalog.regionLabel(…), photoUrl, female)`, 글자는 부르는 쪽이 ARB(ko·ja)에서.
