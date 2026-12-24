@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/main_shell.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/util/freshness.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
@@ -54,7 +56,11 @@ class HomeScreen extends ConsumerWidget {
     // 화면(View)에서 직접 읽는다(함정 #32).
     final statusBar = MediaQueryData.fromView(View.of(context)).padding.top;
 
-    return Stack(
+    // 받은 좋아요·댓글 수는 탭에 다시 들어왔을 때(또는 앱 복귀) 낡았으면 조용히 다시 읽는다.
+    return RefreshOnVisible(
+      isVisible: ref.watch(selectedTabProvider) == MainTab.post,
+      onStale: () => ref.read(myPostProvider.notifier).refreshIfStale(),
+      child: Stack(
       clipBehavior: Clip.none,
       // ⚠️ `expand`가 없으면 Stack이 **느슨한 제약**을 주고, 그 안의 SingleChildScrollView가
       // **내용 높이만큼만 줄어든다** — 본문이 위로 뭉치고 하단 내비가 화면 중간에 뜬다.
@@ -111,6 +117,7 @@ class HomeScreen extends ConsumerWidget {
       ),
         ),
       ],
+      ),
     );
   }
 }

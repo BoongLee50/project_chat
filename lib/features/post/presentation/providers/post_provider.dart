@@ -2,18 +2,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/util/freshness.dart';
 import '../../data/models/my_post.dart';
 
 /// 오늘의 포스트 상태(홈 화면).
 ///
 /// 조회는 [AsyncNotifier]가, 등록/삭제/앨범 등록 같은 동작은 메서드가 담당하고
 /// 성공하면 서버 상태를 다시 읽어 화면을 갱신한다.
-class MyPostController extends AsyncNotifier<MyPost> {
+class MyPostController extends AsyncNotifier<MyPost>
+    implements RefreshableIfStale {
+  /// 받은 좋아요·댓글은 서버가 알려 주지 않는다(소켓 이벤트 없음) — 달빛가든처럼 시간으로 끊는다
+  /// (사용자 2026-12-24 "탭 열 때만").
+  final _freshness = Freshness();
+
+  /// 읽기를 시작할 때마다 하나씩 는다 — 늦게 온 옛 응답을 가려낸다([refreshIfStale]).
+  int _reads = 0;
+
   @override
-  Future<MyPost> build() => ref.read(postApiProvider).myPost();
+  Future<MyPost> build() => _read();
+
+  Future<MyPost> _read() async {
+    _reads++;
+    final post = await ref.read(postApiProvider).myPost();
+    _freshness.markLoaded();
+    return post;
+  }
 
   Future<void> refresh() async {
-    state = await AsyncValue.guard(() => ref.read(postApiProvider).myPost());
+    state = await AsyncValue.guard(_read);
+  }
+
+  /// [포스트] 탭에 다시 들어오거나 앱이 복귀했을 때. 방금 읽었으면 아무것도 하지 않는다.
+  @override
+  Future<void> refreshIfStale() async {
+    if (!_freshness.isStale) return;
+    final mine = _reads + 1;
+    final next = await AsyncValue.guard(_read);
+    // 실패하면 보던 것을 둔다. 읽는 사이 사진을 등록·삭제했으면 그쪽이 더 새것이다
+    // (사진을 고르고 돌아오는 것도 "앱 복귀"라 실제로 겹친다).
+    if (next.hasValue && mine == _reads) state = next;
   }
 
   /// 촬영/선택한 사진을 업로드하고 목록을 갱신한다.

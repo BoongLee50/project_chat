@@ -46,7 +46,9 @@ final dailyListProvider =
       DailyListController.new,
     );
 
-/// 상세 한 건.
-final dailyAnswerProvider = FutureProvider.family<DailyAnswer, String>(
-  (ref, answerId) => ref.read(dailyApiProvider).answer(answerId),
-);
+/// 상세 한 건. 들어올 때마다 새로 읽는다(`autoDispose`) — 남겨 두면 그사이 늘어난 좋아요·댓글 수가
+/// 앱을 끌 때까지 옛 값으로 남는다(2026-12-24).
+final dailyAnswerProvider = FutureProvider.autoDispose
+    .family<DailyAnswer, String>(
+      (ref, answerId) => ref.read(dailyApiProvider).answer(answerId),
+    );
