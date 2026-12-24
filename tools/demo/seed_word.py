@@ -127,9 +127,9 @@ WHERE u.id LIKE 'temp-%' AND u.status = 'ACTIVE' ORDER BY u.id;""")
         bodies = KR_BODIES if country == "KR" else JP_BODIES
         body = bodies[used[country] % len(bodies)]
         used[country] += 1
-        # 사진은 그 사람의 포스트 사진(seed/temp/NN_post1.jpg) — 절반쯤만.
+        # 사진은 그 사람의 포스트 사진(seed/people/NN_post1.jpg) — 절반쯤만.
         num = face.split("/")[-1].split("_")[0] if face else None
-        image = "seed/temp/%s_post1.jpg" % num if num and rnd.random() < 0.55 else None
+        image = "seed/people/%s_post1.jpg" % num if num and rnd.random() < 0.55 else None
         minutes = rnd.randint(2, 330)
         s.append(
             "INSERT INTO daily_answers (id, question_id, user_id, session_date, body, image_key, created_at) "
@@ -199,7 +199,7 @@ def seed_me(qid, sdate, users, answers):
         (kr[0], "저도 오늘 한강 갔었어요! 바람 좋더라고요", None),
         (jp[0], "夜景いいですね！どのあたりですか？", None),
         (kr[1], "사진도 보여주세요 📸", None),
-        (jp[1], "私もこんな景色見てみたいです✨", "seed/temp/%s_post1.jpg" % jp[1][2].split('/')[-1].split('_')[0]),
+        (jp[1], "私もこんな景色見てみたいです✨", "seed/people/%s_post1.jpg" % jp[1][2].split('/')[-1].split('_')[0]),
         (kr[2], "퇴근길 야경 최고죠 👍", None),
     ]
     for k, (u, body, image) in enumerate(firsts):

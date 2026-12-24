@@ -7,7 +7,7 @@
 --
 -- 들어가는 것: 대화 목록 3칸(안 읽음 N · 일본어 글 · 음성 뒤 글 미리보기 · 사진 없는 빈 칸)
 --            받은 신청 2칸(안 열어 본 일본어 신청 · 열어 본 한국어 신청).
--- 사진은 `server/server/uploads/seed/p1~p3`를 쓴다(저장소에 없으면 사진 칸만 빈다).
+-- 사진은 `uploads/seed/people/demo_*_face.jpg` — `python tools/demo/people_photos.py`가 받는다(없으면 사진 칸만 빈다).
 -- ⚠️ 접속 표시(ON)는 소켓이 붙어야 켜지므로 데모로는 못 본다.
 --
 -- 지우기: 아래 CLEANUP 블록만 돌리면 된다(다시 돌려도 먼저 비운 뒤 넣는다).
@@ -30,11 +30,11 @@ INSERT INTO users (id, provider, provider_uid, nickname, birth_year, gender, cou
  ('demo-u5', 'GOOGLE', 'demo-u5', '수아', 2003, 'FEMALE', 'KR');
 
 INSERT INTO user_profiles (user_id, photo_key, intro, updated_at) VALUES
- ('demo-u1', 'seed/p2.jpg', '영화 좋아해요', NOW()),
- ('demo-u2', 'seed/p3.jpg', NULL, NOW()),
- ('demo-u3', 'seed/p1.png', 'よろしくね', NOW()),
+ ('demo-u1', 'seed/people/demo_u1_face.jpg', '영화 좋아해요', NOW()),
+ ('demo-u2', 'seed/people/demo_u2_face.jpg', NULL, NOW()),
+ ('demo-u3', 'seed/people/demo_u3_face.jpg', 'よろしくね', NOW()),
  ('demo-u4', NULL, NULL, NOW()),          -- 사진 없는 셀(빈 칸)이 어떻게 보이는지
- ('demo-u5', 'seed/p3.jpg', NULL, NOW());
+ ('demo-u5', 'seed/people/demo_u5_face.jpg', NULL, NOW());
 
 INSERT INTO user_regions (user_id, code) VALUES ('demo-u3', 'JP13'), ('demo-u1', 'KR01');
 

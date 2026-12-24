@@ -22,7 +22,7 @@ disable-model-invocation: true
 | 에셋 | `assets/images/scene_friend/friend_list/` · `application_received/` |
 | 클라 | `lib/features/friend/` — 목록 `friends_screen.dart` · `friend_post_screen.dart`([친구 포스트 정보]) · `friend_request_screen.dart`([친구 요청 상세]) · 좌표 `friend_art.dart` · 신청 창 `friend_request_dialog.dart` |
 | 서버 | `server/.../friend/` — 순서 `FriendService.FRIEND_ORDER` · `db/migration` V27 |
-| 검증·데모 | `tools/verify/verify_friend.py`(26건) · `tools/demo/demo_friend.sql`(먼저 `tools/demo/make_seed_photos.py`) |
+| 검증·데모 | `tools/verify/verify_friend.py`(26건) · `tools/demo/demo_friend.sql`(먼저 `tools/demo/people_photos.py`) |
 | 문서 | `01` friend API · `02` `friendships` · `08` §0-1(#18~21) · `07` §4 2026-09-19(9) · `09` §3-0-F |
 
 🚨 **대화방 세션과 같이 쓰는 조각** — 받은 신청 셀·팝업은 `chat/presentation/widgets/talk_cell.dart`·`request_popup.dart`를

@@ -7,10 +7,11 @@
 
 한국 남 10 · 한국 여 10 · 일본 남 10 · 일본 여 10. 나이는 18~44 랜덤(시드 고정이라 돌릴 때마다 같다).
 전원에게 **얼굴 사진**(`photo_key` — 목록·셀) · **자유 사진**(`main_photo_key` — [미리 보기] 큰 칸) ·
-**오늘 공유한 포스트 1~4장**(가든 카드)을 넣는다. 자기소개·관심사(0~3)·활동 지역(1곳)도 섞어서.
+**오늘 공유한 포스트 1~9장**(가든 카드, 사람마다 장수가 다르다)을 넣는다. 자기소개·관심사(0~3)·활동 지역(1곳)도 섞어서.
+포스트가 3장 이상인 사람에게는 **앨범 패스**도 준다 — 무료 회원은 남에게 2장까지만 보여서, 없으면 장수를 다르게 넣은 뜻이 없다.
 
 🚨 **포스트는 오늘 영업일 것이라 KST 18:05 배치에 지워진다.** 다음 날 가든이 비면 **옵션 없이** 다시 돌릴 것 —
-유저는 그대로 두고 오늘 포스트만 채운다(사진 파일도 있으면 다시 안 만든다, 몇 초).
+유저는 그대로 두고 오늘 포스트만 채운다(사진 파일도 있으면 다시 안 받는다, 몇 초).
 📌 **기본 실행은 유저를 지우지 않는다.** 다른 작업에서 이 40명과 대화·친구 관계를 만들어 두었을 수 있어서다
 (유저를 지우면 그 관계가 전부 함께 사라진다). 처음부터 다시 하려면 `--reset`.
 
@@ -18,8 +19,8 @@
 `--ties`를 줄 때만 [LINE] 목 로그인 계정(`mock-dev-line`)에 붙인다.
 
 전부 `temp-` 접두어다(`demo-`·`seed-`·`mock-verify-` 와 겹치지 않는다).
-사진은 `server/server/uploads/seed/temp/` — 저장소에 없는 폴더(gitignore)라 기기마다 이 스크립트가 만든다.
-그림은 **사람 실루엣 + 밤 풍경**이고, 구석에 `#07 FACE` 처럼 번호를 박아 두어 **어느 칸이 어느 사진을 쓰는지** 눈으로 맞춰 볼 수 있다.
+사진은 **AI가 만든 가상 인물의 실사 사진**이다(2026-12-24 — 그전엔 실루엣 그림). 같은 사람이 얼굴·프로필·포스트에
+이어서 나온다. 받기·출처·배정은 `people_photos.py`, 파일은 `uploads/seed/people/`(gitignore — 기기마다 처음 한 번 받는다).
 """
 
 import random
@@ -28,11 +29,9 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # deploy/seed_demo.py가 불러 쓸 때도 찾게
+import people_photos  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "server" / "server" / "uploads" / "seed" / "temp"
-KEY_DIR = "seed/temp"
 MYSQL = r"D:/dev-tools/mariadb-11.4.5-winx64/bin/mysql.exe"
 DB = ["-umoonlighttalk", "-pmoonlighttalk", "moonlighttalk", "--default-character-set=utf8mb4"]
 KST = timezone(timedelta(hours=9))
@@ -68,138 +67,6 @@ KR_REGIONS = ["KR01", "KR01", "KR04", "KR03", "KR05", "KR07",
 JP_REGIONS = ["JP13", "JP13", "JP27-01", "JP26-01", "JP23-01", "JP14-01",
               "JP40-01", "JP01-01", "JP28-01", "JP04-01"]
 
-# 묶음별 바탕색 — 목록에서 한눈에 갈리게(한남 파랑 · 한여 분홍 · 일남 청록 · 일여 산호)
-GROUP_TINT = {("KR", "MALE"): (60, 90, 170), ("KR", "FEMALE"): (190, 90, 140),
-              ("JP", "MALE"): (40, 140, 140), ("JP", "FEMALE"): (210, 110, 90)}
-SKIN = [(244, 214, 190), (232, 196, 165), (214, 170, 135), (250, 225, 205)]
-HAIR = [(30, 25, 25), (60, 40, 30), (95, 65, 45), (20, 20, 35), (140, 100, 70)]
-
-
-# ───────────────────────── 사진 ─────────────────────────
-
-def font(size):
-    try:
-        return ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", size)
-    except OSError:
-        return ImageFont.load_default(size=size)
-
-
-def gradient(w, h, top, bottom):
-    col = Image.linear_gradient("L").resize((w, h))
-    return Image.composite(Image.new("RGB", (w, h), bottom), Image.new("RGB", (w, h), top), col)
-
-
-def mix(a, b, t):
-    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-
-
-def tag(img, text):
-    d = ImageDraw.Draw(img)
-    f = font(max(22, img.width // 22))
-    x0, y0, x1, y1 = d.textbbox((0, 0), text, font=f)
-    pad = f.size // 3
-    box = (pad, img.height - (y1 - y0) - pad * 3, pad * 3 + (x1 - x0), img.height - pad)
-    d.rounded_rectangle(box, radius=pad, fill=(0, 0, 0))
-    d.text((box[0] + pad, box[1] + pad - y0), text, font=f, fill=(255, 255, 255))
-
-
-def person(img, rnd, gender, cx, cy, r):
-    """머리·어깨 실루엣. r = 머리 반지름."""
-    d = ImageDraw.Draw(img)
-    skin, hair = rnd.choice(SKIN), rnd.choice(HAIR)
-    shirt = tuple(rnd.randint(40, 220) for _ in range(3))
-    if gender == "FEMALE":  # 긴 머리는 어깨 뒤로
-        d.rounded_rectangle((cx - r * 1.25, cy - r * 0.6, cx + r * 1.25, cy + r * 2.3), radius=r, fill=hair)
-    d.ellipse((cx - r * 2.3, cy + r * 1.6, cx + r * 2.3, cy + r * 5.2), fill=shirt)   # 어깨
-    d.rectangle((cx - r * 0.38, cy + r * 0.7, cx + r * 0.38, cy + r * 1.8), fill=skin)  # 목
-    d.ellipse((cx - r, cy - r * 1.1, cx + r, cy + r * 1.1), fill=skin)                  # 얼굴
-    if gender == "FEMALE":
-        d.chord((cx - r * 1.12, cy - r * 1.3, cx + r * 1.12, cy + r * 0.7), 180, 360, fill=hair)
-    else:
-        d.chord((cx - r * 1.05, cy - r * 1.25, cx + r * 1.05, cy + r * 0.25), 180, 360, fill=hair)
-    ey = cy - r * 0.05
-    for ex in (cx - r * 0.38, cx + r * 0.38):
-        d.ellipse((ex - r * 0.09, ey - r * 0.09, ex + r * 0.09, ey + r * 0.09), fill=(40, 30, 30))
-    d.arc((cx - r * 0.35, cy + r * 0.2, cx + r * 0.35, cy + r * 0.6), 20, 160, fill=(150, 70, 70), width=max(2, r // 18))
-
-
-def moon(img, cx, cy, r):
-    glow = Image.new("L", img.size, 0)
-    ImageDraw.Draw(glow).ellipse((cx - r * 2, cy - r * 2, cx + r * 2, cy + r * 2), fill=120)
-    glow = glow.filter(ImageFilter.GaussianBlur(r))
-    img.paste(Image.composite(Image.new("RGB", img.size, (255, 244, 210)), img, glow))
-    ImageDraw.Draw(img).ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 246, 222))
-
-
-def stars(img, rnd, n, max_y):
-    d = ImageDraw.Draw(img)
-    for _ in range(n):
-        x, y, s = rnd.randrange(img.width), rnd.randrange(int(max_y)), rnd.choice([1, 1, 2, 3])
-        d.ellipse((x, y, x + s, y + s), fill=(255, 255, 240))
-
-
-def scene(rnd, w, h):
-    """밤 풍경 한 장 — 산 · 도시 · 바다 · 별밭 중 하나."""
-    top = (rnd.randint(5, 40), rnd.randint(10, 40), rnd.randint(40, 100))
-    bottom = mix(top, (rnd.randint(150, 250), rnd.randint(80, 170), rnd.randint(90, 180)), 0.8)
-    img = gradient(w, h, top, bottom)
-    stars(img, rnd, 140, h * 0.55)
-    moon(img, rnd.randint(w // 5, w * 4 // 5), rnd.randint(h // 8, h // 3), rnd.randint(45, 80))
-    d = ImageDraw.Draw(img)
-    kind = rnd.choice(["mountain", "city", "sea", "field"])
-    if kind == "mountain":
-        for layer, base in enumerate((0.62, 0.72, 0.82)):
-            c = mix(top, (0, 0, 0), 0.35 + layer * 0.2)
-            pts, x = [(0, h)], 0
-            while x <= w:
-                pts.append((x, h * base - rnd.randint(0, int(h * 0.12))))
-                x += rnd.randint(w // 8, w // 4)
-            pts += [(w, h * base), (w, h)]
-            d.polygon(pts, fill=c)
-    elif kind == "city":
-        x = 0
-        while x < w:
-            bw, bh = rnd.randint(w // 14, w // 6), rnd.randint(int(h * 0.15), int(h * 0.5))
-            d.rectangle((x, h - bh, x + bw, h), fill=(15, 15, 25))
-            for wy in range(h - bh + 12, h - 10, 26):
-                for wx in range(x + 8, x + bw - 10, 20):
-                    if rnd.random() < 0.45:
-                        d.rectangle((wx, wy, wx + 9, wy + 12), fill=(255, 210, 120))
-            x += bw + rnd.randint(2, 10)
-    elif kind == "sea":
-        sea_y = int(h * rnd.uniform(0.58, 0.7))
-        d.rectangle((0, sea_y, w, h), fill=mix(top, (0, 0, 0), 0.3))
-        for i in range(40):
-            y = sea_y + i * (h - sea_y) // 40
-            half = rnd.randint(10, 60)
-            d.line((w // 2 - half, y, w // 2 + half, y), fill=(255, 240, 200), width=2)
-    else:
-        stars(img, rnd, 500, h * 0.8)
-        d.ellipse((-w * 0.3, h * 0.78, w * 1.3, h * 1.6), fill=(10, 20, 15))
-    return img
-
-
-def face_photo(rnd, u):
-    w = h = 640
-    tint = GROUP_TINT[(u["country"], u["gender"])]
-    img = gradient(w, h, mix(tint, (255, 255, 255), 0.35), mix(tint, (0, 0, 0), 0.3))
-    person(img, rnd, u["gender"], w // 2, int(h * 0.42), int(w * 0.17))
-    tag(img, "#%02d FACE" % u["n"])
-    return img
-
-
-def main_photo(rnd, u):
-    img = scene(rnd, 900, 1200)
-    person(img, rnd, u["gender"], rnd.randint(330, 570), 640, 120)
-    tag(img, "#%02d MAIN" % u["n"])
-    return img
-
-
-def post_photo(rnd, u, i, total):
-    img = scene(rnd, 900, 1200)
-    tag(img, "#%02d POST %d/%d" % (u["n"], i + 1, total))
-    return img
-
 
 # ───────────────────────── 데이터 ─────────────────────────
 
@@ -219,8 +86,9 @@ def build_users():
                 "intro": rnd.choice(KR_INTRO if country == "KR" else JP_INTRO),
                 "interests": rnd.sample(INTERESTS, rnd.choice([0, 1, 2, 3, 3, 3])),
                 "region": rnd.choice(KR_REGIONS if country == "KR" else JP_REGIONS) if rnd.random() < 0.85 else None,
-                "seen": seen, "photos": rnd.randint(1, 4),
+                "seen": seen, "photos": len(people_photos.PEOPLE["temp-%02d" % n]["posts"]),
             })
+            rnd.randint(1, 4)  # 옛 포스트 장수 자리 — 빼면 뒷사람들의 나이·소개가 달라진다
     return users
 
 
@@ -318,7 +186,7 @@ def users_sql(users, existing):
                  "VALUES (%s,'GOOGLE',%s,%s,%d,%s,%s, NOW() - INTERVAL 30 DAY, %s);"
                  % (q(uid), q(uid), q(u["nickname"]), u["birth_year"], q(u["gender"]), q(u["country"]), ago(u["seen"])))
         s.append("INSERT INTO user_profiles (user_id, photo_key, main_photo_key, intro, updated_at) VALUES (%s,%s,%s,%s, NOW());"
-                 % (q(uid), q("%s/%02d_face.jpg" % (KEY_DIR, u["n"])), q("%s/%02d_main.jpg" % (KEY_DIR, u["n"])), q(u["intro"])))
+                 % (q(uid), q(people_photos.key(uid, "face")), q(people_photos.key(uid, "main")), q(u["intro"])))
         for code in u["interests"]:
             s.append("INSERT INTO user_interests (user_id, code) VALUES (%s,%s);" % (q(uid), q(code)))
         if u["region"]:
@@ -344,7 +212,7 @@ def posts_sql(users, sdate):
             s.append("INSERT IGNORE INTO post_photos (id, post_id, user_id, storage_key, order_idx) "
                      "SELECT %s,%s,%s,%s,%d FROM posts WHERE id = %s;"
                      % (q("%s-%d" % (pid, i + 1)), q(pid), q(uid),
-                        q("%s/%02d_post%d.jpg" % (KEY_DIR, u["n"], i + 1)), i, q(pid)))
+                        q(people_photos.key(uid, "post%d" % (i + 1))), i, q(pid)))
         s.append("UPDATE posts SET main_photo_id = %s WHERE id = %s AND main_photo_id IS NULL;" % (q(pid + "-1"), q(pid)))
     return "\n".join(s)
 
@@ -356,40 +224,42 @@ def run_sql(text):
     return p.stdout.strip()
 
 
-def make_photos(users):
-    OUT.mkdir(parents=True, exist_ok=True)
-    made = 0
+def photos_sql(users):
+    """이미 있던 사람의 옛 그림(`seed/temp/`)을 실사로 갈고, 3장 이상인 사람에게 앨범 패스를 준다.
+
+    사진이 `seed/`가 아니면(앱에서 바꾼 것) 건드리지 않는다. 대화방·친구 데모의 `demo-` 유저도 있으면 같이 간다 —
+    사진 없는 칸을 보려고 일부러 비워 둔 두 명(demo-u4·demo-f4)은 그대로 둔다.
+    """
+    s = []
+    for uid in people_photos.PEOPLE:
+        s.append("UPDATE user_profiles SET photo_key = %s WHERE user_id = %s AND photo_key LIKE 'seed/%%';"
+                 % (q(people_photos.key(uid, "face")), q(uid)))
+        if uid.startswith("temp-"):
+            s.append("UPDATE user_profiles SET main_photo_key = %s WHERE user_id = %s AND main_photo_key LIKE 'seed/%%';"
+                     % (q(people_photos.key(uid, "main")), q(uid)))
     for u in users:
-        rnd = random.Random(1000 + u["n"])
-        jobs = [("%02d_face.jpg" % u["n"], lambda: face_photo(rnd, u)),
-                ("%02d_main.jpg" % u["n"], lambda: main_photo(rnd, u))]
-        jobs += [("%02d_post%d.jpg" % (u["n"], i + 1), (lambda i=i: post_photo(rnd, u, i, u["photos"])))
-                 for i in range(u["photos"])]
-        # 한 사람 몫이 다 있으면 통째로 건너뛴다. 일부만 있으면 그 사람 것을 전부 다시 그린다 —
-        # 사람마다 시드가 따로라 다른 사람 그림은 안 바뀌지만, 한 사람 안에서는 그리는 순서가 곧 결과다.
-        if all((OUT / name).exists() for name, _ in jobs):
-            continue
-        for name, fn in jobs:
-            fn().save(OUT / name, quality=88)
-            made += 1
-    return made
+        if u["photos"] > 2:
+            s.append("INSERT INTO user_entitlements (user_id, kind, source, started_at, expires_at) "
+                     "VALUES (%s,'ALBUM_PASS','STORE', NOW(), NOW() + INTERVAL 1 YEAR) "
+                     "ON DUPLICATE KEY UPDATE expires_at = VALUES(expires_at);" % q(u["id"]))
+    return "\n".join(s)
 
 
 def main():
     if "--clean" in sys.argv or "--reset" in sys.argv:
         run_sql(CLEAN)
-        print("temp- 유저와 그들과의 관계를 모두 지웠다(사진 파일은 남겨 둠: %s)" % OUT)
+        print("temp- 유저와 그들과의 관계를 모두 지웠다(사진 파일은 남겨 둠: %s)" % people_photos.OUT)
         if "--clean" in sys.argv:
             return
     users = build_users()
-    made = make_photos(users)
+    made = people_photos.ensure()
     sdate = session_date()
     existing = set(run_sql("SELECT id FROM users WHERE id LIKE 'temp-%'").split())
-    sql = users_sql(users, existing) + "\n" + posts_sql(users, sdate)
+    sql = users_sql(users, existing) + "\n" + photos_sql(users) + "\n" + posts_sql(users, sdate)
     if "--ties" in sys.argv:
         sql += "\n" + ties_sql()
     out = run_sql(sql)
-    print("사진 %d장 새로 만듦 → %s" % (made, OUT))
+    print("사진 %d장 새로 받음 → %s" % (made, people_photos.OUT))
     print("유저: 새로 %d명 · 있던 %d명은 그대로" % (len(users) - len(existing & {u['id'] for u in users}), len(existing)))
     print("영업일 %s 포스트 채움(KST 18:05 배치에 지워진다 — 그 뒤엔 옵션 없이 다시 돌릴 것)" % sdate)
     if out:

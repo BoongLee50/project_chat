@@ -126,27 +126,26 @@ def sql_file(name, transform=None):
 
 
 def upload_photos():
-    seed = UPLOADS / "seed"
+    seed = UPLOADS / "seed" / "people"
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        tar.add(seed, arcname="seed")
+        tar.add(seed, arcname="seed/people")
     p = subprocess.run(SSH + ["sudo tar -xzf - -C " + VOLUME], input=buf.getvalue(), capture_output=True)
     if p.returncode != 0:
         sys.exit("사진 올리기 실패:\n" + p.stderr.decode("utf-8", "replace"))
     n = sum(1 for f in seed.rglob("*") if f.is_file())
-    print("사진 %d장 → 서버 %s/seed (%.1f MB)" % (n, VOLUME, len(buf.getvalue()) / 1e6))
+    print("사진 %d장 → 서버 %s/seed/people (%.1f MB)" % (n, VOLUME, len(buf.getvalue()) / 1e6))
 
 
 def main():
     if not ME:
-        if not (UPLOADS / "seed" / "p1.png").exists():
-            load("make_seed_photos").main()
+        print("▶ 사진 받기(없는 것만) · 올리기")  # 데이터보다 먼저 — 앱이 빈 사진을 읽지 않게
+        load("people_photos").ensure()
+        upload_photos()
         print("▶ 임시 유저 40명 · 오늘 포스트")
         run_with_args(load("seed_users"), [])
         print("▶ 달빛 한마디")
         run_with_args(load("seed_word"), [])
-        print("▶ 사진 올리기")
-        upload_photos()
     else:
         global ME_ACCOUNT, KAKAO_ACCOUNT, WORD_ME_SUFFIX
         accounts = pick_accounts()
