@@ -93,8 +93,14 @@ public class CommentService {
     @Transactional
     public String add(CommentTarget targetType, String targetId, String ownerId,
                        String authorId, String body, String parentId, String imageKey) {
+        // 글이나 사진 중 하나는 있어야 한다 — 사진만 있는 댓글도 된다(수정사항 2026-12-24).
+        String text = body == null || body.isBlank() ? "" : body;
+        if (text.isEmpty() && emptyToNull(imageKey) == null) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, HttpStatus.BAD_REQUEST,
+                    "글이나 사진을 넣어 주세요.", "body");
+        }
         // 코드포인트로 센다 — DB(`VARCHAR`)와 같은 단위. `length()`는 UTF-16이라 이모지 하나를 2로 센다.
-        if (body != null && body.codePointCount(0, body.length()) > maxLength) {
+        if (text.codePointCount(0, text.length()) > maxLength) {
             throw new ApiException(ErrorCode.COMMENT_TOO_LONG, HttpStatus.BAD_REQUEST,
                     "댓글이 너무 깁니다.", String.valueOf(maxLength));
         }
@@ -106,7 +112,7 @@ public class CommentService {
         comment.setTargetType(targetType);
         comment.setTargetId(targetId);
         comment.setAuthorId(authorId);
-        comment.setBody(body);
+        comment.setBody(text);
         comment.setParentId(emptyToNull(parentId));
         comment.setDepth(depth);
         comment.setImageKey(emptyToNull(imageKey));
@@ -134,6 +140,7 @@ public class CommentService {
                 c.getAuthorBirthYear() == null
                         ? null
                         : Year.now(KST).getValue() - c.getAuthorBirthYear(),
+                c.getAuthorGender(),
                 c.getBody(),
                 downloadUrl(c.getImageKey()),
                 c.getCreatedAt());

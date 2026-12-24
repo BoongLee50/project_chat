@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
 import '../../../../app/main_shell.dart';
+import '../../../../app/open_popups.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/network/server_image.dart';
 import '../../../../core/providers.dart';
@@ -45,7 +46,12 @@ class GardenScreen extends ConsumerWidget {
 
     return RefreshOnVisible(
       isVisible: ref.watch(selectedTabProvider) == MainTab.garden,
-      onStale: () => ref.read(feedProvider.notifier).refreshIfStale(),
+      onStale: () async {
+        // 🚨 댓글창·팝업을 쓰는 중에는 바꾸지 않는다 — 댓글에 넣을 사진을 고르러 나갔다 오면
+        // 창 뒤의 카드가 딴 사람으로 바뀌어, 닫았을 때 다른 카드가 나왔다(12-24 에뮬에서 겪음).
+        if (ref.read(openPopupsProvider).count.value > 0) return;
+        await ref.read(feedProvider.notifier).refreshIfStale();
+      },
       child: Stack(
         // 배경을 상태바 뒤까지 올리려면 Stack이 자르지 않아야 한다(기본값은 자름).
         clipBehavior: Clip.none,

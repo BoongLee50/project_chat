@@ -146,7 +146,7 @@
 | POST | `/feed/:userId/like` | 좋아요 +1 (스코어/전환율 반영) | 7 |
 | POST | `/feed/:userId/skip` | 스킵 처리 | 7 |
 | GET | `/posts/:userId/comments` | 포스트 댓글 목록(**트리 순서**) | 9 |
-| POST | `/posts/:userId/comments` | 댓글/답글 작성(≤50자, **3단계**, 이미지 1장) | 9 |
+| POST | `/posts/:userId/comments` | 댓글/답글 작성(≤50자, **3단계**, 이미지 1장 — **글이나 사진 중 하나만 있으면 된다**, 둘 다 없으면 400 `VALIDATION_FAILED`) | 9 |
 | POST | `/posts/comments/image:upload-url` | 댓글 첨부 이미지 업로드 URL | 9 |
 | POST | `/translate` | 번역(text, targetLang, **scope**, targetId) 한↔일. scope `REQUEST`(받은 신청 한마디)는 **항상 무료** | 9 |
 
@@ -284,6 +284,7 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 - 참여 인원(`participants`)은 응답에 남아 있지만 **화면에서 뺐다**(261011 타이틀에 없다).
 - 💬 댓글 한 건(`CommentDto`)에 **`authorAge`**(작성자 나이)를 더했다(2026-10-11) — [답글 상세] 시안의 `사쿠라 24`.
   공용 `comment/`라 포스트 댓글에도 실리지만 가든 댓글 창은 아직 그리지 않는다.
+- 💬 **`authorGender`**(`MALE`/`FEMALE`)도 더했다(2026-12-24) — 얼굴 사진이 없을 때 `PersonFace`가 그릴 그림. 사진만 올린 댓글은 `body`가 빈 글자로 온다.
 - 🙅 **내 한마디에는 좋아요도, 먼저 댓글도 못 한다**(2026-10-11 사용자 결정) — `DAILY_ANSWER_SELF_LIKE` ·
   `DAILY_ANSWER_SELF_COMMENT`(403). 남이 단 댓글에 **답글**은 된다(댓글 규칙 A → B → A의 B 자리).
 

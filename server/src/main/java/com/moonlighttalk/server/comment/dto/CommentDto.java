@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
  * @param authorPhotoUrl 작성자 <b>얼굴 사진</b>(없으면 null) — 줄 왼쪽 동그라미
  * @param authorAge      작성자 나이(모르면 null) — 달빛 한마디 [답글 상세] 시안의 `사쿠라 24`(2026-10-11).
  *                       포스트 댓글 창은 아직 그리지 않는다
+ * @param authorGender   작성자 성별({@code MALE}·{@code FEMALE}) — 얼굴 사진이 없을 때 그릴 그림(2026-12-24)
  */
 public record CommentDto(
         String id,
@@ -22,6 +23,7 @@ public record CommentDto(
         String authorCountry,
         String authorPhotoUrl,
         Integer authorAge,
+        String authorGender,
         String body,
         String imageUrl,
         LocalDateTime createdAt

@@ -7,9 +7,9 @@ import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/image_viewer.dart';
+import '../../../../shared/widgets/person_face.dart';
 import '../../../../shared/widgets/translate_pass_button.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../chat/presentation/widgets/talk_cell.dart'
@@ -286,7 +286,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
 
   Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
+    // 글이나 사진 중 하나만 있으면 된다(수정사항 2026-12-24) — 사진만 올려도 등록된다.
+    if (_sending || (text.isEmpty && _imageKey == null)) return;
     // 서버도 같은 규칙으로 거절한다(`COMMENT_OWN_POST`). 여기서는 헛걸음만 막는다 —
     // 입력창을 죽이지 않고 **누르면 이유를 말한다**.
     if (_isOwnPost && _replyTo == null) {
@@ -556,7 +557,13 @@ class _CommentTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Avatar(url: comment.authorPhotoUrl, size: avatar),
+          SizedBox.square(
+            dimension: avatar,
+            child: PersonFace(
+              photoUrl: comment.authorPhotoUrl,
+              gender: comment.authorGender,
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -591,15 +598,18 @@ class _CommentTile extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  comment.body,
-                  style: const TextStyle(
-                    color: _Palette.body,
-                    fontSize: 15,
-                    height: 1.35,
+                // 사진만 올린 댓글은 글 줄을 아예 두지 않는다(빈 줄이 생긴다).
+                if (comment.body.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    comment.body,
+                    style: const TextStyle(
+                      color: _Palette.body,
+                      fontSize: 15,
+                      height: 1.35,
+                    ),
                   ),
-                ),
+                ],
                 if (translated != null) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -700,35 +710,6 @@ class _MoreMenu extends StatelessWidget {
           ),
         ],
         icon: const Icon(Icons.more_horiz_rounded, color: _Palette.ink),
-      ),
-    );
-  }
-}
-
-/// 작성자 얼굴 사진(동그라미). 없으면 회색 자리.
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.url, required this.size});
-
-  final String? url;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final placeholder = ColoredBox(
-      color: const Color(0xFFE6E6E6),
-      child: Icon(
-        Icons.person_rounded,
-        color: const Color(0xFFBDBDBD),
-        size: size * 0.6,
-      ),
-    );
-    return ClipOval(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: url == null
-            ? placeholder
-            : AuthedImage(url: url!, fallback: placeholder),
       ),
     );
   }

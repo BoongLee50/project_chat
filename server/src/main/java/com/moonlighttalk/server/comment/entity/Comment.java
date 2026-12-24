@@ -26,6 +26,8 @@ public class Comment {
     private String authorPhotoKey;
     /** 작성자 출생 연도 — 이름 옆 나이(달빛 한마디 [답글 상세] 시안 `사쿠라 24`). */
     private Integer authorBirthYear;
+    /** 작성자 성별 — 목록 조회에서만 채운다. */
+    private String authorGender;
     private String body;
     /** 부모 댓글 id. 1단계면 null. */
     private String parentId;

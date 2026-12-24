@@ -158,12 +158,14 @@ class Comment {
     this.authorCountry,
     this.authorPhotoUrl,
     this.authorAge,
+    this.authorGender,
     this.createdAt,
   });
 
   final String id;
   final String authorId;
   final String authorNickname;
+  /// 글. **비어 있을 수 있다** — 사진만 올린 댓글(수정사항 2026-12-24).
   final String body;
 
   /// 작성자 국적(KR/JP) — 이름 옆 국기. 번역할지도 이걸로 가린다(같은 나라면 안 한다).
@@ -174,6 +176,9 @@ class Comment {
 
   /// 작성자 나이 — 달빛 한마디 [답글 상세]가 이름 옆에 쓴다(`사쿠라 24`). 포스트 댓글 창은 안 쓴다.
   final int? authorAge;
+
+  /// 작성자 성별(`MALE`/`FEMALE`) — 얼굴 사진이 없을 때 `PersonFace`가 그릴 그림.
+  final String? authorGender;
 
   /// 작성 시각 — `10분 전`.
   final DateTime? createdAt;
@@ -198,6 +203,7 @@ class Comment {
     authorCountry: json['authorCountry'] as String?,
     authorPhotoUrl: json['authorPhotoUrl'] as String?,
     authorAge: json['authorAge'] as int?,
+    authorGender: json['authorGender'] as String?,
     createdAt: parseServerTime(json['createdAt']),
   );
 }
