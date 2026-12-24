@@ -86,26 +86,30 @@ class ChatArt {
   static const Color infoTransInk = Color(0xFFB0793F);
 
   // ── 메시지 ───────────────────────────────────────────────────
+  // 글자·여백·간격은 시안 실측이 아니라 **카카오톡식 비율**이다(수정사항 12-24, 사용자 확인 — 비교는 07 같은 날).
 
   /// 첫 줄 윗변(상대 얼굴 `25, 429`).
   static const double listTop = 429;
   static const double sidePad = 25;
 
-  /// 상대 얼굴 틀(116). 말풍선은 얼굴보다 `23` 아래에서 시작한다(`155, 452`).
+  /// 상대 얼굴 틀(116). 말풍선은 얼굴보다 [bubbleDrop] 아래에서 시작한다.
   static const String avatarRing = '$_dir/frame_chat_commentprofile_.png';
   static const double avatarSize = 116;
   static const double avatarToBubble = 155 - 25 - avatarSize;
-  static const double bubbleDrop = 452 - 429;
+  static const double bubbleDrop = 8;
 
   /// 내 말풍선 오른쪽 끝(꼬리 포함, `1039, 694`).
   static const double myBubbleRight = 1039;
 
-  /// 내 줄 왼쪽에 더 비워 두는 폭 — 시간(약 132) 옆으로 남는 자리. 내 말풍선은 최대 750쯤이 된다.
-  /// (150이면 실기 폰트에서 시안의 `저는 오늘 퇴근하고 지금 집에 왔어요.`가 두 줄로 넘어갔다)
-  static const double myReserve = 100;
+  /// 내 줄 왼쪽에 더 비워 두는 폭 — 시간(약 132) 옆으로 남는 자리. 내 말풍선은 최대 830쯤이 된다.
+  /// (100이면 시안의 `저는 오늘 퇴근하고 지금 집에 왔어요.`가 두 줄로 넘어갔다)
+  static const double myReserve = 40;
 
-  /// 말풍선과 말풍선 사이(실측 약 58). 얼굴이 23 위로 솟으므로 줄 사이는 그만큼 뺀 값이다.
-  static const double rowGap = 58 - bubbleDrop;
+  /// 말풍선과 말풍선 사이.
+  static const double rowGap = 30;
+
+  /// 같은 사람이 같은 분에 이어 보낸 말풍선 사이.
+  static const double groupGap = 10;
 
   /// 말풍선 그림(578×107). 글 길이에 맞춰 **9조각으로 늘린다** — 모서리·꼬리는 그대로,
   /// 가운데만 늘어난다. 가운데 조각은 그림 속 **깨끗한 구간**에서 골랐다
@@ -117,18 +121,18 @@ class ChatArt {
   static const Rect mySlice = Rect.fromLTRB(100, 34, 520, 62);
 
   /// 말풍선 안 글자 자리 — 꼬리가 있는 쪽이 넓다.
-  static const EdgeInsets counterPad = EdgeInsets.fromLTRB(47, 28, 40, 30);
-  static const EdgeInsets myPad = EdgeInsets.fromLTRB(40, 28, 53, 30);
+  static const EdgeInsets counterPad = EdgeInsets.fromLTRB(40, 19, 30, 21);
+  static const EdgeInsets myPad = EdgeInsets.fromLTRB(30, 19, 42, 21);
 
-  /// 본문 글자 — 40, 줄 간격 61(실측).
-  static const double messageFont = 40;
-  static const double messageLineHeight = 61 / 40;
+  /// 본문 글자(시안은 40 · 줄 간격 61).
+  static const double messageFont = 46;
+  static const double messageLineHeight = 1.35;
   static const Color messageInk = Color(0xFF14181F);
 
-  /// 시간(`오후 8:12`) — 말풍선에서 32 떨어져, 아랫변보다 23 위에 놓인다.
-  static const double timeFont = 32;
-  static const double timeGap = 32;
-  static const double timeLift = 23;
+  /// 시간(`오후 8:12`) — 말풍선 바로 옆, 아랫변에 맞춘다.
+  static const double timeFont = 30;
+  static const double timeGap = 14;
+  static const double timeLift = 4;
   static const Color timeInk = Color(0xFFA4806B);
 
   // ── 음성 메시지 ─────────────────────────────────────────────

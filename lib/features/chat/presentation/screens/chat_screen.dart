@@ -485,6 +485,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         _MessageRow(
                           message: list[i],
                           mine: list[i].senderId == myId,
+                          first: i == 0 || !_sameGroup(list[i - 1], list[i]),
+                          last:
+                              i == list.length - 1 ||
+                              !_sameGroup(list[i], list[i + 1]),
                           avatarUrl: widget.room.partnerPhotoUrl,
                           gender: gender,
                           onAvatar: () =>
@@ -870,6 +874,12 @@ bool _startsNewDay(List<ChatMessage> list, int i) {
   return a.year != b.year || a.month != b.month || a.day != b.day;
 }
 
+/// 같은 사람이 **같은 분에** 이어 보냈는가 — 얼굴은 첫 줄에만, 시간은 마지막 줄에만 둔다(카카오톡처럼).
+bool _sameGroup(ChatMessage a, ChatMessage b) =>
+    a.senderId == b.senderId &&
+    a.createdAt.difference(b.createdAt).inMinutes == 0 &&
+    a.createdAt.minute == b.createdAt.minute;
+
 /// `오늘` / `어제` / `2026. 08. 28.` — 시안에는 없지만(하루치만 그렸다) 날이 바뀌는 자리를 알려야 한다.
 /// 시간 글자와 같은 색·크기로 가운데에 조용히 둔다.
 class _DateDivider extends StatelessWidget {
@@ -1021,6 +1031,8 @@ class _MessageRow extends StatelessWidget {
   const _MessageRow({
     required this.message,
     required this.mine,
+    required this.first,
+    required this.last,
     required this.onAvatar,
     this.avatarUrl,
     this.gender,
@@ -1028,6 +1040,10 @@ class _MessageRow extends StatelessWidget {
 
   final ChatMessage message;
   final bool mine;
+
+  /// 이어 보낸 묶음의 첫 줄(얼굴) · 마지막 줄(시간).
+  final bool first;
+  final bool last;
   final String? avatarUrl;
   final String? gender;
   final VoidCallback onAvatar;
@@ -1071,53 +1087,54 @@ class _MessageRow extends StatelessWidget {
     final padding = EdgeInsets.only(
       left: ChatArt.sidePad * s,
       right: (DesignCanvas.width - ChatArt.myBubbleRight) * s,
-      bottom: ChatArt.rowGap * s,
+      bottom: (last ? ChatArt.rowGap : ChatArt.groupGap) * s,
     );
 
     // 시간은 늘 보이고, 말풍선은 남은 폭 안에서 늘어난다(Flexible).
     // 내 말풍선은 왼쪽에 [ChatArt.myReserve]를 더 비워 둔다 — 시안에서 가장 긴 것이 700쯤이다.
     if (mine) {
       return Padding(
-        padding: padding.copyWith(top: ChatArt.bubbleDrop * s),
+        padding: padding,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             SizedBox(width: ChatArt.myReserve * s),
-            timeText,
-            SizedBox(width: ChatArt.timeGap * s),
+            if (last) ...[timeText, SizedBox(width: ChatArt.timeGap * s)],
             Flexible(child: bubble),
           ],
         ),
       );
     }
 
-    // 상대: 얼굴은 위에 붙고, 말풍선은 23 아래에서 시작하며, 시간은 말풍선 아랫변에 맞춘다.
+    // 상대: 얼굴은 위에 붙고, 말풍선은 조금 아래에서 시작하며, 시간은 말풍선 아랫변에 맞춘다.
     return Padding(
       padding: padding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: onAvatar,
-            child: _RingedPhoto(
-              url: avatarUrl,
-              gender: gender,
-              ring: ChatArt.avatarRing,
-              size: ChatArt.avatarSize * s,
-            ),
-          ),
+          if (first)
+            GestureDetector(
+              onTap: onAvatar,
+              child: _RingedPhoto(
+                url: avatarUrl,
+                gender: gender,
+                ring: ChatArt.avatarRing,
+                size: ChatArt.avatarSize * s,
+              ),
+            )
+          else
+            SizedBox(width: ChatArt.avatarSize * s),
           SizedBox(width: ChatArt.avatarToBubble * s),
           Flexible(
             child: Padding(
-              padding: EdgeInsets.only(top: ChatArt.bubbleDrop * s),
+              padding: EdgeInsets.only(top: (first ? ChatArt.bubbleDrop : 0) * s),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Flexible(child: bubble),
-                  SizedBox(width: ChatArt.timeGap * s),
-                  timeText,
+                  if (last) ...[SizedBox(width: ChatArt.timeGap * s), timeText],
                 ],
               ),
             ),
