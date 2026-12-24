@@ -20,7 +20,7 @@ import 'prime_screen.dart';
 /// | 상태 | 화면 | 아래 |
 /// |---|---|---|
 /// | 없음 | 구매 — 설명 · 그림 · 상품 두 줄(가격 버튼) · `또는` · [프라임 멤버십 구독 시 ›] · 혜택 | — |
-/// | 있음 | 관리 — `보유량`/`보유기간` · [프라임 구독분]·[상점 구매분] · `사용 정보` · 혜택 | 부스트: [사용하기 (1개)] → 확인 팝업 / 그 밖: [나가기] |
+/// | 있음 | 관리 — `보유량`/`보유기간` · [프라임 구독분]·[상점 구매분] · `사용 정보` · 혜택 | 부스트: [사용하기 (1개)] → 확인 팝업, 쓰는 중엔 [나가기] / 앨범: [확인] / 자동 번역: [나가기] |
 ///
 /// 가격 버튼을 누르면 결제창 → 구매 완료 팝업 → [보유 상품 확인]이면 관리 화면으로 바뀐다.
 /// 🚧 **실제 결제창이 없다**(막힌 것 E) — 개발용 목 결제(`dev-` 토큰 → 서버 검증)로 산다.
@@ -408,17 +408,25 @@ class _ShopItemScreenState extends ConsumerState<ShopItemScreen> {
           ),
         ),
         // 부스트를 쓸 수 있으면 [사용하기 (1개)], 그 밖엔 [나가기](기획서 10-2 "사용 적용 시 [나가기]로 변경").
+        // 포스트 앨범만 [확인](수정사항 20261224).
         Positioned(
           left: 143,
           top: y(2376),
-          child: ShopArtButton(
-            asset: canUse ? '$itemDir/button_boostuse.png' : '$itemDir/button_popupexit.png',
-            width: 808,
-            height: 139,
-            onTap: canUse
-                ? (_busy ? null : _useBoost)
-                : () => Navigator.of(context).maybePop(),
-          ),
+          child: widget.kind == StoreKind.albumPass
+              ? ShopConfirmButton(
+                  label: l10n.commonConfirm,
+                  onTap: () => Navigator.of(context).maybePop(),
+                )
+              : ShopArtButton(
+                  asset: canUse
+                      ? '$itemDir/button_boostuse.png'
+                      : '$itemDir/button_popupexit.png',
+                  width: 808,
+                  height: 139,
+                  onTap: canUse
+                      ? (_busy ? null : _useBoost)
+                      : () => Navigator.of(context).maybePop(),
+                ),
         ),
       ],
     );

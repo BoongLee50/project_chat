@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/popup_parts.dart';
 import '../../data/models/store_models.dart';
 
 /// 상점(`Scene_Shop`) 화면들이 함께 쓰는 조각.
@@ -169,6 +170,53 @@ class ShopArtButton extends StatelessWidget {
             ArtImage(asset, width: width, height: height, scale: 1),
             ?overlay,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 흰 [확인] 버튼(808×139) — [나가기] 그림(`button_popupexit.png`)과 같은 자리·크기.
+///
+/// [확인] 글자가 박힌 상점 그림은 없어서, 공용 팝업의 **글자 없는 흰 틀**(742×139)에 폰트로 쓴다.
+/// 틀은 가운데만 늘려([Image.centerSlice]) 양끝 둥근 모양이 눌리지 않는다.
+class ShopConfirmButton extends StatelessWidget {
+  const ShopConfirmButton({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 808,
+          height: 139,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/scene_popup/button_popup_white.png',
+                  centerSlice: const Rect.fromLTRB(100, 0, 642, 139),
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: PopupColors.onWhite,
+                  fontSize: 68,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

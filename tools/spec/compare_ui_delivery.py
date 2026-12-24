@@ -291,6 +291,8 @@ SHARED = {
     'scene_login/step7/back_porfile_bottom.png': 'scene_login/step1/back_porfile_bottom.png',
     'scene_login/step7/button_previewback.png': 'scene_profile/preview/button_previewback.png',
     'scene_login/step7/icon_preview.png': 'scene_login/terms/icon_preview.png',
+    # 이름에 ` copy`가 붙은 사본 두 장(앨범·자동 번역 관리) = 프라임 구독분 칸 그림(2026-12-24)
+    'scene_shop/item/frame_primealbum_kr_copy.png': 'scene_shop/item/frame_primealbum.png',
     'scene_shop/item/icon_notice.png': 'scene_shop/prime_sub/sub_end/icon_notice.png',
     'scene_shop/item/icon_primecheck.png': 'scene_shop/prime_sub/sub_start/icon_primecheck.png',
     'scene_shop/item/icon_primeuse.png': 'scene_shop/prime_sub/sub_manage/icon_primeuse.png',
