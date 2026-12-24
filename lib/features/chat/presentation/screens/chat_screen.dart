@@ -204,7 +204,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final image = await decodeImageFromList(bytes);
     final photo = (bytes: bytes, width: image.width, height: image.height);
     image.dispose();
-    if (mounted) setState(() => _photo = photo);
+    if (!mounted) return;
+    setState(() => _photo = photo);
+    _scrollToBottom(); // 사진 줄만큼 목록이 줄어 마지막 메시지가 가려진다.
   }
 
   /// 올려 둔 것을 보낸다 — 사진만 · 글만 · 둘 다(사진 → 글, 메시지 두 개).
