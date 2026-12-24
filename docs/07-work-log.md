@@ -439,7 +439,7 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 | 88 | 🚨 **안드로이드 뒤로 키는 자판만 내리고 포커스는 그대로 둔다** | 자기소개를 "포커스가 풀릴 때 저장"으로만 만들었더니, 뒤로 키로 자판을 내린 사람의 글이 **저장되지 않았다**(실기 확인). 게다가 그 상태로 시트·창을 열었다 닫으면 **포커스가 칸으로 돌아와 자판이 다시 올라온다**(Flutter가 닫힌 라우트 밑의 포커스를 되살린다). 📌 입력 칸 저장은 **입력이 멈추고 잠시 뒤(디바운스) + 포커스 해제** 둘 다 걸고, 다른 창을 열기 **전에** `unfocus()` 할 것(`profile_screen.dart`) |
 | 89 | **흰 화면을 닫은 뒤 상태바 시계가 검은 바탕에 묻힌다** | 흰 [미리 보기]가 `AnnotatedRegion(dark)`로 상태바 글자를 어둡게 바꿨는데, 메인 셸은 상태바 자리를 `SafeArea`로 **비워 둬서** 그 자리를 다시 정하는 위젯이 없다 → 닫아도 어두운 글자가 남았다. 📌 밝은 화면은 **닫을 때(`dispose`) `SystemChrome.setSystemUIOverlayStyle(light)`로 되돌린다**(`profile_preview_view.dart`). 셸 아래 화면의 `AnnotatedRegion`은 상태바 자리에 닿지 않아 **효과가 없다** |
 | 90 | 🚨 **`centerSlice`(9분할 늘이기)에 `scale`을 같이 주면 안 늘어난다** | 자기소개 회색 칸(`aboutme_testbox`)을 `DecorationImage`/`Image.asset`에 `centerSlice` + `scale: 1/s`로 깔았더니, 글이 길어져 칸이 커져도 **회색이 처음 크기에 머물러 글자가 밖으로 넘쳤다**(실기 확인). Flutter가 조각 경계를 구할 때 그림 픽셀과 논리 픽셀을 섞어 빼기 때문이다. 📌 `scale` 없이 **시안 픽셀 크기(950 × 높이/s)로 늘려 그린 뒤 `FittedBox`로 통째로 줄인다**(`profile_screen.dart` `_IntroBox`) |
-| 91 | **`resizeToAvoidBottomInset: false` 화면의 스낵바는 키보드 뒤에 숨는다** | 달빛 한마디 등록 시트는 배경 그림이 밀려 찌그러지지 않게 Scaffold가 키보드를 무시하게 했는데, 그러자 **"200자까지 입력할 수 있어요" 안내가 키보드 아래에 떠서 안 보였다**(실기 확인 — 글자가 왜 안 들어가는지 모른다). 📌 그런 화면의 안내는 `SnackBarBehavior.floating` + `margin.bottom = viewInsets.bottom + 16`으로 **키보드 위에** 띄울 것(`daily_write_sheet.dart` `_toast`) |
+| 91 | **`resizeToAvoidBottomInset: false` 화면의 스낵바는 키보드 뒤에 숨는다** | 달빛 한마디 등록 시트는 배경 그림이 밀려 찌그러지지 않게 Scaffold가 키보드를 무시하게 했는데, 그러자 **"200자까지 입력할 수 있어요" 안내가 키보드 아래에 떠서 안 보였다**(실기 확인 — 글자가 왜 안 들어가는지 모른다). 📌 ✅ 지금은 스낵바를 안 쓴다(12-24) — 안내는 `ConfirmDialog.notice`로 띄우면 자판을 알아서 피한다 |
 | 92 | **`Row`에 `Flexible`과 `Spacer`를 같이 두면 남는 폭을 반씩 나눈다** | 목록 셀 이름 줄을 `Flexible(이름) … Spacer() [원문보기] >`로 짰더니 **`>`가 셀마다 다른 자리**에 섰다 — 둘 다 flex 1이라 남는 폭을 나눠 가진다. 📌 왼쪽 묶음을 `Expanded(Row(...))`로 감싸고 `Spacer`를 빼면 오른쪽 버튼이 늘 끝에 붙는다(`daily_list_screen.dart`) |
 | 93 | 🚨 **`autoDispose`인데도 화면을 다시 열면 옛 값이 나온다** | 달빛 한마디의 "오늘 이미 답했나"를 `FutureProvider.autoDispose`로 두고 화면을 닫았다 다시 열었더니, 서버에선 답이 지워졌는데 **옛 값("답함")으로 타이틀을 건너뛰었다**(실기 확인 — 앱을 껐다 켜야 맞았다). Riverpod은 버릴 provider를 **다음 프레임에** 치우는데, 뒤 화면(가든)이 가만히 있으면 그 다음 프레임이 곧 **새 화면이 같은 provider를 다시 구독하는 프레임**이라 버려지지 않는다. 📌 들어올 때 반드시 새로 읽어야 하는 값은 **첫 `didChangeDependencies`에서 `ref.invalidate`** 할 것(`initState`에서는 `ref`를 못 쓴다 — `dependOnInheritedWidgetOfExactType … before initState() completed`로 빨간 화면). `daily_intro_screen.dart` |
 | 94 | **`centerSlice` + `scale`은 늘이기 전에 단언부터 깨진다** | 채팅창 말풍선을 `DecorationImage(centerSlice:, scale: 1/s, fit: fill)`로 깔았더니 `centerSlice was used with a BoxFit that does not guarantee that the image is fully visible`로 빨간 화면 — 내부에서 `원본/배율×배율 == 원본`을 **부동소수로 비교**한다(#90과 같은 뿌리). 📌 9조각은 **`CustomPainter`에서 `canvas.scale(s)` 후 그림 원본 픽셀 좌표로 `drawImageNine`** 을 부를 것 — 모서리가 배율대로 줄고 단언도 없다(`chat_screen.dart` `_SlicedBubble`) |
@@ -454,6 +454,16 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음에 할 일은 [09 인수인계](09-next-task-handoff.md) §2의 **막힌 것 3건**에서 고른다(A·B가 해소됐다).
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
+
+### 2026-12-24 [달빛 한마디] — `수정사항/20261224` 한마디 몫: 사진만으로 등록 · 얼굴 그림 · 상태바 글자
+
+- **글이나 사진 중 하나만 있으면 등록된다** — [내 한마디 등록]과 [답글 상세]의 답글 둘 다(10-11 "글이 있을 때만"을 뒤집음). 서버 `CreateDailyAnswerRequest.body`의 `@NotBlank`를 빼고 `DailyQuestionService.write`가 둘 다 없을 때만 400. 글은 빈 글자로 저장 — 마이그레이션 없음.
+- 글 없는 한마디·답글은 글 줄을 두지 않는다. 목록의 [원문보기]도 없다(볼 원문이 없다).
+- **얼굴 사진 없는 사람** → `PersonFace`(목록 · 상세 머리 · 답글). 한마디 응답에 `gender`를 더했다.
+- **목록·상세 상태바 글자**를 어둡게(`AnnotatedRegion(dark)`), 타이틀의 밝은 지정은 앱 뿌리 기본값과 겹쳐 뺐다. 함정 #91의 낡은 스낵바 설명도 고침.
+- 확인: analyze 0 · 앱 시험 148(새 `daily_photo_only_test` 3) · 8081에서 `verify_word` 31/31(새 8) · `verify_comment_photo_only` 12/12 · `verify_comment_once` 17/17 · 에뮬에서 사진만 등록 → 목록 → 상세 → 사진만 답글, 한·일. 안 본 것: 카메라 촬영 · 실기기.
+- ☁️ AWS 배포함. 로컬 8080은 옛 코드 — 재기동 필요. ⚠️ 옛 빌드 앱은 사진만 올린 한마디를 빈 줄로 보인다. 드라이브 빌드에는 안 올렸다(모든 세션이 끝난 뒤).
+- 🔎 판단: 둘 다 비었을 때 안내는 *"답변을 입력해 주세요."* 그대로 — 새 문구가 기획서에 없다.
 
 ### 2026-12-24 [가든] — `수정사항/20261224` 가든 몫: 사진만으로 댓글 등록 · 얼굴 그림
 

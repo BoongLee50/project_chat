@@ -269,7 +269,7 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 | GET | `/daily-question/answers?sort=&page=` | [답글 목록](LATEST/POPULAR). **내 답이 없으면 403** | 9-2 |
 | GET | `/daily-question/answers/me` | 내 한마디(없으면 404) | 9-2 [내 한마디] |
 | GET | `/daily-question/answers/:id` | [답글 상세]. **남의 것은 내 답이 있어야**(403) | 9-2 |
-| POST | `/daily-question/answers` | [내 한마디 등록] — **≤200자(코드포인트)**, 사진 1장(선택) | 9-1 |
+| POST | `/daily-question/answers` | [내 한마디 등록] — **≤200자(코드포인트)**, 사진 1장. **글이나 사진 중 하나만 있으면 된다** | 9-1 |
 | POST | `/daily-question/answers/image:upload-url` | 사진 업로드 URL | 9-1 |
 | POST | `/daily-question/answers/:id/like` | 좋아요(사람마다 한 번) | 9-2 |
 | GET·POST | `/daily-question/answers/:id/comments` | **댓글 — 포스트와 같은 규칙** | 9-2 |
@@ -281,6 +281,8 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
   **코드포인트로 센다** — `body.length()`(UTF-16)로 세던 것을 고쳤다(함정 #82, 앱도 같은 단위).
 - 목록 한 건(`DailyAnswerDto`)에 셀 재료가 더해졌다(2026-10-11): `photoUrl`(**얼굴 사진** —
   `user_profiles.photo_key`) · `online`(프레즌스) · `createdAt`. 셀은 접속 중이면 `● ON`, 아니면 `N분 전`.
+- 🖼️ **사진만 올려도 등록된다**(수정사항 2026-12-24) — `body`를 비우거나 안 보내면 **빈 글자**로 저장. 둘 다 없으면 400 `VALIDATION_FAILED`.
+  `DailyAnswerDto`에 **`gender`**(`MALE`/`FEMALE`)를 더했다 — 얼굴 사진이 없을 때 `PersonFace`가 그릴 그림.
 - 참여 인원(`participants`)은 응답에 남아 있지만 **화면에서 뺐다**(261011 타이틀에 없다).
 - 💬 댓글 한 건(`CommentDto`)에 **`authorAge`**(작성자 나이)를 더했다(2026-10-11) — [답글 상세] 시안의 `사쿠라 24`.
   공용 `comment/`라 포스트 댓글에도 실리지만 가든 댓글 창은 아직 그리지 않는다.
