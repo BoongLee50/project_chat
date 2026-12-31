@@ -177,7 +177,9 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
         if (error != null) return _notice(errorMessage(l10n, error));
         setState(() => _pinned = next);
       case _Manage.profile:
-        await showProfileView(context, _friend.userId);
+        // 거기서 신고·차단했으면 친구가 아니다 — 아래 신고·차단과 똑같이 닫는다.
+        final gone = await showProfileView(context, _friend.userId);
+        if (gone && mounted) Navigator.of(context).pop();
       case _Manage.report:
         final done = await ReportDialog.show(
           context,

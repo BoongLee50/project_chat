@@ -340,10 +340,14 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     ConfirmDialog.notice(context, message);
   }
 
-  void _onMenu(_CommentMenu action, Comment comment) {
+  Future<void> _onMenu(_CommentMenu action, Comment comment) async {
     switch (action) {
       case _CommentMenu.profile:
-        showProfileView(context, comment.authorId);
+        final gone = await showProfileView(context, comment.authorId);
+        // 글쓴이를 신고·차단했으면 이 글도 볼 수 없다 — 시트를 닫는다.
+        if (gone && mounted && comment.authorId == widget.ownerId) {
+          Navigator.of(context).pop();
+        }
       case _CommentMenu.chatRequest:
         runChatRequestFlow(
           context,

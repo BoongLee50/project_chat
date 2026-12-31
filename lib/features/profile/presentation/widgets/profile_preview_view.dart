@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/person_face.dart';
+import '../../../chat/presentation/widgets/chat_art.dart';
 import '../../../chat/presentation/widgets/talk_art.dart';
 import '../../../garden/presentation/widgets/garden_art.dart';
 import '../../../onboarding/presentation/screens/interest_step_screen.dart';
@@ -66,12 +67,17 @@ class ProfilePreviewView extends StatefulWidget {
     super.key,
     required this.data,
     this.onBack,
+    this.onMore,
     this.bottom,
     this.showViewOriginal = false,
   });
 
   final ProfilePreviewData data;
   final VoidCallback? onBack;
+
+  /// 머리 오른쪽 `⋯` — **남의 프로필일 때만** 넘긴다(신고하기 · 차단하기, 기획서 261228 5장).
+  /// 없으면 그리지 않는다.
+  final VoidCallback? onMore;
   final Widget? bottom;
 
   /// `[원문보기]`를 보이는가 — **남의 프로필이고 나라가 다를 때만**(내 미리 보기와 같은 나라 사람은 안 보인다,
@@ -87,6 +93,10 @@ class ProfilePreviewView extends StatefulWidget {
   /// 로고 자리(시안 2026-12-24) — 한 394,140 / 일 293,140. 화면 가운데가 아니다.
   static double logoLeft(bool ja) => ja ? 293 : 394;
   static const double logoTop = 140;
+
+  /// `⋯` 자리 — 그림 파일이 따로 오지 않아 기획서 5장 그림에서 쟀다(가운데 970, 187 — `<`와 같은 높이).
+  /// 그림은 채팅창 `⋯`과 같은 한 벌([ChatArt.viewMore]).
+  static const Offset moreAt = Offset(935, 181);
 
   /// `^` 상세로 · `v` 기본으로(168×168).
   static const toDetail = '$_dir/button_details_preview.png';
@@ -204,6 +214,30 @@ class _ProfilePreviewViewState extends State<ProfilePreviewView> {
                       ),
                     ),
                   ),
+                  // 그림이 70×12로 얇다 — 누르는 자리만 넓힌다.
+                  if (widget.onMore != null)
+                    Positioned(
+                      left: (ProfilePreviewView.moreAt.dx - 40) * s,
+                      top: (ProfilePreviewView.moreAt.dy - 60) * s + drop,
+                      child: Semantics(
+                        button: true,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.onMore,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 40 * s,
+                              vertical: 60 * s,
+                            ),
+                            child: ArtImage(
+                              ChatArt.viewMore,
+                              width: ChatArt.viewMoreSize.width,
+                              height: ChatArt.viewMoreSize.height,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

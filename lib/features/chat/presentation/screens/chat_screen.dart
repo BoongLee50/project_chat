@@ -11,18 +11,16 @@ import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/menu_sheet.dart';
 import '../../../../shared/widgets/person_face.dart';
 import '../../../../shared/widgets/photo_source_sheet.dart';
 import '../../../../shared/widgets/translate_pass_button.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../../core/network/packet.dart';
-import '../../../friend/presentation/providers/friend_provider.dart';
-import '../../../friend/presentation/widgets/friend_request_dialog.dart';
+import '../../../friend/presentation/widgets/friend_request_flow.dart';
 import '../../../garden/data/models/translate_access.dart';
 import '../../../moderation/presentation/widgets/block_dialog.dart';
 import '../../../moderation/presentation/widgets/report_dialog.dart';
-import '../../../postinfo/data/models/post_info.dart';
-import '../../../postinfo/presentation/providers/post_info_provider.dart';
 import '../../../postinfo/presentation/screens/profile_view_screen.dart';
 import '../../../store/data/models/store_models.dart';
 import '../../../store/presentation/screens/pass_screen.dart';
@@ -269,22 +267,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
-  /// [친구 신청] — 기획서 5장 *"친구 신청 안내 팝업 출력"*. 팝업은 [프로필 보기]의 것과 한 벌이다
-  /// (5-1 — 한마디는 선택, 100자). 상대가 수락하면 친구가 된다.
-  Future<void> _requestFriend() async {
-    final l10n = L10n.of(context);
-    final info = await _partnerInfo();
-    if (info == null || !mounted) return;
-
-    final message = await showFriendRequestDialog(context, info: info);
-    if (message == null || !mounted) return;
-
-    final error = await ref
-        .read(friendActionsProvider)
-        .request(widget.room.partnerId, message: message.isEmpty ? null : message);
-    if (!mounted) return;
-    _notice(error == null ? l10n.chatFriendRequestSent : errorMessage(l10n, error));
-  }
+  /// [친구 신청] — 팝업부터 완료 안내까지 [프로필 보기]와 한 벌이다(기획서 5-1).
+  Future<void> _requestFriend() =>
+      runFriendRequestFlow(context, userId: widget.room.partnerId);
 
   /// 같은 채팅창에서 상대가 친구 신청을 보냈다 — 기획서 5-1 *"신청자와 수신자가 동일한 곳에서 채팅 중일 경우에는
   /// [받은 친구 신청] 팝업을 채팅창 위에 바로 출력"*.
@@ -297,41 +282,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (_incomingOpen) return;
     _incomingOpen = true;
     try {
-      // 상대의 한마디는 방금 생겼다 — [프로필 보기]가 열려 있어 들고 있던 옛 정보를 쓰면 빈칸이 된다.
-      ref.invalidate(postInfoProvider(widget.room.partnerId));
-      final info = await _partnerInfo();
-      if (info == null || !mounted) return;
-
-      final accept = await showIncomingFriendRequestDialog(context, info: info);
-      if (accept == null || !mounted) return;
-
-      final actions = ref.read(friendActionsProvider);
-      final error = accept
-          ? await actions.accept(friendshipId)
-          : await actions.reject(friendshipId);
-      if (!mounted) return;
-      final l10n = L10n.of(context);
-      if (error != null) {
-        _notice(errorMessage(l10n, error));
-      } else if (accept) {
-        setState(() => _isFriend = true);
-        // [프로필 보기]를 열어 둔 채 수락했으면 그 화면의 [친구 신청] 버튼도 사라져야 한다.
-        ref.invalidate(postInfoProvider(widget.room.partnerId));
-        _notice(l10n.chatFriendAccepted(widget.room.partnerNickname));
-      }
+      final accepted = await runIncomingFriendRequestFlow(
+        context,
+        userId: widget.room.partnerId,
+        friendshipId: friendshipId,
+      );
+      if (accepted == true && mounted) setState(() => _isFriend = true);
     } finally {
       _incomingOpen = false;
     }
   }
 
-  /// 친구 팝업 머리(사진·이름·지역·접속)에 쓸 상대 [포스트 정보]. 못 읽으면 이유를 말하고 null.
-  Future<PostInfo?> _partnerInfo() async {
-    try {
-      return await ref.read(postInfoProvider(widget.room.partnerId).future);
-    } on ApiException catch (e) {
-      if (mounted) _notice(errorMessage(L10n.of(context), e));
-      return null;
-    }
+  /// [프로필 보기] — 거기서 신고·차단했으면 이 방은 끝났다. 목록으로 나간다.
+  Future<void> _openProfile() async {
+    final gone = await showProfileView(context, widget.room.partnerId);
+    if (gone && mounted) Navigator.of(context).pop();
   }
 
   /// 신고·차단은 서버가 대화방을 종료시킨다 — 완료 팝업(각 팝업이 띄운다)의 [확인] 뒤에 목록으로 나간다.
@@ -351,6 +316,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     if (done != true || !mounted) return;
     Navigator.of(context).pop();
+  }
+
+  /// [⋯] — 순서는 기획서 5장: 보기 → 신고 → 차단 → 친구 → 나가기.
+  Future<void> _openManage() async {
+    FocusScope.of(context).unfocus(); // 자판이 메뉴를 밀어 올리지 않게(함정 #88)
+    final l10n = L10n.of(context);
+    final choice = await showMenuSheet(context, [
+      MenuSheetItem(
+        _Manage.profile,
+        l10n.chatMenuProfile,
+        art: MenuArt.profile,
+      ),
+      MenuSheetItem(_Manage.report, l10n.chatMenuReport, art: MenuArt.report),
+      MenuSheetItem(_Manage.block, l10n.chatMenuBlock, art: MenuArt.block),
+      // 🚧 아래 둘은 그림이 아직 없다 — 아이콘으로 자리만.
+      if (!_isFriend)
+        MenuSheetItem(
+          _Manage.friend,
+          l10n.chatMenuFriendRequest,
+          icon: Icons.person_add_alt_1_outlined,
+        ),
+      MenuSheetItem(_Manage.leave, l10n.chatMenuLeave, icon: Icons.logout),
+    ]);
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case _Manage.profile:
+        await _openProfile();
+      case _Manage.report:
+        await _report();
+      case _Manage.block:
+        await _block();
+      case _Manage.friend:
+        await _requestFriend();
+      case _Manage.leave:
+        await _leave();
+    }
   }
 
   /// [대화방 나가기] — 기획서 5장 *"방 나가기 안내 팝업 출력 및 채팅방 삭제"*.
@@ -432,11 +433,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               _Header(
                 room: widget.room,
                 gender: gender,
-                onLeave: _leave,
-                // 이미 친구면 null — 메뉴에서 [친구 신청]이 빠진다.
-                onRequestFriend: _isFriend ? null : _requestFriend,
-                onReport: _report,
-                onBlock: _block,
+                onProfile: _openProfile,
+                onManage: _openManage,
               ),
               Image.asset(
                 ChatArt.headerShadow,
@@ -483,8 +481,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               !_sameGroup(list[i], list[i + 1]),
                           avatarUrl: widget.room.partnerPhotoUrl,
                           gender: gender,
-                          onAvatar: () =>
-                              showProfileView(context, widget.room.partnerId),
+                          onAvatar: _openProfile,
                         ),
                       ],
                     ],
@@ -566,18 +563,14 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.room,
     required this.gender,
-    required this.onLeave,
-    required this.onRequestFriend,
-    required this.onReport,
-    required this.onBlock,
+    required this.onProfile,
+    required this.onManage,
   });
 
   final ChatRoomSummary room;
   final String? gender;
-  final VoidCallback onLeave;
-  final VoidCallback? onRequestFriend;
-  final VoidCallback onReport;
-  final VoidCallback onBlock;
+  final VoidCallback onProfile;
+  final VoidCallback onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -631,7 +624,7 @@ class _Header extends StatelessWidget {
                   left: ChatArt.profileLeft * s,
                   top: 0,
                   child: GestureDetector(
-                    onTap: () => showProfileView(context, room.partnerId),
+                    onTap: onProfile,
                     child: _RingedPhoto(
                       url: room.partnerPhotoUrl,
                       gender: gender,
@@ -687,13 +680,7 @@ class _Header extends StatelessWidget {
                   right: 0,
                   top: 0,
                   bottom: 0,
-                  child: _ManageMenu(
-                    room: room,
-                    onLeave: onLeave,
-                    onRequestFriend: onRequestFriend,
-                    onReport: onReport,
-                    onBlock: onBlock,
-                  ),
+                  child: _ManageButton(onTap: onManage),
                 ),
               ],
             ),
@@ -704,64 +691,30 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// [⋯] 채팅 관리 패널 — 프로필 보기 · 신고하기 · 차단하기 · 친구 신청 · 대화방 나가기.
-///
-/// 🚧 패널 시안·그림은 아직 안 왔다 — 글자만 있는 흰 메뉴로 자리를 채운다(예전 `Icons.*` 아이콘은 뺐다).
-class _ManageMenu extends StatelessWidget {
-  const _ManageMenu({
-    required this.room,
-    required this.onLeave,
-    required this.onRequestFriend,
-    required this.onReport,
-    required this.onBlock,
-  });
+enum _Manage { profile, report, block, friend, leave }
 
-  final ChatRoomSummary room;
-  final VoidCallback onLeave;
-  final VoidCallback? onRequestFriend;
-  final VoidCallback onReport;
-  final VoidCallback onBlock;
+/// [⋯] 채팅 관리 — 누르면 아래에서 메뉴가 올라온다([showMenuSheet], 사용자 2026-12-31).
+class _ManageButton extends StatelessWidget {
+  const _ManageButton({required this.onTap});
+
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final s = DesignCanvas.scaleOf(context);
-    PopupMenuItem<String> item(String value, String label) => PopupMenuItem(
-      value: value,
-      child: Text(
-        label,
-        style: const TextStyle(color: ChatArt.nameInk, fontSize: 15),
-      ),
-    );
-
-    return PopupMenuButton<String>(
-      color: Colors.white,
-      tooltip: '',
-      position: PopupMenuPosition.under,
-      onSelected: (value) {
-        if (value == 'leave') onLeave();
-        if (value == 'friend') onRequestFriend?.call();
-        if (value == 'report') onReport();
-        if (value == 'block') onBlock();
-        if (value == 'profile') showProfileView(context, room.partnerId);
-      },
-      // 순서는 기획서 5장 — 보기 → 신고 → 차단 → 친구 → 나가기.
-      itemBuilder: (context) => [
-        item('profile', l10n.chatMenuProfile),
-        item('report', l10n.chatMenuReport),
-        item('block', l10n.chatMenuBlock),
-        // 이미 친구면(들어올 때 FRIEND 방 · 채팅창 안에서 친구가 됨) 부르는 쪽이 null을 넘긴다.
-        if (onRequestFriend != null) item('friend', l10n.chatMenuFriendRequest),
-        item('leave', l10n.chatMenuLeave),
-      ],
-      child: Padding(
-        padding: EdgeInsets.only(left: 30 * s),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: ArtImage(
-            ChatArt.viewMore,
-            width: ChatArt.viewMoreSize.width,
-            height: ChatArt.viewMoreSize.height,
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.only(left: DesignCanvas.px(context, 30)),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ArtImage(
+              ChatArt.viewMore,
+              width: ChatArt.viewMoreSize.width,
+              height: ChatArt.viewMoreSize.height,
+            ),
           ),
         ),
       ),

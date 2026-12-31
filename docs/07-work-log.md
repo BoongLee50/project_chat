@@ -455,6 +455,21 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-31 [채팅창] — `⋯`를 아래 시트로 · [프로필 보기]에서 신고·차단 · 친구 신청·수락 완료 팝업
+
+- **채팅창 `⋯`**: `PopupMenuButton` → `showMenuSheet`(프로필 보기 · 신고 · 차단 · 친구 신청 · 나가기). 🚧 친구 신청·나가기는 그림이 없어 `Icons.person_add_alt_1_outlined`·`Icons.logout`으로 자리만. 친구가 되면 [친구 신청] 줄이 빠지는 것은 그대로.
+- **[프로필 보기] `⋯`**: 기획서 5장 그림에서 잰 자리(가운데 970,187 — `<`와 같은 높이), 그림은 채팅창 `⋯`과 같은 한 벌. 내 프로필·내 [미리 보기]에는 없다. 🚨 **`showProfileView`가 이제 `bool`을 준다** — 신고·차단을 마치고 닫혔으면 `true`. 그 사람의 화면에서 열었다면 **부른 화면도 닫는다**: 채팅창 → 목록 · 대화방/친구 [받은 신청] 상세 → 목록 · 친구 상세 → 목록 · 한마디 상세와 가든 댓글 창은 **글쓴이**일 때만(댓글 쓴 사람이면 그대로 남는다). 새 화면에서 열 때도 이 값을 볼 것.
+- 신고·차단하면 **가든 카드와 한마디 목록에서도 바로 빠진다**(`ModerationActions` → `FeedController.removeUser` · `dailyListProvider`). 전에는 다시 읽을 때까지 남았다.
+- **친구 신청·수락 한 바퀴를 한 파일로**: `lib/features/friend/presentation/widgets/friend_request_flow.dart`
+  - `runFriendRequestFlow(context, userId:, info:)` → 보냈으면 `true`
+  - `runIncomingFriendRequestFlow(context, userId:, friendshipId:)` → 수락 `true` · 거절 `false` · 답 안 함/실패 `null`
+  - 막힌 이유와 완료 팝업을 **스스로 띄운다** — 또 띄우지 말 것. 팝업만 필요하면 `friend_request_dialog.dart`의 `showFriendRequestSent`·`showFriendAccepted`. 글은 ARB `friendRequestDone`·`friendAcceptDone`(일본어는 우리가 씀). 옛 글 셋(`chatFriendRequestSent`·`chatFriendAccepted`·`friendsRequestSent`)은 지웠다.
+  - 📌 [친구 거절 완료] 팝업은 `/friend` 몫이라 넣지 않았다 — 넣을 때 `runIncomingFriendRequestFlow`의 거절 자리에도 한 줄이면 채팅창까지 같이 뜬다.
+- 신청을 보내면 열려 있는 [프로필 보기] 버튼이 바로 `신청 대기`로 바뀐다(전에는 다시 열어야 했다). 이미 신고·차단한 사람의 프로필을 열면 "불러오지 못했어요" 대신 이유를 말하고, 그 화면의 상태바 글자도 어둡게.
+- 지금 채팅 중인 상대의 친구 신청 팝업은 바로 뜨는 그대로.
+- 확인: analyze 0 · 앱 시험 175(새 `profile_view_more_test` 10) · 로컬 8080에서 신고차단 22 · 친구 26 · 대화방 23 · 가든 13 · 한마디 31 · 가든 차단 4 모두 통과 · 에뮬+로컬 서버로 실제 신고·차단·신청·수락(한: 채팅창 · 대화방 받은 신청 · 친구 상세 · 친구 신청 상세 / 일: 채팅창 · 가든 댓글). **안 본 것**: 한마디 상세와 이미 차단한 사람의 이유 화면(자동 시험만) · 실기기. 서버 코드는 안 바꿨다. AWS 배포·드라이브 빌드 안 함.
+- ❓ **차단한 사람의 댓글은 그대로 보인다**(가든 댓글 · 한마디 댓글, 전부터 — 서버 `CommentService.list`가 거르지 않는다). 기획서는 "프로필 및 포스트 노출 차단"까지만 적혀 있어 손대지 않았다.
+
 ### 2026-12-31 [그 외] — 기획서 다시 올라옴 확인(11:02) (코드 변경 없음)
 
 - 빠졌던 기획서가 **새로 저장된 네 판**(261128·261207·261215·261228)으로 돌아왔다 → 아래 10:44의 🚨는 풀림. 네 판 모두 본문 전체를 저장소 글과 비교했다.

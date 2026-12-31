@@ -153,12 +153,13 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
   /// ⚠️ 그 창은 닫히며 상태바 글자를 **밝게** 되돌린다(어두운 화면에서 여는 일이 많아서) —
   /// 여기는 흰 바탕이라 시계가 안 보이게 된다. 창이 다 사라진 뒤에 다시 어둡게 한다.
   Future<void> _openProfile() async {
-    final route = MaterialPageRoute<void>(
-      builder: (_) =>
-          ProfileViewScreen(targetUserId: widget.request.fromUserId),
-      fullscreenDialog: true,
-    );
-    Navigator.of(context).push(route);
+    final route = profileViewRoute(widget.request.fromUserId);
+    final closed = Navigator.of(context).push(route);
+    // 거기서 신고·차단했으면 이 신청도 사라졌다 — 목록으로 돌아간다.
+    if (await closed == true) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     await route.completed;
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {

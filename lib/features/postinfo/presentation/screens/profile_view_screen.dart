@@ -1,18 +1,22 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/menu_sheet.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
 import '../../../chat/presentation/widgets/talk_art.dart';
-import '../../../friend/presentation/providers/friend_provider.dart';
-import '../../../friend/presentation/widgets/friend_request_dialog.dart';
+import '../../../friend/presentation/widgets/friend_request_flow.dart';
 import '../../../garden/presentation/widgets/chat_request_flow.dart';
+import '../../../moderation/presentation/widgets/block_dialog.dart';
+import '../../../moderation/presentation/widgets/report_dialog.dart';
 import '../../../profile/presentation/widgets/profile_preview_view.dart';
 import '../../data/models/post_info.dart';
 import '../providers/post_info_provider.dart';
@@ -21,16 +25,24 @@ import '../providers/post_info_provider.dart';
 ///
 /// 🚨 **내 [미리 보기]와 같은 창이다**(기획 2026-10-04 — "다른 유저가 나의 프로필을 눌렀을 때도
 /// 출력되는 창"). 그래서 그림은 프로필 쪽 [ProfilePreviewView] 하나를 함께 쓰고,
-/// 여기는 **남의 것일 때만 붙는 하단 버튼**([대화 신청]/[친구 신청])만 더한다.
+/// 여기는 **남의 것일 때만 붙는** 하단 버튼([대화 신청]/[친구 신청])과 오른쪽 위 `⋯`(신고·차단)만 더한다.
 /// - 사진: **프로필 사진**(포스트 사진이 아니다) → 열람 제한과 무관하다
-Future<void> showProfileView(BuildContext context, String targetUserId) {
-  return Navigator.of(context).push(
+///
+/// 돌려주는 값: `⋯`에서 **신고·차단을 마치고** 닫혔으면 `true`. 그 사람의 상세·채팅창에서 열었다면
+/// 부른 화면도 닫을 것(이제 볼 수 없는 사람이다). 완료 안내는 이미 떴으니 또 띄우지 않는다.
+Future<bool> showProfileView(BuildContext context, String targetUserId) async {
+  final gone = await Navigator.of(
+    context,
+  ).push(profileViewRoute(targetUserId));
+  return gone ?? false;
+}
+
+/// [showProfileView]의 길 — 창이 다 사라진 때(`completed`)를 기다려야 하는 화면만 직접 쓴다.
+MaterialPageRoute<bool> profileViewRoute(String targetUserId) =>
     MaterialPageRoute(
       builder: (_) => ProfileViewScreen(targetUserId: targetUserId),
       fullscreenDialog: true,
-    ),
-  );
-}
+    );
 
 class ProfileViewScreen extends ConsumerWidget {
   const ProfileViewScreen({super.key, required this.targetUserId});
@@ -48,27 +60,33 @@ class ProfileViewScreen extends ConsumerWidget {
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.moonlight),
         ),
-        error: (_, _) => SafeArea(
-          child: Stack(
-            children: [
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                tooltip: l10n.commonBack,
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: ProfilePreviewView.ink,
-                ),
-              ),
-              Center(
-                child: Text(
-                  l10n.postInfoLoadFailed,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 14,
+        // 흰 바탕이라 상태바 글자를 어둡게. 볼 수 없는 사람(신고·차단)이면 그 이유를 말한다.
+        error: (error, _) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: SafeArea(
+            child: Stack(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  tooltip: l10n.commonBack,
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: ProfilePreviewView.ink,
                   ),
                 ),
-              ),
-            ],
+                Center(
+                  child: Text(
+                    error is ApiException
+                        ? errorMessage(l10n, error)
+                        : l10n.postInfoLoadFailed,
+                    style: const TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         data: (data) => _Body(info: data),
@@ -86,6 +104,8 @@ class _Body extends ConsumerStatefulWidget {
   ConsumerState<_Body> createState() => _BodyState();
 }
 
+enum _More { report, block }
+
 class _BodyState extends ConsumerState<_Body> {
   PostInfo get _info => widget.info;
 
@@ -101,26 +121,32 @@ class _BodyState extends ConsumerState<_Body> {
     onError: _notice,
   );
 
-  /// 친구 신청 — 한마디(100자)를 함께 보낸다. 비워도 보낼 수 있다.
-  Future<void> _requestFriend() async {
-    final l10n = L10n.of(context);
-    final message = await showFriendRequestDialog(context, info: _info);
-    if (message == null || !mounted) return;
+  /// 친구 신청 — 팝업부터 완료 안내까지 채팅창과 한 벌이다.
+  Future<void> _requestFriend() =>
+      runFriendRequestFlow(context, userId: _info.userId, info: _info);
 
-    final error = await ref
-        .read(friendActionsProvider)
-        .request(_info.userId, message: message.isEmpty ? null : message);
-    if (!mounted) return;
-    _notice(
-      error == null ? l10n.friendsRequestSent : errorMessage(l10n, error),
-    );
+  /// `⋯` — 신고하기 · 차단하기(기획서 261228 5장). 마치면 볼 수 없는 사람이 되므로 이 창을 닫고
+  /// 부른 화면에 `true`로 알린다.
+  Future<void> _openMore() async {
+    final l10n = L10n.of(context);
+    final choice = await showMenuSheet(context, [
+      MenuSheetItem(_More.report, l10n.chatMenuReport, art: MenuArt.report),
+      MenuSheetItem(_More.block, l10n.chatMenuBlock, art: MenuArt.block),
+    ]);
+    if (choice == null || !mounted) return;
+    final id = _info.userId;
+    final done = choice == _More.report
+        ? await ReportDialog.show(context, targetUserId: id)
+        : await BlockDialog.show(context, targetUserId: id);
+    if (done == true && mounted) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     // `[원문보기]`는 **상대와 내 나라가 다를 때만 보인다**(기획 답 2026-12-24 — 같은 나라는 미노출).
     // 어느 한쪽 나라를 모르면 보인다.
-    final myCountry = ref.watch(sessionProvider).profile?.country;
+    final me = ref.watch(sessionProvider).profile;
+    final myCountry = me?.country;
     final partnerCountry = _info.country;
     final showViewOriginal =
         myCountry == null ||
@@ -129,6 +155,8 @@ class _BodyState extends ConsumerState<_Body> {
 
     return ProfilePreviewView(
       showViewOriginal: showViewOriginal,
+      // 내 프로필이면 신고·차단할 것이 없다.
+      onMore: _info.userId == me?.id ? null : _openMore,
       data: ProfilePreviewData(
         nickname: _info.nickname,
         gender: _info.gender,
@@ -143,7 +171,7 @@ class _BodyState extends ConsumerState<_Body> {
       // 하단 버튼은 **관계가 정한다**(2026-10-05 사용자 결정) — 버튼이 없으면 자리도 없다.
       bottom: switch (profileViewActionOf(
         _info,
-        myUserId: ref.watch(sessionProvider).profile?.id,
+        myUserId: me?.id,
       )) {
         ProfileViewAction.none => null,
         final action => _Action(

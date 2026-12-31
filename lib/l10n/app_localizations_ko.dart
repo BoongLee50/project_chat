@@ -750,14 +750,6 @@ class L10nKo extends L10n {
       '무료 음성 메시지를 모두 사용했어요.\n프라임 멤버십 구독 시 음성 메시지를 계속 이용할 수 있어요.';
 
   @override
-  String get chatFriendRequestSent => '친구 요청을 보냈어요. 상대가 수락하면 친구가 돼요.';
-
-  @override
-  String chatFriendAccepted(String nickname) {
-    return '$nickname님과 친구가 됐어요.';
-  }
-
-  @override
   String get friendsTitle => '친구';
 
   @override
@@ -809,9 +801,6 @@ class L10nKo extends L10n {
   String get friendsRejected => '요청을 거절했어요.';
 
   @override
-  String get friendsRequestSent => '친구 요청을 보냈어요.';
-
-  @override
   String get friendRequestTitle => '친구 신청';
 
   @override
@@ -836,6 +825,12 @@ class L10nKo extends L10n {
 
   @override
   String get friendsRoomNotFound => '대화방을 찾을 수 없어요. 새로고침해 주세요.';
+
+  @override
+  String get friendRequestDone => '친구 신청이 완료되었습니다.\n\n상대방이 수락하면 친구로 등록됩니다.';
+
+  @override
+  String get friendAcceptDone => '친구 신청을 수락하였습니다.\n\n친구 목록에 등록되었습니다.';
 
   @override
   String friendsDeleteConfirm(String nickname) {

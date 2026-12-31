@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/providers.dart';
 import '../../../chat/presentation/providers/chat_provider.dart';
+import '../../../daily/presentation/providers/daily_provider.dart';
 import '../../../friend/presentation/providers/friend_provider.dart';
+import '../../../garden/presentation/providers/garden_provider.dart';
 
 /// 신고·차단 — 성공하면 null, 실패하면 사용자에게 보여줄 메시지.
 ///
@@ -22,6 +24,7 @@ class ModerationActions {
     required String reason,
     String? detail,
   }) => _run(
+    targetUserId,
     () => _ref.read(moderationApiProvider).report(
       targetUserId: targetUserId,
       reason: reason,
@@ -30,9 +33,15 @@ class ModerationActions {
   );
 
   Future<ApiException?> block(String targetUserId) =>
-      _run(() => _ref.read(moderationApiProvider).block(targetUserId));
+      _run(
+        targetUserId,
+        () => _ref.read(moderationApiProvider).block(targetUserId),
+      );
 
-  Future<ApiException?> _run(Future<void> Function() action) async {
+  Future<ApiException?> _run(
+    String targetUserId,
+    Future<void> Function() action,
+  ) async {
     try {
       await action();
       await _ref.read(chatRoomsProvider.notifier).refresh();
@@ -40,6 +49,11 @@ class ModerationActions {
       _ref.invalidate(receivedRequestsProvider);
       // 신고·차단하면 오가던 친구 신청도 지워진다 — 안 읽으면 주메뉴 [친구] N이 남는다.
       _ref.invalidate(friendRequestsProvider);
+      // 가든 카드 · 한마디 답글에서도 바로 사라지게([프로필 보기]는 거기서도 열린다).
+      if (_ref.exists(feedProvider)) {
+        _ref.read(feedProvider.notifier).removeUser(targetUserId);
+      }
+      _ref.invalidate(dailyListProvider);
       return null;
     } on ApiException catch (e) {
       return e;

@@ -297,10 +297,18 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     }
   }
 
+  /// [프로필 보기] — 거기서 **글쓴이**를 신고·차단했으면 이 글도 볼 수 없다. 목록으로 돌아간다.
+  Future<void> _openProfile(String userId) async {
+    final gone = await showProfileView(context, userId);
+    if (!gone || !mounted) return;
+    final author = ref.read(dailyAnswerProvider(widget.answerId)).valueOrNull;
+    if (author?.userId == userId) Navigator.of(context).pop();
+  }
+
   void _onMenu(_CommentMenu action, Comment comment) {
     switch (action) {
       case _CommentMenu.profile:
-        showProfileView(context, comment.authorId);
+        _openProfile(comment.authorId);
       case _CommentMenu.chatRequest:
         runChatRequestFlow(
           context,
@@ -354,7 +362,11 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
             final list = comments.valueOrNull ?? const <Comment>[];
             return Column(
               children: [
-                _Header(answer: a, scale: s),
+                _Header(
+                  answer: a,
+                  scale: s,
+                  onProfile: () => _openProfile(a.userId),
+                ),
                 Image.asset(
                   WordArt.titleDivider,
                   width: WordArt.titleDividerSize.width * s,
@@ -482,10 +494,15 @@ class _BackButton extends StatelessWidget {
 
 /// 머리(고정) — `<` · 얼굴(누르면 [프로필 보기], 내 것 빼고) · 이름 나이 · 국기.
 class _Header extends StatelessWidget {
-  const _Header({required this.answer, required this.scale});
+  const _Header({
+    required this.answer,
+    required this.scale,
+    required this.onProfile,
+  });
 
   final DailyAnswer answer;
   final double scale;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -509,9 +526,7 @@ class _Header extends StatelessWidget {
             left: WordArt.detailAvatarAt.dx * s,
             top: WordArt.detailAvatarAt.dy * s,
             child: GestureDetector(
-              onTap: answer.mine
-                  ? null
-                  : () => showProfileView(context, answer.userId),
+              onTap: answer.mine ? null : onProfile,
               child: SizedBox(
                 width: avatar,
                 height: avatar,
@@ -843,9 +858,7 @@ class _CommentRow extends StatelessWidget {
               ),
             ],
             GestureDetector(
-              onTap: showMenu
-                  ? () => showProfileView(context, comment.authorId)
-                  : null,
+              onTap: showMenu ? () => onMenu(_CommentMenu.profile) : null,
               child: SizedBox(
                 width: size,
                 height: size,

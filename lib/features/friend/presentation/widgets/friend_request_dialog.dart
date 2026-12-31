@@ -1,12 +1,14 @@
 import 'package:flutter/widgets.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/person_popup.dart';
 import '../../../postinfo/data/models/post_info.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 
 // 친구 신청에 쓰는 팝업 둘(기획서 261215 5-1 · 그래픽 소스 `팝업창`, 2026-12-16).
 // 모양은 공용 틀 [PersonPopup]이 그린다 — 여기서는 글자와 상대만 넣는다.
+// 신청·수락을 끝까지 하려면 `friend_request_flow.dart`를 쓴다(완료 팝업까지).
 
 /// **[친구 신청]** — 쓴 한마디를 돌려준다. **비어 있을 수 있다**(시안 "(선택)"), 그만두면 `null`.
 ///
@@ -48,6 +50,14 @@ Future<bool?> showIncomingFriendRequestDialog(
     declineLabel: l10n.commonReject,
   );
 }
+
+/// [친구 신청 완료] — 신청을 보낸 뒤(기획서 261228 5-1). [runFriendRequestFlow]가 스스로 띄운다.
+Future<void> showFriendRequestSent(BuildContext context) =>
+    ConfirmDialog.alert(context, L10n.of(context).friendRequestDone);
+
+/// [친구 수락 완료] — 받은 신청을 수락한 뒤. [runIncomingFriendRequestFlow]가 스스로 띄운다.
+Future<void> showFriendAccepted(BuildContext context) =>
+    ConfirmDialog.alert(context, L10n.of(context).friendAcceptDone);
 
 PopupPerson _person(L10n l10n, PostInfo info) => PopupPerson(
   nickname: info.nickname,

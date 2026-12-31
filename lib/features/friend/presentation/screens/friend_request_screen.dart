@@ -99,6 +99,12 @@ class _FriendRequestScreenState extends ConsumerState<FriendRequestScreen> {
     Navigator.of(context).pop(accept);
   }
 
+  /// [프로필 보기]에서 신고·차단했으면 이 신청도 사라졌다 — 목록으로 돌아간다.
+  Future<void> _openProfile() async {
+    final gone = await showProfileView(context, _r.requesterId);
+    if (gone && mounted) Navigator.of(context).pop(false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = DesignCanvas.scaleOf(context);
@@ -161,7 +167,7 @@ class _FriendRequestScreenState extends ConsumerState<FriendRequestScreen> {
               asset: TalkArt.profile,
               size: TalkArt.profileSize,
               left: TalkArt.profileLeft,
-              onTap: () => showProfileView(context, _r.requesterId),
+              onTap: _openProfile,
             ),
             original: message,
             translated: translated,

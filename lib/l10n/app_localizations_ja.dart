@@ -747,14 +747,6 @@ class L10nJa extends L10n {
       '無料の音声メッセージをすべて使いました。\nプライムメンバーシップなら音声メッセージを使い続けられます。';
 
   @override
-  String get chatFriendRequestSent => '友だちリクエストを送りました。相手が承認すると友だちになります。';
-
-  @override
-  String chatFriendAccepted(String nickname) {
-    return '$nicknameさんと友だちになりました。';
-  }
-
-  @override
   String get friendsTitle => '友だち';
 
   @override
@@ -806,9 +798,6 @@ class L10nJa extends L10n {
   String get friendsRejected => 'リクエストを拒否しました。';
 
   @override
-  String get friendsRequestSent => '友だちリクエストを送りました。';
-
-  @override
   String get friendRequestTitle => '友だちリクエスト';
 
   @override
@@ -833,6 +822,12 @@ class L10nJa extends L10n {
 
   @override
   String get friendsRoomNotFound => 'チャットルームが見つかりません。更新してください。';
+
+  @override
+  String get friendRequestDone => '友だちリクエストを送りました。\n\n相手が承認すると友だちに登録されます。';
+
+  @override
+  String get friendAcceptDone => '友だちリクエストを承認しました。\n\n友だちリストに登録されました。';
 
   @override
   String friendsDeleteConfirm(String nickname) {

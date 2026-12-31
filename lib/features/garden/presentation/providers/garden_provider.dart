@@ -132,6 +132,15 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
     ]);
   }
 
+  /// 신고·차단한 사람의 카드를 뺀다 — 서버는 다음에 읽을 때부터 빼 주므로 지금 목록에서도 지운다.
+  void removeUser(String userId) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(
+      current.where((e) => e.userId != userId).toList(),
+    );
+  }
+
   /// 스킵 — 목록에서 즉시 제거하고 서버에도 기록한다.
   Future<ApiException?> skip(FeedItem item) async {
     final current = state.valueOrNull;

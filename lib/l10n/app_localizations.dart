@@ -1471,18 +1471,6 @@ abstract class L10n {
   /// **'무료 음성 메시지를 모두 사용했어요.\n프라임 멤버십 구독 시 음성 메시지를 계속 이용할 수 있어요.'**
   String get voiceQuotaExhausted;
 
-  /// No description provided for @chatFriendRequestSent.
-  ///
-  /// In ko, this message translates to:
-  /// **'친구 요청을 보냈어요. 상대가 수락하면 친구가 돼요.'**
-  String get chatFriendRequestSent;
-
-  /// No description provided for @chatFriendAccepted.
-  ///
-  /// In ko, this message translates to:
-  /// **'{nickname}님과 친구가 됐어요.'**
-  String chatFriendAccepted(String nickname);
-
   /// No description provided for @friendsTitle.
   ///
   /// In ko, this message translates to:
@@ -1573,12 +1561,6 @@ abstract class L10n {
   /// **'요청을 거절했어요.'**
   String get friendsRejected;
 
-  /// No description provided for @friendsRequestSent.
-  ///
-  /// In ko, this message translates to:
-  /// **'친구 요청을 보냈어요.'**
-  String get friendsRequestSent;
-
   /// No description provided for @friendRequestTitle.
   ///
   /// In ko, this message translates to:
@@ -1626,6 +1608,18 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'대화방을 찾을 수 없어요. 새로고침해 주세요.'**
   String get friendsRoomNotFound;
+
+  /// No description provided for @friendRequestDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'친구 신청이 완료되었습니다.\n\n상대방이 수락하면 친구로 등록됩니다.'**
+  String get friendRequestDone;
+
+  /// No description provided for @friendAcceptDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'친구 신청을 수락하였습니다.\n\n친구 목록에 등록되었습니다.'**
+  String get friendAcceptDone;
 
   /// No description provided for @friendsDeleteConfirm.
   ///
