@@ -11,6 +11,7 @@ import '../../../../shared/widgets/authed_image.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/image_viewer.dart';
+import '../../../../shared/widgets/menu_sheet.dart';
 import '../../../../shared/widgets/person_face.dart';
 import '../../../../shared/widgets/photo_source_sheet.dart';
 import '../../../../shared/widgets/request_message_input.dart';
@@ -306,11 +307,29 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     if (author?.userId == userId) {
       Navigator.of(context).pop();
     } else {
+      _focus.unfocus(); // 쓰던 답글의 상대가 사라졌을 수 있다 — 돌아오며 자판이 다시 뜨지 않게.
       ref.invalidate(dailyAnswerProvider(widget.answerId));
     }
   }
 
-  void _onMenu(_CommentMenu action, Comment comment) {
+  /// 답글 `•••` — 아래에서 올라오는 메뉴(사용자 2026-12-31). 줄·글·아이콘은 가든 `comments_sheet.dart`와 한 벌이다.
+  Future<void> _onMenu(Comment comment) async {
+    FocusScope.of(context).unfocus(); // 자판이 메뉴를 밀어 올리지 않게(함정 #88)
+    final l10n = L10n.of(context);
+    final action = await showMenuSheet(context, [
+      MenuSheetItem(
+        _CommentMenu.profile,
+        l10n.postInfoMenuProfile,
+        art: MenuArt.profile,
+      ),
+      // 🚧 대화 신청은 메뉴 그림이 아직 없다 — 아이콘으로 자리만.
+      MenuSheetItem(
+        _CommentMenu.chatRequest,
+        l10n.postInfoRequestChat,
+        icon: Icons.mail_outline_rounded,
+      ),
+    ]);
+    if (action == null || !mounted) return;
     switch (action) {
       case _CommentMenu.profile:
         _openProfile(comment.authorId);
@@ -433,7 +452,8 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
                           selected: _replyTo?.id == c.id,
                           showMenu: c.authorId != me,
                           onTap: () => _select(c, list, a.userId),
-                          onMenu: (m) => _onMenu(m, c),
+                          onProfile: () => _openProfile(c.authorId),
+                          onMenu: () => _onMenu(c),
                         ),
                     ],
                   ),
@@ -813,6 +833,7 @@ class _CommentRow extends StatelessWidget {
     required this.selected,
     required this.showMenu,
     required this.onTap,
+    required this.onProfile,
     required this.onMenu,
   });
 
@@ -822,7 +843,8 @@ class _CommentRow extends StatelessWidget {
   final bool selected;
   final bool showMenu;
   final VoidCallback onTap;
-  final ValueChanged<_CommentMenu> onMenu;
+  final VoidCallback onProfile;
+  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -870,7 +892,7 @@ class _CommentRow extends StatelessWidget {
               ),
             ],
             GestureDetector(
-              onTap: showMenu ? () => onMenu(_CommentMenu.profile) : null,
+              onTap: showMenu ? onProfile : null,
               child: SizedBox(
                 width: size,
                 height: size,
@@ -960,7 +982,7 @@ class _CommentRow extends StatelessWidget {
             ),
             SizedBox(
               width: 70 * s,
-              child: showMenu ? _MoreMenu(scale: s, onSelected: onMenu) : null,
+              child: showMenu ? _MoreButton(scale: s, onTap: onMenu) : null,
             ),
           ],
         ),
@@ -969,45 +991,24 @@ class _CommentRow extends StatelessWidget {
   }
 }
 
-/// `•••` → [프로필 보기] / [대화 신청](가든 댓글 창과 같다). 🚧 그림이 안 와서 아이콘 자리 채움.
-class _MoreMenu extends StatelessWidget {
-  const _MoreMenu({required this.scale, required this.onSelected});
+/// `•••` → 메뉴 시트([프로필 보기] / [대화 신청]). 🚧 그림이 안 와서 아이콘 자리 채움.
+class _MoreButton extends StatelessWidget {
+  const _MoreButton({required this.scale, required this.onTap});
 
   final double scale;
-  final ValueChanged<_CommentMenu> onSelected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    const style = TextStyle(
-      color: WordArt.ink,
-      fontSize: 15,
-      fontWeight: FontWeight.w500,
-    );
-    return PopupMenuButton<_CommentMenu>(
-      tooltip: l10n.commentsMore,
-      padding: EdgeInsets.zero,
-      color: Colors.white,
-      surfaceTintColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      onSelected: onSelected,
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: _CommentMenu.profile,
-          child: Text(l10n.postInfoMenuProfile, style: style),
-        ),
-        PopupMenuItem(
-          value: _CommentMenu.chatRequest,
-          child: Text(l10n.postInfoRequestChat, style: style),
-        ),
-      ],
-      icon: Icon(
-        Icons.more_horiz_rounded,
-        color: WordArt.muted,
-        size: 56 * scale,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+    onPressed: onTap,
+    tooltip: L10n.of(context).commentsMore,
+    padding: EdgeInsets.zero,
+    icon: Icon(
+      Icons.more_horiz_rounded,
+      color: WordArt.muted,
+      size: 56 * scale,
+    ),
+  );
 }
 
 /// 첨부할 사진 썸네일 줄(기획서 261011 갱신판 9-2 · image26) — 입력줄 바로 위.
