@@ -18,6 +18,7 @@ import '../../../postinfo/data/models/post_info.dart';
 import '../../../postinfo/presentation/providers/post_info_provider.dart';
 import '../../../postinfo/presentation/screens/profile_view_screen.dart';
 import '../../../profile/data/models/profile_catalog.dart';
+import '../../../profile/presentation/widgets/profile_preview_view.dart';
 import 'friend_art.dart';
 
 /// 목록에서 받아 온 상대 정보 — [포스트 정보]를 못 읽어도 이것으로 그린다.
@@ -222,6 +223,12 @@ class FriendPostViewState extends ConsumerState<FriendPostView> {
         _Message(
           text: _showOriginal || translated == null ? text : translated,
           minHeight: textArea,
+          maxHeight: RequestDetailArt.textMaxHeight(
+            s,
+            screenHeight: media.size.height,
+            drop: drop,
+            below: below,
+          ),
         ),
         SizedBox(
           height: RequestDetailArt.acceptSize.height * s,
@@ -484,25 +491,66 @@ class _PhotoCard extends StatelessWidget {
   }
 }
 
-/// 소개·신청 한마디. 넘치면 사진이 줄고, **아주 길면 글자만 줄여** 칸에 다 담는다(스크롤 없음).
+/// 소개·신청 한마디 — **프로필의 자기소개와 같은 크기**다(수정사항 20261231).
+///
+/// 시안 자리(306)를 넘치면 사진이 줄어들고, [maxHeight]도 넘으면 글자를 줄여 다 담는다(스크롤 없음).
+/// 신청 한마디(100자)는 줄지 않는다. 친구의 소개는 300자까지라 줄 수 있다 — 통째로 축소하면
+/// 오른쪽이 비고 글자가 더 작아지므로, **줄을 다시 나누며** 들어가는 가장 큰 크기를 찾는다.
 class _Message extends StatelessWidget {
-  const _Message({required this.text, required this.minHeight});
+  const _Message({
+    required this.text,
+    required this.minHeight,
+    required this.maxHeight,
+  });
 
   final String text;
   final double minHeight;
+  final double maxHeight;
+
+  TextStyle _fit(BuildContext context, double width, double height) {
+    final full = ProfilePreviewView.introStyle(DesignCanvas.scaleOf(context));
+    final base = DefaultTextStyle.of(context).style;
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.localeOf(context),
+    );
+    bool fits(double size) {
+      painter
+        ..text = TextSpan(
+          text: text,
+          style: base.merge(full.copyWith(fontSize: size)),
+        )
+        ..layout(maxWidth: width);
+      return painter.height <= height;
+    }
+
+    var size = full.fontSize!;
+    if (!fits(size)) {
+      // 절반보다 작아져야 하는 글(줄바꿈만 잔뜩 넣은 글)은 아래 `FittedBox`가 마저 줄인다.
+      var low = size / 2;
+      for (var i = 0; i < 8; i++) {
+        final mid = (low + size) / 2;
+        fits(mid) ? low = mid : size = mid;
+      }
+      size = low;
+    }
+    painter.dispose();
+    return full.copyWith(fontSize: size);
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = DesignCanvas.scaleOf(context);
     const side = RequestDetailArt.textLeft;
+    const gap = 44.0;
+    final width = MediaQuery.sizeOf(context).width - side * 2 * s;
+    final most = math.max(minHeight, maxHeight);
 
     return ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: minHeight,
-        maxHeight: math.max(minHeight, 560 * s),
-      ),
+      constraints: BoxConstraints(minHeight: minHeight, maxHeight: most),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(side * s, 0, side * s, 44 * s),
+        padding: EdgeInsets.fromLTRB(side * s, 0, side * s, gap * s),
         child: Align(
           alignment: Alignment.topLeft,
           heightFactor: 1,
@@ -510,16 +558,8 @@ class _Message extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: MediaQuery.sizeOf(context).width - side * 2 * s,
-              child: Text(
-                text,
-                // 시안 실측 — 글자 48 · 줄 간격 57.5 · 회색(130,130,140).
-                style: TextStyle(
-                  color: const Color(0xFF82828C),
-                  fontSize: 48 * s,
-                  height: 1.2,
-                ),
-              ),
+              width: width,
+              child: Text(text, style: _fit(context, width, most - gap * s)),
             ),
           ),
         ),
