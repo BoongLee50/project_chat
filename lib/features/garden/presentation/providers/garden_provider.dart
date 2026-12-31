@@ -39,6 +39,12 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
     implements RefreshableIfStale {
   String? _nextCursor;
 
+  /// 지금 받고 있는 다음 쪽 — 같은 쪽을 두 번 받지 않게.
+  String? _loadingCursor;
+
+  /// 처음부터 읽을 때마다 하나씩 는다.
+  int _round = 0;
+
   /// 피드는 서버가 알려줄 방법이 없어(소켓 이벤트가 없다) 시간으로 끊는다.
   /// 스킵했던 사람이 사진·프로필을 갱신하면 다시 뜨는데, 그걸 보려면 다시 읽어야 한다.
   final _freshness = Freshness();
@@ -46,6 +52,9 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
   @override
   Future<List<FeedItem>> build() async {
     final filter = ref.watch(feedFilterProvider);
+    _round++;
+    _nextCursor = null; // 옛 순서의 다음 쪽을 새 목록에 붙이지 않게.
+    _loadingCursor = null;
 
     final page = await ref
         .read(gardenApiProvider)
@@ -70,17 +79,26 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
   Future<void> refreshIfStale() async {
     if (!_freshness.isStale) return;
     // 조용히 바꾼다 — 로딩 스피너를 띄우면 보고 있던 카드가 사라져 깜빡인다.
+    final cursor = _nextCursor;
     final next = await AsyncValue.guard(() => build());
-    if (next.hasValue) state = next;
+    if (next.hasValue) {
+      state = next;
+    } else {
+      _nextCursor = cursor; // 못 읽었으면 보던 목록을 이어 간다.
+    }
   }
 
   /// 다음 페이지를 이어붙인다(끝이면 아무것도 하지 않음).
+  ///
+  /// 🚨 빠르게 연달아 넘기면 받는 도중에 또 불리고, 받는 사이 목록도 줄어든다. 그래서
+  /// **한 번에 하나만** 받고, 붙일 때는 **그때의 목록**에 붙인다 — 부를 때의 목록에 붙이면 그사이 넘긴 사람이 되살아난다.
   Future<void> loadMore() async {
     final cursor = _nextCursor;
-    final current = state.valueOrNull;
-    if (cursor == null || current == null) return;
+    if (cursor == null || cursor == _loadingCursor || !state.hasValue) return;
+    _loadingCursor = cursor;
 
     final filter = ref.read(feedFilterProvider);
+    final round = _round;
     try {
       final page = await ref
           .read(gardenApiProvider)
@@ -90,10 +108,19 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
             country: filter.country,
             cursor: cursor,
           );
+      // 받는 사이 처음부터 다시 읽었으면(필터·새로고침) 옛 순서의 쪽은 버린다.
+      if (round != _round) return;
+      final current = state.valueOrNull ?? const <FeedItem>[];
+      final shown = {for (final e in current) e.userId};
       _nextCursor = page.nextCursor;
-      state = AsyncValue.data([...current, ...page.items]);
+      state = AsyncValue.data([
+        ...current,
+        ...page.items.where((e) => shown.add(e.userId)),
+      ]);
     } on ApiException {
-      // 추가 로드 실패는 조용히 무시(기존 목록 유지)
+      // 추가 로드 실패는 조용히 무시(기존 목록 유지) — 다음에 넘길 때 다시 받는다.
+    } finally {
+      if (round == _round) _loadingCursor = null;
     }
   }
 
@@ -139,9 +166,7 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
   void removeUser(String userId) {
     final current = state.valueOrNull;
     if (current == null) return;
-    state = AsyncValue.data(
-      current.where((e) => e.userId != userId).toList(),
-    );
+    state = AsyncValue.data(current.where((e) => e.userId != userId).toList());
   }
 
   /// 스킵 — 목록에서 즉시 제거하고 서버에도 기록한다.

@@ -26,6 +26,7 @@ import '../widgets/card_intro.dart';
 import '../widgets/chat_request_flow.dart';
 import '../widgets/garden_art.dart';
 import '../widgets/photo_lock.dart';
+import '../widgets/swipe_deck.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// 달빛가든 — 포스트 사진 피드. 메인 셸의 l10n.gardenTitle 탭 본문. (기획서 4장)
@@ -117,9 +118,8 @@ class GardenScreen extends ConsumerWidget {
                     // 📌 `gardenEmptyTitle`/`gardenEmptyDetail` ARB 두 줄이 아직 남아 있지만
                     // **일부러 안 쓴다**(기획서에 없는, 우리가 지어낸 문구였다).
                     // 봇이 늦어져 임시 안내가 필요해지면 되살릴 수 있게 남겨 뒀다.
-                    data: (items) => items.isEmpty
-                        ? const SizedBox.shrink()
-                        : _FeedPager(items: items),
+                    // (비어도 묶음은 둔다 — 마지막 카드가 날아가는 도중에 사라지지 않게.)
+                    data: (items) => _FeedPager(items: items),
                   ),
                 ),
               ],
@@ -406,7 +406,7 @@ class _ArtMenu<T> extends StatelessWidget {
 }
 
 // ── 피드 카드 ────────────────────────────────────────────
-/// 좌우 스와이프로 스킵하며 다음 카드로 넘어간다(기획서 4-1).
+/// 좌우 스와이프로 스킵하며 다음 카드로 넘어간다(기획서 4-1). 움직임은 [SwipeDeck], 여기서는 목록과 사진 받기.
 class _FeedPager extends ConsumerStatefulWidget {
   const _FeedPager({required this.items});
 
@@ -417,11 +417,95 @@ class _FeedPager extends ConsumerStatefulWidget {
 }
 
 class _FeedPagerState extends ConsumerState<_FeedPager> {
-  FeedItem get _item => widget.items.first;
+  /// 첫 사진을 미리 받아 둘 **다음 사람 수**. 한 장이 100KB 안팎이라 셋이면 300KB쯤이고,
+  /// 1초에 한 명씩 넘겨도 다음 사진이 먼저 와 있다.
+  static const _peopleAhead = 3;
 
-  /// 지금 보고 있는 사진(0부터). **사람이 바뀌면 처음 장으로** 돌아간다([_pageOwner]).
+  /// 넘긴 뒤 이만큼 이하로 남으면 다음 쪽을 받는다 — 미리 받을 세 명이 늘 있게.
+  /// 📌 서버는 쪽을 보낼 때 그 10명을 "노출"로 센다. 너무 이르면 못 본 사람까지 세므로 더 키우지 말 것.
+  static const _loadMoreAt = 4;
+
+  /// 마지막으로 미리 받기를 시작한 묶음 — 좋아요·댓글 수만 바뀐 것에는 다시 돌지 않는다.
+  String _preloaded = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _preloadSoon();
+  }
+
+  @override
+  void didUpdateWidget(_FeedPager old) {
+    super.didUpdateWidget(old);
+    _preloadSoon();
+  }
+
+  void _preloadSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _preload();
+  });
+
+  /// 곧 볼 사진을 미리 받는다. **먼저** 이 사람의 둘째 장과 다음 사람들의 첫 장, **그다음** 이 사람의 나머지 —
+  /// 빠르게 넘기는 동안에는 안 볼 나머지 장을 받느라 다음 사람이 늦어지지 않는다.
+  ///
+  /// 같은 사진은 두 번 받지 않는다: 받는 중이면 하나로 합치고, 받은 것은 폰에 남는다([ServerImageLoader]).
+  Future<void> _preload() async {
+    final item = widget.items.firstOrNull;
+    if (item == null) return;
+    final rest = item.photoUrls.skip(1);
+    final soon = [
+      ...rest.take(1),
+      for (final next in widget.items.skip(1).take(_peopleAhead))
+        ...next.photoUrls.take(1),
+    ];
+    final batch = [item.userId, ...soon].join('\n');
+    if (batch == _preloaded) return;
+    _preloaded = batch;
+    await Future.wait(soon.map(_fetch));
+    if (!mounted || _preloaded != batch) return;
+    await Future.wait(rest.skip(1).map(_fetch));
+  }
+
+  Future<void> _fetch(String url) => precacheImage(
+    ServerImage(url, ref.read(serverImageLoaderProvider)),
+    context,
+    onError: (_, _) {}, // 미리 받기는 덤 — 볼 때 다시 받는다.
+  );
+
+  Future<void> _skip(FeedItem item) async {
+    final notifier = ref.read(feedProvider.notifier);
+    final left = widget.items.length - 1;
+    final skipping = notifier.skip(item);
+    if (left <= _loadMoreAt) notifier.loadMore();
+    final error = await skipping;
+    if (error != null && mounted) {
+      ConfirmDialog.notice(context, errorMessage(L10n.of(context), error));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SwipeDeck<FeedItem>(
+    items: widget.items,
+    idOf: (item) => item.userId,
+    builder: (_, item) => _FeedCard(item: item),
+    onSwiped: _skip,
+  );
+}
+
+/// 한 사람의 카드.
+class _FeedCard extends ConsumerStatefulWidget {
+  const _FeedCard({required this.item});
+
+  final FeedItem item;
+
+  @override
+  ConsumerState<_FeedCard> createState() => _FeedCardState();
+}
+
+class _FeedCardState extends ConsumerState<_FeedCard> {
+  FeedItem get _item => widget.item;
+
+  /// 지금 보고 있는 사진(0부터). 사람마다 카드가 따로라 새 사람은 늘 처음 장부터다.
   int _page = 0;
-  String? _pageOwner;
 
   /// 넘길 수 있는 장수 — **잠긴 장도 센다**(무료는 3번째부터 흐린 안내 장이 된다).
   int _pageCount(FeedItem item) => item.totalPhotos > item.photoUrls.length
@@ -439,33 +523,11 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
     setState(() => _page = (_page + 1) % count);
   }
 
-  /// 볼 수 있는 사진을 미리 받아 둔다 — 누를 때마다 빈 칸이 번쩍이지 않게.
-  void _precache(FeedItem item) {
-    final loader = ref.read(serverImageLoaderProvider);
-    for (final url in item.photoUrls.skip(1)) {
-      precacheImage(
-        ServerImage(url, loader),
-        context,
-        onError: (_, _) {}, // 미리 받기는 덤 — 볼 때 다시 받는다.
-      );
-    }
-  }
-
-  Future<void> _skip() async {
-    // Dismissible이 위젯을 제거한 뒤 async가 이어지므로,
-    // await 이전에 notifier를 확보해 둔다(dispose 후 ref 사용 방지).
-    final notifier = ref.read(feedProvider.notifier);
-    final nearlyEmpty = widget.items.length <= 2;
-
-    final error = await notifier.skip(_item);
-    if (error != null && mounted) _notice(errorMessage(L10n.of(context), error));
-    // 목록이 얼마 안 남으면 다음 페이지를 이어붙인다.
-    if (nearlyEmpty) notifier.loadMore();
-  }
-
   Future<void> _like() async {
     final error = await ref.read(feedProvider.notifier).like(_item);
-    if (error != null && mounted) _notice(errorMessage(L10n.of(context), error));
+    if (error != null && mounted) {
+      _notice(errorMessage(L10n.of(context), error));
+    }
   }
 
   /// 대화 신청 팝업(기획 4-3) — 댓글의 `⋯` 메뉴와 같은 길이다([runChatRequestFlow]).
@@ -480,13 +542,6 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
   Widget build(BuildContext context) {
     final item = _item;
     final photos = item.photoUrls;
-    if (_pageOwner != item.userId) {
-      _pageOwner = item.userId;
-      _page = 0;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _precache(item);
-      });
-    }
     // 서버가 준 것보다 뒤의 장은 **잠긴 장**이다(무료 + 오늘 내 포스트 없음 → 앞 2장만 온다).
     final locked = _page >= photos.length;
     // 메인 사진에는 자기소개, 나머지(잠긴 장도)와 소개를 안 쓴 사람은 관심사(기획서 261228 4-1).
@@ -495,295 +550,289 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
       for (final code in item.interests) ?GardenArt.interestArt[code],
     ];
 
-    return Dismissible(
-      key: ValueKey(item.userId),
-      onDismissed: (_) => _skip(),
-      child: LayoutBuilder(
-        builder: (context, cardBox) => Stack(
-          fit: StackFit.expand,
-          // 앨범패스 외곽선은 여백만큼 **상자 밖으로** 그린다 — 자르면 다시 안으로 들어간다.
-          clipBehavior: Clip.none,
-          children: [
-            // 사진은 **선 안쪽으로 밀어 넣어** 어떤 경우에도 밖으로 못 나가게 한다.
-            Padding(
-              padding: EdgeInsets.all(
-                CardFrame.photoInset(context, item.decorated),
+    return LayoutBuilder(
+      builder: (context, cardBox) => Stack(
+        fit: StackFit.expand,
+        // 앨범패스 외곽선은 여백만큼 **상자 밖으로** 그린다 — 자르면 다시 안으로 들어간다.
+        clipBehavior: Clip.none,
+        children: [
+          // 사진은 **선 안쪽으로 밀어 넣어** 어떤 경우에도 밖으로 못 나가게 한다.
+          Padding(
+            padding: EdgeInsets.all(
+              CardFrame.photoInset(context, item.decorated),
+            ),
+            child: ClipRRect(
+              // 외곽선 그림의 **실측 곡률**에서 밀어 넣은 만큼 뺀 값.
+              // 카드가 세로로 눌린 만큼 자르는 쪽도 같이 눌러야 해 **타원 반경**을 쓴다.
+              borderRadius: CardFrame.clipRadius(
+                context,
+                Size(cardBox.maxWidth, cardBox.maxHeight),
+                item.decorated,
               ),
-              child: ClipRRect(
-                // 외곽선 그림의 **실측 곡률**에서 밀어 넣은 만큼 뺀 값.
-                // 카드가 세로로 눌린 만큼 자르는 쪽도 같이 눌러야 해 **타원 반경**을 쓴다.
-                borderRadius: CardFrame.clipRadius(
-                  context,
-                  Size(cardBox.maxWidth, cardBox.maxHeight),
-                  item.decorated,
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (photos.isEmpty)
-                      const ColoredBox(color: AppColors.surface)
-                    else
-                      GestureDetector(
-                        // ⚠️ opaque가 없으면 **탭이 아예 안 들어온다.** GestureDetector의 기본값은
-                        // deferToChild이고 Image는 자기 자신을 히트테스트하지 않아, 사진 위를 눌러도
-                        // 아무 일이 일어나지 않는다(함정 #38).
-                        behavior: HitTestBehavior.opaque,
-                        // **누르고 뗐을 때만** 사진을 넘긴다(`onTapUp` = tap-up). 어디를 눌러도 다음 장([_nextPage]).
-                        // 이 카드의 좌우 스와이프는 **사람을 넘기는 동작**이라, 손가락이 닿자마자
-                        // 넘기면 스와이프하려던 손짓이 사진을 넘겨 버린다. 탭 인식기는 손가락이
-                        // 조금이라도 밀리면 스스로 물러나므로 두 제스처가 부딪히지 않는다.
-                        onTapUp: (_) => _nextPage(item),
-                        child: locked
-                            ? PhotoLockBackdrop(mainPhotoUrl: photos.first)
-                            : AuthedImage(url: photos[_page]),
-                      ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (photos.isEmpty)
+                    const ColoredBox(color: AppColors.surface)
+                  else
+                    GestureDetector(
+                      // ⚠️ opaque가 없으면 **탭이 아예 안 들어온다.** GestureDetector의 기본값은
+                      // deferToChild이고 Image는 자기 자신을 히트테스트하지 않아, 사진 위를 눌러도
+                      // 아무 일이 일어나지 않는다(함정 #38).
+                      behavior: HitTestBehavior.opaque,
+                      // **누르고 뗐을 때만** 사진을 넘긴다(`onTapUp` = tap-up). 어디를 눌러도 다음 장([_nextPage]).
+                      // 이 카드의 좌우 스와이프는 **사람을 넘기는 동작**이라, 손가락이 닿자마자
+                      // 넘기면 스와이프하려던 손짓이 사진을 넘겨 버린다. 탭 인식기는 손가락이
+                      // 조금이라도 밀리면 스스로 물러나므로 두 제스처가 부딪히지 않는다.
+                      onTapUp: (_) => _nextPage(item),
+                      child: locked
+                          ? PhotoLockBackdrop(mainPhotoUrl: photos.first)
+                          : AuthedImage(url: photos[_page]),
+                    ),
 
-                    // 가독성 스크림.
-                    //
-                    // ⚠️ **IgnorePointer가 반드시 있어야 한다.** `DecoratedBox`는 자기 자신을
-                    // 히트테스트하고(`RenderDecoratedBox.hitTestSelf` → `BoxDecoration.hitTest`는
-                    // 사각형 안이면 true), 이게 카드 전체를 덮고 있어서 **아래 사진의 탭을 전부
-                    // 먹어 버린다.** 좌우로 넘겨 보는 기능이 그동안 조용히 죽어 있던 원인이다(함정 #38).
-                    const IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(0x99000000),
-                              Color(0x00000000),
-                              Color(0x00000000),
-                              Color(0xE6000000),
-                            ],
-                            stops: [0.0, 0.22, 0.5, 1.0],
-                          ),
+                  // 가독성 스크림.
+                  //
+                  // ⚠️ **IgnorePointer가 반드시 있어야 한다.** `DecoratedBox`는 자기 자신을
+                  // 히트테스트하고(`RenderDecoratedBox.hitTestSelf` → `BoxDecoration.hitTest`는
+                  // 사각형 안이면 true), 이게 카드 전체를 덮고 있어서 **아래 사진의 탭을 전부
+                  // 먹어 버린다.** 좌우로 넘겨 보는 기능이 그동안 조용히 죽어 있던 원인이다(함정 #38).
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0x99000000),
+                            Color(0x00000000),
+                            Color(0x00000000),
+                            Color(0xE6000000),
+                          ],
+                          stops: [0.0, 0.22, 0.5, 1.0],
                         ),
                       ),
                     ),
+                  ),
 
-                    // 잠긴 장(3번째부터)이면 안내 + [새 사진 등록하기]. 이름·좋아요 줄은 그대로 위에 남는다.
-                    if (locked && photos.isNotEmpty) const PhotoLockGuide(),
+                  // 잠긴 장(3번째부터)이면 안내 + [새 사진 등록하기]. 이름·좋아요 줄은 그대로 위에 남는다.
+                  if (locked && photos.isNotEmpty) const PhotoLockGuide(),
 
-                    // 상단: 이름 · 국기 · PICK · ON · NEW (+ 아래 줄에 활동 지역)
-                    Positioned(
-                      top: 16,
-                      left: 16,
-                      // 장수 표기(카드 위에 따로 그린다)와 겹치지 않게 그 자리까지 비운다.
-                      right: _pageCount(item) > 1
-                          ? cardBox.maxWidth -
-                                GardenArt.pageCountAt.dx *
-                                    DesignCanvas.scaleOf(context)
-                          : 16,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        [
-                                          item.nickname,
-                                          if (item.age != null) '${item.age}',
-                                        ].join(' '),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                  // 상단: 이름 · 국기 · PICK · ON · NEW (+ 아래 줄에 활동 지역)
+                  Positioned(
+                    top: 16,
+                    left: 16,
+                    // 장수 표기(카드 위에 따로 그린다)와 겹치지 않게 그 자리까지 비운다.
+                    right: _pageCount(item) > 1
+                        ? cardBox.maxWidth -
+                              GardenArt.pageCountAt.dx *
+                                  DesignCanvas.scaleOf(context)
+                        : 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      [
+                                        item.nickname,
+                                        if (item.age != null) '${item.age}',
+                                      ].join(' '),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w800,
                                       ),
                                     ),
-                                    // 국기 — 한·일은 시안 그림(2026-09-14에 일장기도 받았다).
-                                    // 그 밖의 나라는 이모지로 둔다(기기마다 모양이 다르지만 그림이 없다).
-                                    if (item.flag.isNotEmpty) ...[
-                                      const SizedBox(width: 8),
-                                      if (GardenArt.flagOf(item.country)
-                                          case final flag?)
-                                        ArtImage(
-                                          flag,
-                                          width: GardenArt.flagSize.width,
-                                          height: GardenArt.flagSize.height,
-                                        )
-                                      else
-                                        Text(
-                                          item.flag,
-                                          style: const TextStyle(fontSize: 20),
-                                        ),
-                                    ],
-                                    if (item.pick) ...[
-                                      const SizedBox(width: 8),
-                                      const ArtImage(
-                                        GardenArt.badgePick,
-                                        width: 144,
-                                        height: 71,
-                                      ),
-                                    ],
-                                    // 접속 중 — 그림 `● ON`(2026-12-01). 시안의 오른쪽 위 자리는 `1/9`가 쓴다.
-                                    if (item.online) ...[
-                                      const SizedBox(width: 8),
-                                      ArtImage(
-                                        GardenArt.badgeOnline,
-                                        width: GardenArt.badgeOnlineSize.width,
-                                        height:
-                                            GardenArt.badgeOnlineSize.height,
-                                      ),
-                                    ],
-                                    // 가입 7일 이내 — 그림 `NEW`(12-09 164×73). 시안에 자리가 없어 ON 뒤.
-                                    if (item.newUser) ...[
-                                      const SizedBox(width: 8),
-                                      ArtImage(
-                                        GardenArt.badgeNew,
-                                        width: GardenArt.badgeNewSize.width,
-                                        height: GardenArt.badgeNewSize.height,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          // 활동 지역(기획 §2-5) — 있는 사람만. 코드는 서버가, 문구는 여기서.
-                          // 핀 아이콘 없이 **흰 글자만**, 이름 아래 한 줄(기획 수정 2026-10-04).
-                          if (item.region != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                ProfileCatalog.regionLabel(
-                                  L10n.of(context),
-                                  item.region!,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-
-                    // 하단: 자기소개(메인 사진) 또는 관심사 + 좋아요/댓글/대화 신청
-                    Positioned(
-                      left: 20,
-                      right: 20,
-                      bottom: 20,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (intro != null)
-                            Padding(
-                              // 시안의 글은 아이콘 줄(왼쪽 20)보다 조금 안쪽에서 시작한다.
-                              padding: EdgeInsets.only(
-                                left: math.max(
-                                  0,
-                                  GardenArt.introLeft *
-                                          DesignCanvas.scaleOf(context) -
-                                      20,
-                                ),
-                              ),
-                              child: CardIntro(
-                                intro: intro,
-                                onDetail: () =>
-                                    showProfileView(context, item.userId),
-                                onTap: () => _nextPage(item),
-                              ),
-                            )
-                          // 관심사 — **그림이 있는 것만** 보인다(기획 수정 2026-10-04).
-                          // 그림이 온 건 아직 `영화` 한 장이라 대부분의 카드는 이 줄이 비어 있다.
-                          // 그림이 오면 `GardenArt.interestArt`에 한 줄 넣으면 저절로 나타난다.
-                          else if (interestArts.isNotEmpty) ...[
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                for (final art in interestArts)
-                                  ArtImage(
-                                    art,
-                                    width: GardenArt.interestSize.width,
-                                    height: GardenArt.interestSize.height,
                                   ),
-                              ],
+                                  // 국기 — 한·일은 시안 그림(2026-09-14에 일장기도 받았다).
+                                  // 그 밖의 나라는 이모지로 둔다(기기마다 모양이 다르지만 그림이 없다).
+                                  if (item.flag.isNotEmpty) ...[
+                                    const SizedBox(width: 8),
+                                    if (GardenArt.flagOf(item.country)
+                                        case final flag?)
+                                      ArtImage(
+                                        flag,
+                                        width: GardenArt.flagSize.width,
+                                        height: GardenArt.flagSize.height,
+                                      )
+                                    else
+                                      Text(
+                                        item.flag,
+                                        style: const TextStyle(fontSize: 20),
+                                      ),
+                                  ],
+                                  if (item.pick) ...[
+                                    const SizedBox(width: 8),
+                                    const ArtImage(
+                                      GardenArt.badgePick,
+                                      width: 144,
+                                      height: 71,
+                                    ),
+                                  ],
+                                  // 접속 중 — 그림 `● ON`(2026-12-01). 시안의 오른쪽 위 자리는 `1/9`가 쓴다.
+                                  if (item.online) ...[
+                                    const SizedBox(width: 8),
+                                    ArtImage(
+                                      GardenArt.badgeOnline,
+                                      width: GardenArt.badgeOnlineSize.width,
+                                      height: GardenArt.badgeOnlineSize.height,
+                                    ),
+                                  ],
+                                  // 가입 7일 이내 — 그림 `NEW`(12-09 164×73). 시안에 자리가 없어 ON 뒤.
+                                  if (item.newUser) ...[
+                                    const SizedBox(width: 8),
+                                    ArtImage(
+                                      GardenArt.badgeNew,
+                                      width: GardenArt.badgeNewSize.width,
+                                      height: GardenArt.badgeNewSize.height,
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 16),
                           ],
-                          Row(
+                        ),
+                        // 활동 지역(기획 §2-5) — 있는 사람만. 코드는 서버가, 문구는 여기서.
+                        // 핀 아이콘 없이 **흰 글자만**, 이름 아래 한 줄(기획 수정 2026-10-04).
+                        if (item.region != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              ProfileCatalog.regionLabel(
+                                L10n.of(context),
+                                item.region!,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // 하단: 자기소개(메인 사진) 또는 관심사 + 좋아요/댓글/대화 신청
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 20,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (intro != null)
+                          Padding(
+                            // 시안의 글은 아이콘 줄(왼쪽 20)보다 조금 안쪽에서 시작한다.
+                            padding: EdgeInsets.only(
+                              left: math.max(
+                                0,
+                                GardenArt.introLeft *
+                                        DesignCanvas.scaleOf(context) -
+                                    20,
+                              ),
+                            ),
+                            child: CardIntro(
+                              intro: intro,
+                              onDetail: () =>
+                                  showProfileView(context, item.userId),
+                              onTap: () => _nextPage(item),
+                            ),
+                          )
+                        // 관심사 — **그림이 있는 것만** 보인다(기획 수정 2026-10-04).
+                        // 그림이 온 건 아직 `영화` 한 장이라 대부분의 카드는 이 줄이 비어 있다.
+                        // 그림이 오면 `GardenArt.interestArt`에 한 줄 넣으면 저절로 나타난다.
+                        else if (interestArts.isNotEmpty) ...[
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
                             children: [
-                              _ArtCount(
-                                asset: GardenArt.iconHeart,
-                                width: 72,
-                                height: 67,
-                                label: '${item.likes}',
-                                // 하루 한 번 — 이미 눌렀으면 흐려지고 다시 눌러도 늘지 않는다.
-                                done: item.likedByMe,
-                                onTap: _like,
-                              ),
-                              const SizedBox(width: 20),
-                              _ArtCount(
-                                asset: GardenArt.iconComment,
-                                width: GardenArt.iconCommentSize.width,
-                                height: GardenArt.iconCommentSize.height,
-                                label: '${item.comments}',
-                                onTap: () =>
-                                    showPostCommentsSheet(context, item),
-                              ),
-                              const Spacer(),
-                              // 대화 신청 — 100자 메시지를 적어 보낸다(기획서 4-3)
-                              GestureDetector(
-                                onTap: () => _requestChat(item),
-                                child: const ArtImage(
-                                  GardenArt.btnChatRequest,
-                                  width: 144,
-                                  height: 145,
+                              for (final art in interestArts)
+                                ArtImage(
+                                  art,
+                                  width: GardenArt.interestSize.width,
+                                  height: GardenArt.interestSize.height,
                                 ),
-                              ),
                             ],
                           ),
+                          const SizedBox(height: 16),
                         ],
-                      ),
+                        Row(
+                          children: [
+                            _ArtCount(
+                              asset: GardenArt.iconHeart,
+                              width: 72,
+                              height: 67,
+                              label: '${item.likes}',
+                              // 하루 한 번 — 이미 눌렀으면 흐려지고 다시 눌러도 늘지 않는다.
+                              done: item.likedByMe,
+                              onTap: _like,
+                            ),
+                            const SizedBox(width: 20),
+                            _ArtCount(
+                              asset: GardenArt.iconComment,
+                              width: GardenArt.iconCommentSize.width,
+                              height: GardenArt.iconCommentSize.height,
+                              label: '${item.comments}',
+                              onTap: () => showPostCommentsSheet(context, item),
+                            ),
+                            const Spacer(),
+                            // 대화 신청 — 100자 메시지를 적어 보낸다(기획서 4-3)
+                            GestureDetector(
+                              onTap: () => _requestChat(item),
+                              child: const ArtImage(
+                                GardenArt.btnChatRequest,
+                                width: 144,
+                                height: 145,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+          ),
 
-            // 카드 외곽선 — 클립 **바깥**에 얹어야 모서리가 안 깎인다.
-            // 앨범 패스·프라임을 가진 사람의 포스트는 **무지개빛**이다(기획 화면 26·29).
-            CardFrame(decorated: item.decorated),
+          // 카드 외곽선 — 클립 **바깥**에 얹어야 모서리가 안 깎인다.
+          // 앨범 패스·프라임을 가진 사람의 포스트는 **무지개빛**이다(기획 화면 26·29).
+          CardFrame(decorated: item.decorated),
 
-            // 몇 장째인지(`1/9`) — **포스트 카드와 같은 크기·자리**(사용자 2026-11-15, `PostArt.countAt`·`countFontSize`).
-            // 두 카드는 자리·폭이 같아(23, 475 ~ 1055) 카드 기준 좌표를 그대로 쓴다. 함께 맞출 것.
-            //
-            // **잠겨 있어도 전체 장수는 알린다** — 몇 장이 더 있는지 보여야
-            // 눌러 볼 마음이 생기고, 그게 사진 등록을 유도하는 장치다.
-            // 글자는 탭을 사진으로 흘려보낸다(눌러도 다음 장).
-            if (_pageCount(item) > 1)
-              Positioned(
-                left: GardenArt.pageCountAt.dx * DesignCanvas.scaleOf(context),
-                top: GardenArt.pageCountAt.dy * DesignCanvas.scaleOf(context),
-                child: IgnorePointer(
-                  child: Text(
-                    '${_page + 1}/${_pageCount(item)}',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize:
-                          GardenArt.pageCountFontSize *
-                          DesignCanvas.scaleOf(context),
-                      fontWeight: FontWeight.w800,
-                      height: 1.0,
-                    ),
+          // 몇 장째인지(`1/9`) — **포스트 카드와 같은 크기·자리**(사용자 2026-11-15, `PostArt.countAt`·`countFontSize`).
+          // 두 카드는 자리·폭이 같아(23, 475 ~ 1055) 카드 기준 좌표를 그대로 쓴다. 함께 맞출 것.
+          //
+          // **잠겨 있어도 전체 장수는 알린다** — 몇 장이 더 있는지 보여야
+          // 눌러 볼 마음이 생기고, 그게 사진 등록을 유도하는 장치다.
+          // 글자는 탭을 사진으로 흘려보낸다(눌러도 다음 장).
+          if (_pageCount(item) > 1)
+            Positioned(
+              left: GardenArt.pageCountAt.dx * DesignCanvas.scaleOf(context),
+              top: GardenArt.pageCountAt.dy * DesignCanvas.scaleOf(context),
+              child: IgnorePointer(
+                child: Text(
+                  '${_page + 1}/${_pageCount(item)}',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize:
+                        GardenArt.pageCountFontSize *
+                        DesignCanvas.scaleOf(context),
+                    fontWeight: FontWeight.w800,
+                    height: 1.0,
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
