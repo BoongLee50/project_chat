@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
 import 'package:project_chat/shared/widgets/confirm_dialog.dart';
+import 'package:project_chat/shared/widgets/popup_parts.dart';
 
 /// 공용 확인 팝업(그래픽 소스 `팝업창`, 2026-11-28) — [네]/[아니요] 두 버튼 · [확인] 한 버튼 · 한·일 문구.
 void main() {
@@ -148,28 +149,53 @@ void main() {
     expect(find.text('제목'), findsOneWidget);
   });
 
-  // 수정사항 2026-12-24: 거주 지역 고르기처럼 아래에서 올라오는 시트.
-  testWidgets('화면 폭을 다 쓰고 아래에 붙는다 — 높이는 글을 따라간다', (t) async {
-    Rect sheet() => t.getRect(find.byKey(ConfirmDialog.cardKey));
+  // 수정사항 20261231: 다시 가운데로.
+  testWidgets('화면 한가운데의 카드 — 높이는 글을 따라간다', (t) async {
+    Rect sheet() => t.getRect(find.byKey(popupCardKey));
     final screen = const Size(1080, 2400) / 2.625;
     await pumpHost(t, 'ko', (c) => ConfirmDialog.alert(c, 'x'));
     final short = sheet();
-    expect(short.width, closeTo(screen.width, 0.1));
-    expect(short.bottom, closeTo(screen.height, 0.1));
+    expect(short.width * 2.625, closeTo(PopupCanvas.width * popupScale, 0.5));
+    expect((short.center - screen.center(Offset.zero)).distance, lessThan(0.5));
     await t.tap(find.text('확인'));
     await t.pumpAndSettle();
     await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, '한 줄\n두 줄\n세 줄', title: 't'));
     expect(sheet().height, greaterThan(short.height));
+    expect((sheet().center - screen.center(Offset.zero)).distance, lessThan(0.5));
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('아래로 끌어내리면 닫힌다 — 답은 false', (t) async {
-    bool? result;
-    await pumpHost(t, 'ko', (c) async => result = await ConfirmDialog.show(c, 'q', title: 't'));
-    await t.fling(find.text('t'), const Offset(0, 400), 1500);
+  testWidgets('가운데에서 펼쳐지고, 닫을 때 작아지며 사라진다', (t) async {
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q', title: 't'));
+    final card = find.byKey(popupCardKey);
+    final full = t.getRect(card);
+    await t.tap(find.text('네'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 120));
+    final closing = t.getRect(card);
+    expect(closing.width, lessThan(full.width * 0.95));
+    expect((closing.center - full.center).distance, lessThan(0.5));
     await t.pumpAndSettle();
-    expect(find.byKey(ConfirmDialog.cardKey), findsNothing);
-    expect(result, isFalse);
+    expect(card, findsNothing);
+
+    await t.tap(find.text('open'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 40));
+    final opening = t.getRect(card);
+    expect(opening.width, lessThan(full.width * 0.95));
+    expect((opening.center - full.center).distance, lessThan(0.5));
+    await t.pumpAndSettle();
+    expect(t.getRect(card), full);
+  });
+
+  testWidgets('자판이 떠 있으면 남은 자리의 가운데', (t) async {
+    await pumpHost(t, 'ko', (c) => ConfirmDialog.show(c, 'q', title: 't'));
+    t.view.viewInsets = const FakeViewPadding(bottom: 880);
+    addTearDown(t.view.resetViewInsets);
+    await t.pumpAndSettle();
+    final card = t.getRect(find.byKey(popupCardKey));
+    expect(card.bottom, lessThan((2400 - 880) / 2.625));
+    expect(card.top, greaterThan(0));
   });
 
   testWidgets('본문이 길어도 넘치지 않는다(글만 줄어든다)', (t) async {

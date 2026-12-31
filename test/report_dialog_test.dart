@@ -11,6 +11,7 @@ import 'package:project_chat/features/moderation/presentation/widgets/block_dial
 import 'package:project_chat/features/moderation/presentation/widgets/report_dialog.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
 import 'package:project_chat/shared/widgets/confirm_dialog.dart';
+import 'package:project_chat/shared/widgets/popup_parts.dart';
 
 /// 서버로 보내지 않고 무엇을 보내려 했는지만 적는다.
 class _FakeActions implements ModerationActions {
@@ -66,15 +67,15 @@ void main() {
   }
 
   for (final lang in ['ko', 'ja']) {
-    testWidgets('신고 팝업: 화면 아래에 붙는다 · 이유 여섯 ($lang)', (tester) async {
+    testWidgets('신고 팝업: 화면 가운데 · 이유 여섯 ($lang)', (tester) async {
       final ctx = await open(tester, lang);
       final l10n = L10n.of(ctx);
       ReportDialog.show(ctx, targetUserId: 'u1');
       await tester.pumpAndSettle();
 
-      final sheet = tester.getRect(find.byType(BottomSheet));
-      expect(sheet.bottom, 2640);
-      expect(sheet.width, 1080);
+      final popup = tester.getRect(find.byKey(popupCardKey));
+      expect(popup.center.dx, closeTo(540, 1));
+      expect(popup.center.dy, closeTo(1320, 1));
       expect(ReportReason.values, hasLength(6));
       for (final r in ReportReason.values) {
         expect(find.text(r.label(l10n)), findsOneWidget);
@@ -82,7 +83,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('두 문단 확인 팝업 — 화면 아래에 붙고 [아니요]면 false ($lang)', (tester) async {
+    testWidgets('두 문단 확인 팝업 — 화면 가운데에 뜨고 [아니요]면 false ($lang)', (tester) async {
       final ctx = await open(tester, lang);
       final l10n = L10n.of(ctx);
       for (final (title, text) in [
@@ -92,7 +93,8 @@ void main() {
         final answer = ConfirmDialog.show(ctx, text, title: title);
         await tester.pumpAndSettle();
         final card = tester.getRect(find.byKey(ConfirmDialog.cardKey));
-        expect(card.bottom, tester.getRect(find.byType(MaterialApp)).bottom);
+        final screen = tester.getRect(find.byType(MaterialApp));
+        expect((card.center - screen.center).distance, lessThan(1));
         expect(find.text(title), findsWidgets);
         expect(tester.takeException(), isNull);
         await tester.tap(find.text(l10n.commonNo));

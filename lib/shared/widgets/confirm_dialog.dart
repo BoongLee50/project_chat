@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../core/util/korean_wrap.dart';
@@ -9,12 +7,11 @@ import 'popup_parts.dart';
 
 /// 🪟 **공용 확인 팝업** — 이 앱의 "묻고 답 받는" 팝업은 전부 이것 하나로 띄운다(사용자 2026-11-28).
 ///
-/// 🔁 **아래에서 올라오는 시트**다(수정사항 2026-12-24 — "거주지역 선택하는 부분에서처럼 작동하게, 레이아웃과 기능 자체를 변경").
-/// 화면 폭을 다 쓰는 흰 판 · 둥근 윗모서리 — [거주 지역]·[프로필 사진 추가](`PhotoPickSheet`)와 같은 모양이고,
-/// **바깥을 누르거나 아래로 끌어내리면** 닫힌다. 높이는 글 길이를 따라간다(예전의 고정 카드 그림은 쓰지 않는다).
+/// 🔁 **화면 가운데의 흰 카드**다([showPopup] — 수정사항 20261231). 바깥을 누르거나 뒤로 가면 닫힌다.
+/// 높이는 글 길이를 따라간다.
 ///
 /// - [show] — **[네] / [아니요] 두 버튼**. 위가 검은 [네], 아래가 흰 [아니요]. [네]면 `true`,
-///   [아니요]·바깥 누름·끌어내림·뒤로 가기면 `false`.
+///   [아니요]·바깥 누름·뒤로 가기면 `false`.
 /// - [alert] — **[확인] 한 버튼**(검은 버튼). 알리기만 할 때.
 /// - [notice] — **안내 메시지**(예전의 토스트). 수정사항 12-23 *"팝업창의 확인 메세지 양식 적용"* ·
 ///   사용자 2026-12-24 *"모두 바꾸기"* — 스낵바는 이제 쓰지 않는다. 모양은 [alert]와 같다.
@@ -41,9 +38,9 @@ class ConfirmDialog {
     String? noLabel,
   }) async {
     final l10n = L10n.of(context);
-    final ok = await showPopupSheet<bool>(
+    final ok = await showPopup<bool>(
       context,
-      (ctx) => _PopupSheet(
+      (ctx) => _PopupBody(
         title: title,
         message: message,
         buttons: [
@@ -69,9 +66,9 @@ class ConfirmDialog {
     String? okLabel,
   }) {
     final l10n = L10n.of(context);
-    return showPopupSheet<void>(
+    return showPopup<void>(
       context,
-      (ctx) => _PopupSheet(
+      (ctx) => _PopupBody(
         title: title,
         message: message,
         buttons: [
@@ -102,13 +99,13 @@ class ConfirmDialog {
     }
     final text = _noticeText = ValueNotifier(message);
     final l10n = L10n.of(context);
-    return _noticeClosed = showPopupSheet<void>(
+    return _noticeClosed = showPopup<void>(
       context,
       (ctx) => _NoticeScope(
         onGone: () => _forgetNotice(text),
         child: ValueListenableBuilder<String>(
           valueListenable: text,
-          builder: (_, value, _) => _PopupSheet(
+          builder: (_, value, _) => _PopupBody(
             title: null,
             message: value,
             buttons: [
@@ -150,8 +147,8 @@ class _NoticeScopeState extends State<_NoticeScope> {
   Widget build(BuildContext context) => widget.child;
 }
 
-class _PopupSheet extends StatelessWidget {
-  const _PopupSheet({
+class _PopupBody extends StatelessWidget {
+  const _PopupBody({
     required this.title,
     required this.message,
     required this.buttons,
@@ -164,9 +161,6 @@ class _PopupSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     double px(double v) => DesignCanvas.px(context, v * popupScale);
-    final media = MediaQuery.of(context);
-    // 글을 치다가 뜨면 자판이 내려가는 동안에도 가리지 않게.
-    final bottom = math.max(media.viewInsets.bottom, media.viewPadding.bottom);
     final body = TextStyle(
       color: PopupColors.message,
       fontSize: px(58),
@@ -198,9 +192,9 @@ class _PopupSheet extends StatelessWidget {
 
     return SizedBox(
       key: ConfirmDialog.cardKey,
-      width: double.infinity,
+      width: px(PopupCanvas.width),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(0, px(86), 0, DesignCanvas.px(context, 70) + bottom),
+        padding: EdgeInsets.only(top: px(86), bottom: px(PopupCanvas.bottomGap)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

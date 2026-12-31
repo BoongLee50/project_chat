@@ -34,8 +34,7 @@ class PopupPerson {
 /// 👤 **얼굴 + 메시지 팝업** — 친구 신청 · 친구 수락 · 대화 신청 · 대화 요청 수락 넷이 쓰는 공용 틀.
 ///
 /// 그래픽 소스 `팝업창`의 네 폴더(2026-12-16)는 골격이 픽셀까지 같고 **글자만 다르다.**
-/// 🔁 2026-12-24부터 카드가 아니라 **아래에서 올라오는 시트**([showPopupSheet])다 — 얼굴·글·칸의 크기와
-/// 가로 자리는 시안 그대로, 세로는 버튼 사이만 좁혔다.
+/// 🔁 **화면 가운데의 흰 카드**([showPopup])다 — 얼굴·글·칸의 자리는 시안 그대로, 세로는 버튼 사이만 좁혔다.
 ///
 /// - [compose] — 한마디를 **써서 보내는** 쪽(친구 신청 · 대화 신청)
 /// - [incoming] — 받은 한마디를 **보고 답하는** 쪽(친구 수락 · 대화 요청 수락)
@@ -63,7 +62,7 @@ class PersonPopup {
     String? highlight,
     int maxLength = RequestMessageInput.defaultMax,
   }) =>
-      showPopupSheet<String>(
+      showPopup<String>(
         context,
         (_) => _ComposeCard(
           person: person,
@@ -91,7 +90,7 @@ class PersonPopup {
     required String declineLabel,
     String? highlight,
   }) =>
-      showPopupSheet<bool>(
+      showPopup<bool>(
         context,
         (ctx) => _PersonCard(
           person: person,
@@ -280,8 +279,6 @@ class _PersonCard extends StatelessWidget {
 
     return PopupCanvas(
       height: _whiteTop + PopupButton.height,
-      // 자판이 올라와도 검은 버튼까지는 보인다.
-      keepVisible: _blackTop + PopupButton.height,
       child: Stack(
         key: PersonPopup.cardKey,
         children: [

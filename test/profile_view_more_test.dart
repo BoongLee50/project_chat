@@ -25,6 +25,7 @@ import 'package:project_chat/features/profile/data/models/me_profile.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
 import 'package:project_chat/shared/widgets/design_canvas.dart';
 import 'package:project_chat/shared/widgets/person_face.dart';
+import 'package:project_chat/shared/widgets/popup_parts.dart';
 
 /// 한마디 하나(글쓴이 u1)와 댓글 하나(u2).
 class _Daily extends Fake implements DailyApi {
@@ -188,7 +189,7 @@ void main() {
     await t.pumpAndSettle();
     expect(gone, isTrue);
     expect(find.text('첫 화면'), findsOneWidget);
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byKey(popupCardKey), findsNothing);
   });
 
   testWidgets('신고도 같다', (t) async {
@@ -334,7 +335,7 @@ void main() {
       await t.tap(find.text(l10n.commonConfirm));
       await t.pumpAndSettle();
       expect(result, isTrue);
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byKey(popupCardKey), findsNothing);
 
       bool? answer;
       runIncomingFriendRequestFlow(

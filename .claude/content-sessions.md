@@ -166,19 +166,19 @@
 - 🚨 **문구의 정본**(사용자 2026-11-28): **UI에 나오는 글(시안에 보이는 글)은 UI 시안**, **안내 메시지·팝업에 나오는 글은 기획서**가 맞다.
   사용자가 따로 지정한 문구가 있으면 그것이 우선이다(신뢰 순서 §3 그대로). 기획서 문구에 **오타**가 있으면 고쳐 넣고 기록한다(예: 261128 MSG10 "10자 미만" → "이내").
 - 🚨 **안내 메시지는 전부 [확인] 팝업**(사용자 2026-12-24 *"모두 바꾸기"* · `수정사항` 12-23 `<시스템 메세지>` *"팝업창의 확인 메세지 양식 적용"* — 2026-11-28 "알림은 토스트"를 덮었다). **스낵바(`showSnackBar`)를 새로 쓰지 말 것.**
-  막힌 이유 · 오류 · "저장했어요"는 `ConfirmDialog.notice(context, 문구)` 한 줄이다(아래 시트, 한 번에 하나만 — 떠 있으면 글만 바뀐다). "이대로 진행할까요?"처럼 답을 받는 것은 `ConfirmDialog.show`.
+  막힌 이유 · 오류 · "저장했어요"는 `ConfirmDialog.notice(context, 문구)` 한 줄이다(가운데 팝업, 한 번에 하나만 — 떠 있으면 글만 바뀐다). "이대로 진행할까요?"처럼 답을 받는 것은 `ConfirmDialog.show`.
   · ⚠️ 토스트와 달리 **화면 위의 창**이라, 띄우고 바로 `Navigator.pop()`하면 화면이 아니라 안내가 닫힌다 → `await`한 뒤 닫거나, 먼저 닫고 `navigator.context`로 띄운다(예: 채팅창 `_leaveWith`).
 - 🚨 **기기 언어가 곧 "어느 나라에서 접근했나"다**(사용자 2026-11-21) — 한국어 기기는 한국(카카오 로그인 · 한국어 그림·글자), **그 밖은 전부 일본**(라인 로그인 · 일본어). 지원하지 않는 기기 언어의 **기본값은 일본어**(`app.dart` `localeResolutionCallback`, 예전엔 한국어). 사용자가 프로필에서 고르는 거주 국가(`users.country`)와는 **다른 것**이다. 에뮬에서 한국어로 보려면 앱 언어를 ko로(07 §4 2026-11-21 [프로필])
   - 📌 **예정 — 프로필에 [언어 변경]**(사용자 2026-11-21, 아직 안 만듦): 거주 국가 선택과 **다른 것**으로, 앱을 내가 원하는 언어(**한국어 · 일본어**)로 정한다. 바꾸면 **타이틀 화면으로 돌아가** 그림·글자를 모두 그 언어로 다시 그린다. 고른 언어는 기기 언어보다 우선한다 — `app.dart`가 비워 둔 `locale` 자리에 넣으면 되고(앱에 저장해 다음 실행에도 유지), 타이틀 버튼(카카오/라인)도 이 언어를 따른다. 에뮬의 "앱별 언어"(`set-app-locales`)와 같은 효과를 앱 안에서 내는 것이다.
 - 🖼 **서버 사진은 `AuthedImage` 하나로**(2026-12-24) — 토큰 갱신·폰 저장을 거기서 한다. `Image.network`로 부르면 60분 뒤 안 뜬다. 올릴 사진은 `PhotoCropScreen`(JPEG, `jpegContentType`). **사진 없는 사람**은 `PersonFace`·`NoPhotoPanel`(`shared/widgets/person_face.dart`).
-- 🪟 (12-24부터 **아래에서 올라오는 시트** — 바깥 누름·끌어내림으로 닫힘) **확인 팝업은 공용 `ConfirmDialog` 하나**(사용자 2026-11-28 · 그래픽 소스 `팝업창`) — `lib/shared/widgets/confirm_dialog.dart`.
+- 🪟 (수정사항 20261231부터 **화면 가운데의 카드** — 바깥 누름·뒤로 가기로 닫힘) **확인 팝업은 공용 `ConfirmDialog` 하나**(사용자 2026-11-28 · 그래픽 소스 `팝업창`) — `lib/shared/widgets/confirm_dialog.dart`.
   - **두 버튼** `ConfirmDialog.show(context, 본문, title: 제목)` → 위 검은 **[네]** / 아래 흰 **[아니요]**, [네]면 `true`(아니요·바깥·뒤로는 `false`)
   - **한 버튼** `ConfirmDialog.alert(context, 본문, title: 제목)` → 검은 **[확인]** 하나(알리기만)
-  - 🔁 (수정사항 2026-12-24) 카드 그림(942×1059 · 942×602)은 확인 팝업에서 **더 쓰지 않는다** — 폭 전체 흰 시트, 높이는 글 길이, 글이 너무 길면 글만 줄어든다. 버튼 틀 그림 둘(`button_popup_black.png`·`_white.png`, **글자 없음**)은 그대로고 글자는 전부 폰트다.
+  - 🔁 (수정사항 2026-12-24) 카드 그림(942×1059 · 942×602)은 확인 팝업에서 **더 쓰지 않는다** — 무늬 없는 흰 카드, 높이는 글 길이, 글이 너무 길면 글만 줄어든다. 버튼 틀 그림 둘(`button_popup_black.png`·`_white.png`, **글자 없음**)은 그대로고 글자는 전부 폰트다.
     버튼 기본 이름 `commonYes`·`commonNo`·`commonConfirm`(네·아니요·확인 / はい·いいえ·確認). 상황에 맞는 이름은 `yesLabel`·`noLabel`·`okLabel`로 — **그 문구도 ko·ja 둘 다 ARB에.**
   - 🆕 **얼굴 + 메시지 팝업은 `PersonPopup`**(2026-12-17, `lib/shared/widgets/person_popup.dart`) — 친구 신청·수락 · 대화 신청·대화 요청 수락이 함께 쓴다. 따로 그리지 말 것.
     `PersonPopup.compose(...)` → 쓴 글(빈 글자일 수 있음), 닫으면 `null` · `PersonPopup.incoming(...)` → [수락] `true` / 흰 버튼 `false` / **바깥·뒤로는 `null`(거절로 다루지 말 것)**. 상대는 `PopupPerson(nickname, age, region: ProfileCatalog.regionLabel(…), photoUrl, female)`, 글자는 부르는 쪽이 ARB(ko·ja)에서.
-  - 🔁 (사용자 2026-12-24 "모두 바꿔줘") **확인·신고·신청 팝업은 전부 아래에서 올라오는 시트**다. 🚨 (사용자 2026-12-31) **예외 없이 전부** — 신고·차단 같은 `⋯` 메뉴와 상점 팝업도 아래에서 올라온다. 시안이 가운데에 그려져 있어도 아래로(아직 안 바뀐 곳은 09 §0) — `popup_parts.dart`의 **`showPopupSheet`**로 띄우고, 자리가 정해진 내용은 **`PopupCanvas(height: 내용높이, keepVisible: 자판 위에 남길 아랫변)`**, 버튼은 `PopupButton.black/.white`. 카드 `PopupFrame`은 없앴다. 바깥 누름·끌어내림은 `null`(거절 아님). **`⋯` 같은 메뉴는 `menu_sheet.dart`의 `showMenuSheet`**(줄 = `MenuSheetItem(값, 글자, art: MenuArt.…)`, 그림이 없는 줄은 `icon:`) — `PopupMenuButton`을 새로 쓰지 말 것. 신고·차단의 **완료 팝업은 각 `show`가 띄우니** 부른 화면은 닫기만 한다.
+  - 🔁 (수정사항 20261231 · 사용자 "가운데로 바꿔줘") **팝업(확인·안내·신고·신청·상점)은 화면 가운데에서 펼쳐지고, 닫으면 작아지며 사라진다** — `popup_parts.dart`의 **`showPopup`**으로 띄운다. **아래에서 올라오는 것은 고르는 목록뿐**: `⋯` 메뉴(`showPopupSheet`를 쓰는 `showMenuSheet`)·댓글 창·사진 추가·거주 지역. 자리가 정해진 내용은 **`PopupCanvas(height: 내용높이)`**(자판이 올라오면 남은 자리 가운데로 옮기고 모자라면 줄인다), 버튼은 `PopupButton.black/.white`. 바깥 누름·뒤로 가기는 `null`(거절 아님). **`⋯` 같은 메뉴는 `menu_sheet.dart`의 `showMenuSheet`**(줄 = `MenuSheetItem(값, 글자, art: MenuArt.…)`, 그림이 없는 줄은 `icon:`) — `PopupMenuButton`을 새로 쓰지 말 것. 신고·차단의 **완료 팝업은 각 `show`가 띄우니** 부른 화면은 닫기만 한다.
   - 📐 (사용자 2026-12-31) **팝업은 시안보다 20% 작게** — `popup_parts.dart`의 `popupScale` 하나로 정하고 공용 조각(`PopupCanvas`·`ConfirmDialog`)이 곱한다. 새 팝업도 **시안 픽셀 그대로** 놓을 것(직접 줄이면 두 번 줄어든다).
   - 🚨 **접속 표시(`online`)는 서버 `OnlineStatus` 하나로만** 정한다(접속 중 또는 1시간 안 활동). 목록은 `among(ids)`로 한 번에. `PresenceService.isOnline`은 푸시를 보낼지 정할 때만 쓴다.
   - 🆕 큰 글씨 한국어가 낱말 중간에서 줄이 바뀌면 **`keepKoreanWords(글)`**(`core/util/korean_wrap.dart`) — 보여 주는 글에만(저장·전송 금지).

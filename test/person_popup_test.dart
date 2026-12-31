@@ -97,21 +97,22 @@ void main() {
     await t.tapAt(const Offset(5, 60));
     await t.pumpAndSettle();
     expect(result, isNull);
-    // 끌어내려 닫는 것도 거절이 아니다(2026-12-24 — 아래에서 올라오는 시트).
+    // 뒤로 가기도 거절이 아니다.
     result = true;
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
-    await t.fling(find.text('친구 수락'), const Offset(0, 500), 1500);
+    await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(find.byKey(PersonPopup.cardKey), findsNothing);
     expect(result, isNull);
   });
 
-  testWidgets('화면 폭을 다 쓰고 아래에 붙는다', (t) async {
+  testWidgets('화면 한가운데의 카드', (t) async {
     await pumpHost(t, compose);
-    final sheet = t.getRect(find.byType(BottomSheet));
-    expect(sheet.width, closeTo(1080 / 2.625, 0.1));
-    expect(sheet.bottom, closeTo(2640 / 2.625, 0.1));
+    final card = t.getRect(find.byKey(popupCardKey));
+    expect(card.width * 2.625, closeTo(PopupCanvas.width * popupScale, 0.5));
+    expect(card.center.dx * 2.625, closeTo(540, 1));
+    expect(card.center.dy * 2.625, closeTo(1320, 1));
   });
 
   testWidgets('자판이 올라와도 검은 버튼이 자판 위에 있다', (t) async {

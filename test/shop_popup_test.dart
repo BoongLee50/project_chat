@@ -8,6 +8,7 @@ import 'package:project_chat/features/store/presentation/screens/prime_screen.da
 import 'package:project_chat/features/store/presentation/widgets/shop_popups.dart';
 import 'package:project_chat/features/store/presentation/widgets/store_widgets.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
+import 'package:project_chat/shared/widgets/popup_parts.dart';
 
 class _Api implements StoreApi {
   int cancelled = 0;
@@ -58,7 +59,7 @@ final _plan = PrimePlan.fromJson(const {
   'price': 12900,
 });
 
-/// 상점 팝업도 전부 아래에서 올라온다(사용자 2026-12-31).
+/// 상점 팝업도 다른 팝업처럼 화면 가운데의 카드다(수정사항 20261231).
 void main() {
   // (이름, 화면 크기, 배율, 위·아래 안전 자리)
   const screens = [
@@ -100,20 +101,21 @@ void main() {
       )
       .at(i);
 
-  /// 화면 아랫변에 붙었고, 위 안전 자리를 안 넘고, 버튼 둘이 제스처 막대 위에 있다.
-  void expectAtBottom(
+  /// 화면 가운데이고, 위아래 안전 자리를 안 넘고, 버튼 둘이 카드 안 가운데에 있다.
+  void expectCentered(
     WidgetTester tester,
     (String, Size, double, double, double) s,
   ) {
     final height = s.$2.height / s.$3;
-    final sheet = tester.getRect(find.byType(BottomSheet));
-    expect(sheet.bottom, moreOrLessEquals(height, epsilon: 0.5));
-    expect(sheet.top, greaterThanOrEqualTo(s.$4 / s.$3 - 0.5));
-    expect(sheet.width, moreOrLessEquals(s.$2.width / s.$3, epsilon: 0.5));
+    final card = tester.getRect(find.byKey(popupCardKey));
+    expect(card.center.dx, moreOrLessEquals(s.$2.width / s.$3 / 2, epsilon: 0.5));
+    expect(card.center.dy, moreOrLessEquals(height / 2, epsilon: 0.5));
+    expect(card.top, greaterThanOrEqualTo(s.$4 / s.$3));
+    expect(card.bottom, lessThanOrEqualTo(height - s.$5 / s.$3));
     for (final i in [0, 1]) {
       final r = tester.getRect(button(i));
-      expect(r.bottom, lessThan(height - s.$5 / s.$3));
-      expect(r.center.dx, moreOrLessEquals(sheet.center.dx, epsilon: 2));
+      expect(r.bottom, lessThan(card.bottom));
+      expect(r.center.dx, moreOrLessEquals(card.center.dx, epsilon: 2));
     }
   }
 
@@ -144,7 +146,7 @@ void main() {
           }
 
           await open();
-          expectAtBottom(tester, s);
+          expectCentered(tester, s);
           expect(tester.takeException(), isNull);
           // 상품 이름은 회색 칸을 넘지 않는다(일본어 프라임이 넘쳐 잘렸다).
           final nameBox = find.byWidgetPredicate(
@@ -169,7 +171,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(result, false);
 
-          // 바깥 누름 · 뒤로 가기 · 끌어내림.
+          // 바깥 누름 · 뒤로 가기.
           await open();
           await tester.tapAt(Offset(s.$2.width / s.$3 / 2, 4));
           await tester.pumpAndSettle();
@@ -177,16 +179,6 @@ void main() {
 
           await open();
           await tester.binding.handlePopRoute();
-          await tester.pumpAndSettle();
-          expect(result, isNull);
-
-          await open();
-          await tester.fling(
-            find.byType(ShopPopup),
-            const Offset(0, 400),
-            2000,
-            warnIfMissed: false, // 팝업의 빈 자리(뒤의 시트가 받는다)
-          );
           await tester.pumpAndSettle();
           expect(result, isNull);
           expect(find.byType(ShopPopup), findsNothing);
@@ -209,7 +201,7 @@ void main() {
         );
         await tester.tap(manage);
         await tester.pumpAndSettle();
-        expectAtBottom(tester, s);
+        expectCentered(tester, s);
 
         // 뒤로 가면 해지하지 않는다.
         await tester.binding.handlePopRoute();

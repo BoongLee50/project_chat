@@ -19,7 +19,7 @@ void main() {
 
   Future<BuildContext> open(WidgetTester tester, Size size) async {
     tester.view.physicalSize = size;
-    tester.view.devicePixelRatio = 1;
+    tester.view.devicePixelRatio = 2.625; // 보통 폰 — 1이면 시트 폭 제한(640dp)에 걸린다
     addTearDown(tester.view.reset);
     late BuildContext ctx;
     await tester.pumpWidget(
@@ -42,9 +42,17 @@ void main() {
       final ctx = await open(tester, size);
       showMenuSheet(ctx, items);
       await tester.pumpAndSettle();
-      final sheet = tester.getRect(find.byType(BottomSheet));
-      expect(sheet.bottom, size.height);
-      expect(sheet.width, size.width);
+      // 흰 판 자체를 잰다 — BottomSheet는 판이 좁아져도 화면 폭이다.
+      final sheet = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(BottomSheet),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(sheet.bottom * 2.625, closeTo(size.height, 0.5));
+      expect(sheet.width * 2.625, closeTo(size.width, 0.5));
       for (final item in items) {
         final row = tester.getRect(find.text(item.label));
         expect(row.top, greaterThanOrEqualTo(sheet.top));
@@ -67,7 +75,7 @@ void main() {
 
     choice = showMenuSheet(ctx, items);
     await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(540, 60));
+    await tester.tapAt(const Offset(200, 30));
     await tester.pumpAndSettle();
     expect(await choice, isNull);
 

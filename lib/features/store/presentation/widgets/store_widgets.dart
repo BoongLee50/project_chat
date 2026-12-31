@@ -224,10 +224,9 @@ class ShopConfirmButton extends StatelessWidget {
   }
 }
 
-/// 상점 팝업의 내용 — [showShopPopup]의 흰 시트 위에 **시안 화면 좌표**로 놓는다.
+/// 상점 팝업의 내용 — [showShopPopup]의 흰 카드 위에 **시안 화면 좌표**로 놓는다.
 ///
-/// 시안은 흰 카드(폭 982)가 화면 가운데지만, 팝업은 **전부 아래에서 올라온다**(사용자 2026-12-31).
-/// 카드 그림은 무늬 없는 흰 판이라 시트가 대신하고, 안의 자리·크기는 시안 그대로다.
+/// 카드 그림은 무늬 없는 흰 판이라 [showPopup]의 카드가 대신하고, 안의 자리는 시안 그대로다.
 /// 화면이 낮으면 [PopupCanvas]가 통째로 줄인다(스크롤 없음).
 class ShopPopup extends StatelessWidget {
   const ShopPopup({
@@ -265,9 +264,9 @@ class ShopPopup extends StatelessWidget {
   }
 }
 
-/// 상점 팝업을 띄운다 — 다른 팝업과 같은 시트([showPopupSheet]). 바깥 누름·끌어내림·뒤로 가기는 `null`.
+/// 상점 팝업을 띄운다 — 다른 팝업과 같은 가운데 카드([showPopup]). 바깥 누름·뒤로 가기는 `null`.
 Future<T?> showShopPopup<T>(BuildContext context, WidgetBuilder builder) =>
-    showPopupSheet<T>(context, builder);
+    showPopup<T>(context, builder);
 
 /// 혜택 줄 틀 — 체크 · 굵은 제목 · 두 줄 설명. 틀 그림은 호출부가 깔고 이건 **글만** 세로 가운데에 둔다.
 ///

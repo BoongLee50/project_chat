@@ -11,7 +11,7 @@ import '../providers/moderation_provider.dart';
 
 /// [신고 이유] 팝업 — 기획서 5장 *"신고 안내 팝업"* · 시안 `팝업창/사용자 신고 팝업`(2026-12-16).
 ///
-/// 🔁 2026-12-24부터 카드가 아니라 **아래에서 올라오는 시트**다. 이유 여섯 중 하나를 고르고 [신고하기].
+/// 🔁 **화면 가운데의 흰 카드**다([showPopup]). 이유 여섯 중 하나를 고르고 [신고하기].
 /// 안 고르고 누르면 버튼을 죽이지 않고 이유를 말한다. 채팅창 · 친구 관리 · 포스트 정보가 함께 부른다.
 class ReportDialog extends ConsumerStatefulWidget {
   const ReportDialog({super.key, required this.targetUserId});
@@ -30,7 +30,7 @@ class ReportDialog extends ConsumerStatefulWidget {
   }) async {
     final message = L10n.of(context).reportDone;
     final navigator = Navigator.of(context); // 기다리는 사이 부른 화면이 사라져도 알리게
-    final done = await showPopupSheet<bool>(
+    final done = await showPopup<bool>(
       context,
       (_) => ReportDialog(targetUserId: targetUserId),
     );
