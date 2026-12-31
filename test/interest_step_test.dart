@@ -93,6 +93,27 @@ void main() {
     ];
   }
 
+  /// 위 세 칸의 진하기(칩, 말풍선) — 1이면 활성.
+  List<(double, double)> shades(WidgetTester t, L10n l10n) {
+    double of(Finder f) => t
+        .widgetList<Opacity>(
+          find.ancestor(of: f, matching: find.byType(Opacity)),
+        )
+        .fold(1.0, (a, o) => a * o.opacity);
+    final listed = inList(find.byType(InterestChip)).evaluate().toSet();
+    final top = [
+      for (final e in find.byType(InterestChip).evaluate())
+        if (!listed.contains(e)) e,
+    ];
+    return [
+      for (var i = 0; i < 3; i++)
+        (
+          of(find.byElementPredicate((e) => e == top[i])),
+          of(find.text(l10n.onboardingInterestSlot(i + 1))),
+        ),
+    ];
+  }
+
   for (final edit in [false, true]) {
     final name = edit ? '편집' : '가입';
     final at = edit ? InterestLayout.edit : InterestLayout.step;
@@ -100,6 +121,19 @@ void main() {
     testWidgets('$name — 고른 것이 위 세 칸에 순서대로, 누르면 해제된다', (t) async {
       await open(t, edit: edit);
       expect(slots(t), ['', '', '']);
+      final l10n = await L10n.delegate.load(const Locale('ko'));
+      // 안 고른 칸은 말풍선까지 비활성(흐림), 고르면 그 칸만 켜진다(수정사항 20261231).
+      const off = (InterestLayout.offOpacity, InterestLayout.offOpacity);
+      const on = (1.0, 1.0);
+      expect(shades(t, l10n), [off, off, off]);
+      await shot(t, '${edit ? 'edit' : 'step'}_ko_none');
+      await t.tap(inList(find.text('산책')));
+      await t.pumpAndSettle();
+      expect(shades(t, l10n), [on, off, off]);
+      await shot(t, '${edit ? 'edit' : 'step'}_ko_one');
+      await t.tap(inList(find.text('산책')));
+      await t.pumpAndSettle();
+      expect(shades(t, l10n), [off, off, off]);
 
       for (final label in ['산책', '해외여행', '드라이브']) {
         await t.tap(inList(find.text(label)));
@@ -110,7 +144,6 @@ void main() {
       // 넷째는 이유를 말하고 안 들어간다.
       await t.tap(inList(find.text('캠핑')));
       await t.pumpAndSettle();
-      final l10n = await L10n.delegate.load(const Locale('ko'));
       expect(
         find.text(keepKoreanWords(l10n.onboardingMsgInterestMax(3))),
         findsOneWidget,

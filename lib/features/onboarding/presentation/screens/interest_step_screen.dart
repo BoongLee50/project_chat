@@ -22,7 +22,7 @@ import '../widgets/onboarding_frame.dart';
 ///
 /// **위는 고정, 목록만 움직인다**(기획서 261228 · 사용자 2026-12-31): 질문 · **고른 관심사 세 칸**(「관심1~3」 말풍선 + 칩,
 /// 누르면 해제) · 가로줄까지가 판이고, 스크롤은 **가로줄 바로 밑**부터다 — 목록은 줄 밑으로 사라진다. 자리는 [InterestLayout].
-/// 아직 안 고른 칸은 빈 틀(회색)만 둔다.
+/// 아직 안 고른 칸은 **비활성** — 같은 보라 칩과 말풍선을 흐리게 둔다([InterestLayout.offOpacity], 수정사항 20261231).
 ///
 /// - 좌표(시안): 묶음 아이콘 95 · 이름 238 · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 136.
 /// - 칩은 **틀 그림(`frame_interest_*`) + 이름 글자**다. 고른 칩은 보라 틀·흰 글자.
@@ -153,6 +153,12 @@ enum InterestLayout {
   /// 목록 맨 위에 있을 때 첫 묶음 아이콘의 윗변(두 시안이 같다).
   static const double firstGroup = 1230;
 
+  /// 안 고른 칸(말풍선 + 칩)의 알파 — 비활성 그림이 따로 오지 않았다. 오면 그 그림으로 바꾼다.
+  static const double offOpacity = 0.35;
+
+  /// 말풍선 글자를 이만큼 위로 — 한·일 글자가 모두 몸통 한가운데에 오게(그려서 잼).
+  static const double bubbleTextLift = 3;
+
   static const List<double> bubbleX = [136, 456, 769];
   static const List<double> chipX = [95, 409, 722];
 }
@@ -175,33 +181,46 @@ List<Widget> _pickedSlots(
               on: true,
               onTap: () => onTap(selected[i]),
             )
-          : const InterestChip(label: '', on: false),
+          // 회색 테두리 칩은 목록의 "안 고름"과 같아 비활성으로 안 읽힌다 → 보라 칩을 흐리게(약관 [다음]의 비활성과 같은 느낌).
+          : const Opacity(
+              opacity: InterestLayout.offOpacity,
+              child: InterestChip(label: '', on: true),
+            ),
     ),
     DesignPositioned(
       left: InterestLayout.bubbleX[i],
       top: at.bubble,
       child: IgnorePointer(
-        child: Stack(
-          children: [
-            const ArtImage(OnboardingArt.interestStep, width: 167, height: 68),
-            // 글자는 꼬리를 뺀 몸통(높이 60) 가운데.
-            SizedBox(
-              width: 167 * s,
-              height: 60 * s,
-              child: Center(
-                child: Text(
-                  l10n.onboardingInterestSlot(i + 1),
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: OnboardingArt.purple,
-                    fontSize: 37 * s,
-                    fontWeight: FontWeight.w600,
-                    height: 1,
+        child: Opacity(
+          opacity: i < selected.length ? 1 : InterestLayout.offOpacity,
+          child: Stack(
+            children: [
+              const ArtImage(
+                OnboardingArt.interestStep,
+                width: 167,
+                height: 68,
+              ),
+              // 글자는 꼬리를 뺀 몸통(높이 60) 가운데 — 글꼴 위 여백만큼 당긴다([InterestLayout.bubbleTextLift]).
+              Positioned(
+                left: 0,
+                top: -InterestLayout.bubbleTextLift * s,
+                width: 167 * s,
+                height: 60 * s,
+                child: Center(
+                  child: Text(
+                    l10n.onboardingInterestSlot(i + 1),
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: OnboardingArt.purple,
+                      fontSize: 37 * s,
+                      fontWeight: FontWeight.w600,
+                      height: 1,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

@@ -80,7 +80,7 @@ class ProfilePreviewView extends StatefulWidget {
   final VoidCallback? onMore;
   final Widget? bottom;
 
-  /// `[원문보기]`를 보이는가 — **남의 프로필이고 나라가 다를 때만**(내 미리 보기와 같은 나라 사람은 안 보인다,
+  /// `[원문]`을 보이는가 — **남의 프로필이고 나라가 다를 때만**(내 미리 보기와 같은 나라 사람은 안 보인다,
   /// 기획 답 2026-12-24 — 10-05의 "같은 나라면 흐리게"를 뒤집음).
   final bool showViewOriginal;
 
@@ -111,6 +111,20 @@ class ProfilePreviewView extends StatefulWidget {
 
   /// 자기소개 · 거주 지역 값 — 시안 실측 회색(130,130,140).
   static const Color gray = Color(0xFF82828C);
+
+  /// 자기소개 글의 왼쪽(오른쪽도 같은 여백) — [원문] 버튼도 이 선에 선다.
+  static const double introLeft = 65;
+
+  /// 자기소개 글의 크기·줄 간격 — 시안 48 · 1.19에서 글자 20% · 줄 간격 10% 키움(수정사항 20261212).
+  /// **포스트 정보 창(받은 신청 상세 · 친구 상세)의 소개·신청 글도 이 크기에 맞춘다**(수정사항 20261231).
+  static const double introFontSize = 48 * 1.2;
+  static const double introLineHeight = 1.19 * 1.1;
+
+  static TextStyle introStyle(double s) => TextStyle(
+    color: gray,
+    fontSize: introFontSize * s,
+    height: introLineHeight,
+  );
 
   /// 스크롤 칸 윗변(시안 341) — 사진 카드가 여기서 시작하고, 위로 올라가면 여기서 잘린다.
   static const double bodyTop = 341;
@@ -329,14 +343,13 @@ class _Body extends StatelessWidget {
           ),
         ),
         if (showViewOriginal) ...[
-          // 소개 바로 위 오른쪽 — 번역되는 글(자기소개)에 붙는 버튼이다. 시안에는 자리가 없어
-          // 대화방·친구 팝업처럼 글 위 줄에 둔다.
+          // 소개 바로 위 **왼쪽**, 소개 글과 같은 선(수정사항 20261231) — 받은 신청 상세의 [원문]과 같은 꼴.
           SizedBox(height: 30 * s),
           Padding(
-            padding: EdgeInsets.only(right: 29 * s),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: const _ViewOriginalButton(),
+            padding: EdgeInsets.only(left: ProfilePreviewView.introLeft * s),
+            child: const Align(
+              alignment: Alignment.centerLeft,
+              child: _ViewOriginalButton(),
             ),
           ),
         ],
@@ -344,16 +357,10 @@ class _Body extends StatelessWidget {
           // 카드 아랫변(1874) → 소개(1953).
           SizedBox(height: (showViewOriginal ? 24 : 79) * s),
           Padding(
-            padding: EdgeInsets.fromLTRB(65 * s, 0, 65 * s, 0),
-            child: Text(
-              intro,
-              // 시안 48 · 줄 간격 1.19에서 글자 20% · 줄 간격 10% 키움(수정사항 20261212).
-              style: TextStyle(
-                color: ProfilePreviewView.gray,
-                fontSize: 48 * 1.2 * s,
-                height: 1.19 * 1.1,
-              ),
+            padding: EdgeInsets.symmetric(
+              horizontal: ProfilePreviewView.introLeft * s,
             ),
+            child: Text(intro, style: ProfilePreviewView.introStyle(s)),
           ),
         ],
         if (detail) ...[
@@ -548,7 +555,7 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// `[원문보기]` — 그림은 대화방 것을 같이 쓴다(`button_view_trans.png`, 크기는 `TalkArt.viewOriginalSize` — 2026-11-15 248×72).
+/// `[원문]` — 그림은 받은 신청 상세 것을 같이 쓴다(203×72, 한·일. 2026-12-31까지는 옛 [원문보기] 248×72).
 ///
 /// 🚧 **지금은 자리만 있다** — 번역 기능이 아직 없어 눌러도 하는 일이 없다(2026-10-05 사용자 결정).
 /// 번역이 붙으면 자기소개를 원문 ↔ 번역문으로 바꾸는 일을 여기서 한다.
@@ -560,9 +567,9 @@ class _ViewOriginalButton extends StatelessWidget {
     behavior: HitTestBehavior.opaque,
     onTap: () {}, // 🚧 번역 기능이 붙으면 여기서 원문 ↔ 번역문.
     child: ArtImage(
-      TalkArt.viewOriginal,
-      width: TalkArt.viewOriginalSize.width,
-      height: TalkArt.viewOriginalSize.height,
+      RequestDetailArt.viewOriginal,
+      width: RequestDetailArt.viewOriginalSize.width,
+      height: RequestDetailArt.viewOriginalSize.height,
     ),
   );
 }

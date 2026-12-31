@@ -76,14 +76,8 @@ class TalkArt {
   static const Size nameTagSize = Size(424, 86);
   static const Offset nameTagAt = Offset(32, 544);
 
-  // ── 프로필 미리보기의 `[원문보기]` ────────────────────────────
-  /// 대화방은 더 쓰지 않는다 — `profile_preview_view.dart`·`profile_view_screen.dart`가 쓴다.
-  static const String viewOriginal =
-      'assets/images/scene_friend/application_received/button_view_trans.png';
-  static const Size viewOriginalSize = Size(248, 72);
-
-  /// 같은 나라 사람이라 `[원문보기]`를 못 누를 때의 알파(2026-10-04 사용자 결정).
-  /// 회색 그림(비활성)이 오면 이 값 대신 그 그림을 쓴다.
+  /// 못 누르는 버튼의 알파(2026-10-04 사용자 결정) — 지금은 남의 [프로필 보기]의 `신청 대기`만 쓴다
+  /// (`profile_view_screen.dart`). 회색 그림(비활성)이 오면 이 값 대신 그 그림을 쓴다.
   static const double viewOriginalDisabledOpacity = 0.35;
 }
 

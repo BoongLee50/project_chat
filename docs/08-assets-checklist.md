@@ -45,7 +45,7 @@
 | 13 | `scene_talk/talk_list/button_list_normal.png` | 대화 목록 | 484×98 |
 | 14 | `scene_talk/talk_list/button_receive_color.png` | 받은 신청 | 484×98 |
 | 15 | `scene_talk/talk_list/button_receive_normal.png` | 받은 신청 | 484×98 |
-| 16 | `scene_friend/application_received/button_view_trans.png` | 원문보기 | 248×72 (프로필 미리보기용 — 12-17 대화방에서 옮김. 대화방 새 [원문]은 ja 있음) |
+| ~~16~~ | ~~`scene_friend/application_received/button_view_trans.png`~~ | ~~원문보기~~ | ✅ 12-31 지움 — 상대 프로필도 대화방 [원문](203×72, 한·일)을 같이 쓴다 |
 | 17 | ~~`scene_talk/application_received/button_profile.png`~~ | 프로필 | 🗑 2026-12-31 지움 — 쓰는 화면이 없다([받은 신청] 상세는 `button_chatprofile`) |
 | 18 | `scene_friend/friend_list/title_friends.png` | 친구 | 147×71 |
 | 19 | `scene_friend/friend_list/button_friends_color.png` | 친구 목록 | 484×98 |
