@@ -41,6 +41,9 @@ abstract final class PostAlbumArt {
   static const Color titleInk = Color(0xFF585960);
   static const Color guideInk = Color(0xFF4F5258);
 
+  /// 끄는 동안 비어 보이는 자리의 바닥색.
+  static const Color holeFill = Color(0xFFEDECEB);
+
   /// [등록하기] — 그림이 아직 없어 코드로 그린 검은 알약(시안 (134, 2374) · 808×139 · 글자 68).
   /// 로그인·프로필의 `button_finish`와 같은 꼴이다. 그림이 오면 갈아 끼운다(09 포스트 줄).
   static const Size registerSize = Size(808, 139);

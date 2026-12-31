@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +44,8 @@ Future<Uint8List?> pickAndCropPostPhoto(
 
 /// [포스트 앨범 관리] — 기획서 261207 3-1 · 그래픽 `포스트 화면\포스트 앨범 화면`(2026-12-02).
 ///
-/// - 3×3 칸. **길게 눌러 끌면 순서가 바뀌고, 1번 칸이 곧 메인(TOP)**이다
+/// - 3×3 칸. **꾹 눌러 끌면 순서가 바뀌고, 1번 칸이 곧 메인(TOP)**이다. 끄는 동안 다른 사진이 자리를 비켜 준다.
+///   TOP 표와 자물쇠는 사진이 아니라 **칸**에 붙는다(끌어도 제자리)
 /// - X = 지우기([사진 삭제] 팝업) · 사진 칸 누르기 = 교체 · 빈 칸 `+` = 추가 — 추가·교체는 [사진 선택] → [사진 편집]
 /// - 등록은 무료·유료 모두 9장. 무료는 앞 두 칸만 남에게 보이고 그 뒤 칸에는 자물쇠 — 옮기고 바꿀 수 있다
 ///   (기획서 261207 12-12 다시 저장 3-1)
@@ -86,6 +89,29 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
   /// 나가기 확인을 이미 거쳤다(PopScope가 다시 막지 않게).
   bool _leaving = false;
 
+  /// 이만큼 누르고 있으면 집힌다(수정사항 20261231 — 기본 0.5초는 길어서 "안 된다"로 보였다).
+  static const _pickUpDelay = Duration(milliseconds: 200);
+
+  /// 집히기 전에 손끝이 흔들려도 되는 거리(dp). 폰의 기본값은 **8**이라 조금만 흔들려도 끌기가 취소됐다
+  /// (시험 환경은 18이라 드러나지 않는다). 이 화면은 스크롤이 없어 넓혀도 헷갈릴 동작이 없다.
+  static const _pickUpSlop = 30.0;
+
+  /// 집혔어도 움직이지 않고 이 안에 떼면 **누르기(교체)**로 본다 — 느리게 톡 누르는 사람의 누르기를 뺏지 않는다.
+  /// [_pickUpDelay]와 합쳐 0.5초 = 예전에 누르기로 쳐 주던 시간.
+  static const _slowTapWindow = Duration(milliseconds: 300);
+
+  static const _slideTime = Duration(milliseconds: 180);
+
+  final _gridKey = GlobalKey();
+
+  /// 끌고 있는 사진과, 지금 놓으면 들어갈 칸. [_slots]는 놓을 때만 바뀐다.
+  _Slot? _dragged;
+  int _dragTo = 0;
+
+  /// 집힌 뒤 손끝이 움직인 거리.
+  Offset _dragBy = Offset.zero;
+  Timer? _slowTap;
+
   MyPost get _post => widget.post;
 
   /// 칸 수 상한 — 등록 한도(무료·유료 모두 9). 설정이 줄어 이미 더 많으면 그 장수까지(교체만).
@@ -126,8 +152,17 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     return false;
   }
 
+  @override
+  void dispose() {
+    _slowTap?.cancel();
+    super.dispose();
+  }
+
+  /// 저장 중이거나 사진을 끄는 중 — 둘째 손가락이 다른 것을 누르지 못하게.
+  bool get _locked => _saving || _dragged != null;
+
   Future<void> _add() async {
-    if (_saving) return;
+    if (_locked) return;
     if (_slots.length >= _cap) {
       _explain('POST_PHOTO_LIMIT', _post.maxPhotos);
       return;
@@ -141,7 +176,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
   }
 
   Future<void> _replace(int i) async {
-    if (_saving || !_mayRemove(_slots[i])) return;
+    if (_locked || !_mayRemove(_slots[i])) return;
     final bytes = await pickAndCropPostPhoto(
       context,
       sheetTitle: L10n.of(context).homeAlbumSheetReplace,
@@ -151,7 +186,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
   }
 
   Future<void> _remove(int i) async {
-    if (_saving || !_mayRemove(_slots[i])) return;
+    if (_locked || !_mayRemove(_slots[i])) return;
     final l10n = L10n.of(context);
     final ok = await ConfirmDialog.show(
       context,
@@ -162,14 +197,63 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     setState(() => _slots.removeAt(i));
   }
 
-  /// [from] 칸을 [to] 자리로 옮긴다(사이 칸들은 한 칸씩 밀린다). 빈 칸에 놓으면 맨 뒤로.
-  void _move(int from, int to) {
-    final target = to >= _slots.length ? _slots.length - 1 : to;
-    if (from == target) return;
+  /// 화면에 보이는 순서 — 끄는 동안에는 끌던 사진을 [_dragTo]에 넣어 본 모습(사이 칸들은 한 칸씩 밀린다).
+  List<_Slot> get _shown {
+    final dragged = _dragged;
+    if (dragged == null) return _slots;
+    return [..._slots]
+      ..remove(dragged)
+      ..insert(_dragTo, dragged);
+  }
+
+  void _onPickUp(_Slot slot) {
+    Feedback.forLongPress(context);
+    _slowTap?.cancel();
+    _slowTap = Timer(_slowTapWindow, () {});
     setState(() {
-      final slot = _slots.removeAt(from);
-      _slots.insert(target, slot);
+      _dragged = slot;
+      _dragTo = _slots.indexOf(slot);
+      _dragBy = Offset.zero;
     });
+  }
+
+  void _onDragMove(DragUpdateDetails details, double k) {
+    final dragged = _dragged;
+    if (dragged == null) return;
+    // 움직였으면 더는 누르기가 아니다.
+    _dragBy += details.delta;
+    if (_dragBy.distance > kTouchSlop) _slowTap?.cancel();
+    // 격자 밖이면 제자리, 사진이 없는 칸이면 맨 뒤.
+    final cell = _cellAt(details.globalPosition, k);
+    final to = cell == null
+        ? _slots.indexOf(dragged)
+        : math.min(cell, _slots.length - 1);
+    if (to != _dragTo) setState(() => _dragTo = to);
+  }
+
+  void _onDrop() {
+    final dragged = _dragged;
+    if (dragged == null) return;
+    final slowTap = _slowTap?.isActive ?? false;
+    _slowTap?.cancel();
+    final order = _shown;
+    setState(() {
+      _slots.setAll(0, order);
+      _dragged = null;
+    });
+    if (slowTap) _replace(_slots.indexOf(dragged));
+  }
+
+  /// 손끝이 있는 칸(0~8). 칸 사이 틈은 가까운 칸으로 치고, 격자 밖이면 null.
+  int? _cellAt(Offset global, double k) {
+    final box = _gridKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return null;
+    final at = box.globalToLocal(global) / k;
+    const gapX = PostAlbumArt.gapX, gapY = PostAlbumArt.gapY;
+    final col = ((at.dx + gapX / 2) / (PostAlbumArt.cellSize.width + gapX)).floor();
+    final row = ((at.dy + gapY / 2) / (PostAlbumArt.cellSize.height + gapY)).floor();
+    if (col < 0 || col > 2 || row < 0 || row > 2) return null;
+    return row * 3 + col;
   }
 
   /// 등록. 성공하면 true.
@@ -197,7 +281,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
 
   /// [등록하기] — [네]면 등록하고 닫는다, [아니요]면 화면에 남는다.
   Future<void> _onRegister() async {
-    if (_saving) return;
+    if (_locked) return;
     if (!_dirty) {
       _leave();
       return;
@@ -208,7 +292,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
 
   /// `<`·뒤로 — 바뀐 게 있으면 [앨범 등록] 팝업. [네]면 등록하고 닫고, [아니요]면 버리고 닫는다.
   Future<void> _onBack() async {
-    if (_saving) return;
+    if (_locked) return;
     if (!_dirty) {
       _leave();
       return;
@@ -240,7 +324,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     );
 
     return PopScope(
-      canPop: !_dirty || _leaving,
+      canPop: (!_dirty && _dragged == null) || _leaving,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack();
       },
@@ -378,72 +462,46 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
       builder: (context, box) {
         // 화면 폭 배율 s에서, 높이가 모자라면 더 줄인다.
         final k = math.min(s, box.maxHeight / gridH);
+        final shown = _shown;
+        Offset at(int i) => Offset(
+          (i % 3) * (cell.width + PostAlbumArt.gapX) * k,
+          (i ~/ 3) * (cell.height + PostAlbumArt.gapY) * k,
+        );
+        Widget fixed(int i, Widget child) => Positioned(
+          left: at(i).dx,
+          top: at(i).dy,
+          width: cell.width * k,
+          height: cell.height * k,
+          child: child,
+        );
         return Center(
           child: SizedBox(
+            key: _gridKey,
             width: gridW * k,
             height: gridH * k,
+            // 세 겹 — 칸 바닥(빈 칸·놓을 자리) · 사진(밀려나며 움직임) · 칸 표시(TOP·자물쇠, 움직이지 않음).
             child: Stack(
               children: [
-                for (var i = 0; i < 9; i++)
-                  Positioned(
-                    left: (i % 3) * (cell.width + PostAlbumArt.gapX) * k,
-                    top: (i ~/ 3) * (cell.height + PostAlbumArt.gapY) * k,
+                for (var i = _slots.length; i < 9; i++) fixed(i, _emptyCell(k)),
+                if (_dragged != null) fixed(_dragTo, _hole(k)),
+                // 사진의 순서([_slots])대로 만들고 자리만 옮긴다 — 끄는 동안 위젯이 다시 만들어지면 끌기가 끊긴다.
+                for (final slot in _slots)
+                  AnimatedPositioned(
+                    key: ObjectKey(slot),
+                    duration: _slideTime,
+                    curve: Curves.easeOut,
+                    left: at(shown.indexOf(slot)).dx,
+                    top: at(shown.indexOf(slot)).dy,
                     width: cell.width * k,
                     height: cell.height * k,
-                    child: _cell(i, k),
+                    child: _photoCell(slot, k),
                   ),
+                for (var i = 0; i < math.min(_slots.length, 9); i++)
+                  if (_badge(i, k) case final badge?)
+                    fixed(i, IgnorePointer(child: badge)),
               ],
             ),
           ),
-        );
-      },
-    );
-  }
-
-  /// 칸 하나. 모든 칸이 끌어 놓을 자리이고, 사진 칸만 길게 눌러 끌 수 있다.
-  Widget _cell(int i, double k) {
-    final filled = i < _slots.length;
-    return DragTarget<int>(
-      onWillAcceptWithDetails: (d) => d.data != i && _slots.isNotEmpty,
-      onAcceptWithDetails: (d) => _move(d.data, i),
-      builder: (context, candidates, _) {
-        final hovered = candidates.isNotEmpty;
-        final face = filled ? _photoCell(i, k) : _emptyCell(k);
-        final body = hovered
-            ? DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: PostAlbumArt.titleInk,
-                    width: 6 * k,
-                  ),
-                  borderRadius: BorderRadius.circular(
-                    PostAlbumArt.cellRadius * k,
-                  ),
-                ),
-                child: face,
-              )
-            : face;
-        if (!filled) return body;
-        final size = Size(
-          PostAlbumArt.cellSize.width * k,
-          PostAlbumArt.cellSize.height * k,
-        );
-        return LongPressDraggable<int>(
-          data: i,
-          hapticFeedbackOnStart: true,
-          feedback: Material(
-            color: Colors.transparent,
-            child: Opacity(
-              opacity: 0.85,
-              child: SizedBox.fromSize(
-                size: size * 1.05,
-                child: _photo(_slots[i], k * 1.05),
-              ),
-            ),
-          ),
-          childWhenDragging: Opacity(opacity: 0.3, child: body),
-          child: body,
         );
       },
     );
@@ -462,46 +520,96 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     );
   }
 
-  Widget _photoCell(int i, double k) {
-    final slot = _slots[i];
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _replace(i),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _photo(slot, k),
-          if (i == 0)
-            Positioned(
-              left: PostAlbumArt.badgeAt.dx * k,
-              top: PostAlbumArt.badgeAt.dy * k,
-              child: ArtImage(
-                PostAlbumArt.topTag,
-                width: PostAlbumArt.topTagSize.width,
-                height: PostAlbumArt.topTagSize.height,
-                scale: k,
-              ),
-            )
-          else if (_isLocked(i))
-            Positioned(
-              left: PostAlbumArt.badgeAt.dx * k,
-              top: PostAlbumArt.badgeAt.dy * k,
-              child: Semantics(
-                label: L10n.of(context).errorPostPhotoLocked,
-                child: ArtImage(
-                  PostAlbumArt.lock,
-                  width: PostAlbumArt.lockSize.width,
-                  height: PostAlbumArt.lockSize.height,
-                  scale: k,
-                ),
+  /// 끄는 동안 비어 보이는 자리 — 놓으면 여기로 들어간다.
+  Widget _hole(double k) {
+    return DecoratedBox(
+      key: const ValueKey('album-hole'),
+      decoration: BoxDecoration(
+        color: PostAlbumArt.holeFill,
+        border: Border.all(color: PostAlbumArt.titleInk, width: 6 * k),
+        borderRadius: BorderRadius.circular(PostAlbumArt.cellRadius * k),
+      ),
+    );
+  }
+
+  /// 칸에 붙는 표시 — 1번은 TOP, 남에게 안 보이는 칸은 자물쇠.
+  Widget? _badge(int i, double k) {
+    final Widget mark;
+    if (i == 0) {
+      mark = ArtImage(
+        PostAlbumArt.topTag,
+        width: PostAlbumArt.topTagSize.width,
+        height: PostAlbumArt.topTagSize.height,
+        scale: k,
+      );
+    } else if (_isLocked(i)) {
+      mark = Semantics(
+        label: L10n.of(context).errorPostPhotoLocked,
+        child: ArtImage(
+          PostAlbumArt.lock,
+          width: PostAlbumArt.lockSize.width,
+          height: PostAlbumArt.lockSize.height,
+          scale: k,
+        ),
+      );
+    } else {
+      return null;
+    }
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: PostAlbumArt.badgeAt.dx * k,
+          top: PostAlbumArt.badgeAt.dy * k,
+        ),
+        child: mark,
+      ),
+    );
+  }
+
+  /// 사진 한 장 — 톡 누르면 교체, 꾹 눌러 끌면 옮기기, X는 지우기(끌기 바깥에 두어 누르기를 뺏기지 않는다).
+  Widget _photoCell(_Slot slot, double k) {
+    final size = PostAlbumArt.cellSize * k;
+    final media = MediaQuery.of(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MediaQuery(
+          data: media.copyWith(
+            gestureSettings: const DeviceGestureSettings(
+              touchSlop: _pickUpSlop,
+            ),
+          ),
+          child: LongPressDraggable<_Slot>(
+            data: slot,
+            delay: _pickUpDelay,
+            // 진동은 [_onPickUp]이 낸다 — 기본 진동은 약해서 집힌 줄 모른다.
+            hapticFeedbackOnStart: false,
+            maxSimultaneousDrags: _saving || (_dragged != null && _dragged != slot)
+                ? 0
+                : 1,
+            onDragStarted: () => _onPickUp(slot),
+            onDragUpdate: (d) => _onDragMove(d, k),
+            onDragEnd: (_) => _onDrop(),
+            feedback: _LiftedPhoto(size: size, child: _photo(slot, k)),
+            childWhenDragging: const SizedBox.expand(),
+            child: MediaQuery(
+              data: media,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _replace(_slots.indexOf(slot)),
+                child: _photo(slot, k),
               ),
             ),
+          ),
+        ),
+        if (_dragged != slot)
           Positioned(
             right: PostAlbumArt.removeRight * k,
             top: PostAlbumArt.removeTop * k,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _remove(i),
+              onTap: () => _remove(_slots.indexOf(slot)),
               child: ArtImage(
                 PostAlbumArt.remove,
                 width: PostAlbumArt.removeSize.width,
@@ -510,8 +618,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -528,6 +635,37 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(PostAlbumArt.cellRadius * k),
       child: image,
+    );
+  }
+}
+
+/// 손끝에 들려 있는 사진 — 집히는 순간 살짝 커지며 그림자가 생긴다.
+class _LiftedPhoto extends StatelessWidget {
+  const _LiftedPhoto({required this.size, required this.child});
+
+  final Size size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('album-lifted'),
+      tween: Tween(begin: 1, end: 1.1),
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x59000000),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: SizedBox.fromSize(size: size, child: child),
+      ),
     );
   }
 }
