@@ -379,6 +379,12 @@ abstract class L10n {
   /// **'등록된 프로필 사진이 없습니다. 이대로 진행할까요?'**
   String get onboardingMsgPhotoNone;
 
+  /// No description provided for @onboardingInterestSlot.
+  ///
+  /// In ko, this message translates to:
+  /// **'관심{n}'**
+  String onboardingInterestSlot(int n);
+
   /// No description provided for @onboardingInterestQuestion.
   ///
   /// In ko, this message translates to:

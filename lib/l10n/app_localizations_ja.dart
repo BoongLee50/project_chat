@@ -154,6 +154,11 @@ class L10nJa extends L10n {
   String get onboardingMsgPhotoNone => 'プロフィール写真が登録されていません。このまま進みますか？';
 
   @override
+  String onboardingInterestSlot(int n) {
+    return '興味$n';
+  }
+
+  @override
   String onboardingInterestQuestion(int max) {
     return '興味・関心を$max個まで選んでください';
   }

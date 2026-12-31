@@ -69,17 +69,20 @@ abstract final class OnboardingArt {
   static const chipOn = '$_s4/frame_interest_selected.png'; // 265×114
   static const chipOff = '$_s4/frame_interest_unselected.png'; // 265×114
 
+  /// 고른 관심사 칸 위의 말풍선(167×68, 꼬리 포함) — 「관심1」 글자는 우리가 얹는다(2026-12-31).
+  static const interestStep = '$_s4/icon_interest_step.png';
+
   /// 관심사 묶음 아이콘 여덟 — 기획 표(`interest_category_options.xlsx`, 2026-11-28)의 `1단계_이미지 파일` 그대로
-  /// 묶음마다 한 장(`ProfileCatalog.interestGroups[].art`). 폭이 94~148로 달라 규격을 여기 둔다.
+  /// 묶음마다 한 장(`ProfileCatalog.interestGroups[].art`). 폭이 64~126으로 달라 규격을 여기 둔다(12-31 작은 새 판).
   static const groupIconSizes = <String, Size>{
-    'icon_interest_trip.png': Size(94, 127),
-    'icon_interest_art.png': Size(129, 115),
-    'icon_interest_creation.png': Size(123, 98),
-    'icon_interest_food.png': Size(134, 102),
-    'icon_interest_health.png': Size(144, 105),
-    'icon_interest_hobby.png': Size(148, 97),
-    'icon_interest_music.png': Size(136, 104),
-    'icon_interest_reading.png': Size(131, 97),
+    'icon_interest_trip.png': Size(64, 87),
+    'icon_interest_art.png': Size(97, 87),
+    'icon_interest_creation.png': Size(105, 84),
+    'icon_interest_food.png': Size(110, 83),
+    'icon_interest_health.png': Size(119, 87),
+    'icon_interest_hobby.png': Size(126, 82),
+    'icon_interest_music.png': Size(111, 85),
+    'icon_interest_reading.png': Size(109, 81),
   };
 
   // STEP 5 닉네임 · 6 자기소개 · 7 사진(2026-11-28)
@@ -126,6 +129,7 @@ class OnboardingFrame extends StatelessWidget {
     required this.illustration,
     required this.illustrationAt,
     required this.illustrationSize,
+    this.showBadge = true,
     this.question,
     this.questionTop,
     this.note,
@@ -146,11 +150,14 @@ class OnboardingFrame extends StatelessWidget {
 
   bool get _edit => step == null;
 
+  /// `STEP n` 배지를 그릴까 — STEP 4는 새 시안(2026-12-31)에 배지가 없다(진행 표시는 그대로).
+  final bool showBadge;
+
   final String illustration;
   final Offset illustrationAt;
   final Size illustrationSize;
 
-  /// 질문 한 줄. `null`이면 판이 그리지 않는다 — 질문까지 스크롤 칸에 넣는 단계(STEP 4)는
+  /// 질문 한 줄. `null`이면 판이 그리지 않는다 — 질문까지 스크롤 칸에 넣는 단계(STEP 6)는
   /// [body] 안에서 [questionText]로 같은 모양을 그린다.
   final String? question;
   final double? questionTop;
@@ -162,11 +169,12 @@ class OnboardingFrame extends StatelessWidget {
   /// 이 단계만의 조각들 — 시안 좌표로 `Positioned`를 돌려준다(배율 s를 받는다).
   final List<Widget> Function(double s)? content;
 
-  /// 위쪽 판 아래 ~ `<` `>` 버튼 사이를 채우는 칸 — 목록이 길어 화면을 넘는 단계(STEP 4 관심사 37종)가 쓴다.
+  /// 위쪽 판 아래 ~ `<` `>` 버튼 사이를 채우는 칸 — 목록이 길어 화면을 넘는 단계(STEP 4 관심사 39종)가 쓴다.
   /// 판(머리·진행 표시·STEP·버튼)은 그대로 두고 **이 칸 안만** 스크롤한다(고정 화면에서 늘어나는 칸이 흡수하는 원칙).
   final Widget? body;
 
-  /// [body]가 시작하는 시안 y — 주면 위쪽 판이 여기서 끝난다(STEP 4: `STEP` 배지와 질문 사이, 사용자 2026-11-21).
+  /// [body]가 시작하는 시안 y — 주면 위쪽 판이 여기서 끝난다(STEP 4: 고른 관심사 칸 아래 가로줄 바로 밑, 사용자 2026-12-31 ·
+  /// STEP 6: `STEP` 배지와 질문 사이).
   final double? bodyTop;
 
   /// [content]가 내려오는 가장 아래 시안 y — 안내 문구가 여러 줄이라 [noteTop]으로 못 정하는 단계(STEP 5~7)가 준다.
@@ -372,15 +380,16 @@ class OnboardingFrame extends StatelessWidget {
                           ),
                           if (step case final int step) ...[
                             ..._progress(s, step),
-                            DesignPositioned(
-                              left: 419,
-                              top: 839,
-                              child: ArtImage(
-                                OnboardingArt.stepBadge(step),
-                                width: 239,
-                                height: 104,
+                            if (showBadge)
+                              DesignPositioned(
+                                left: 419,
+                                top: 839,
+                                child: ArtImage(
+                                  OnboardingArt.stepBadge(step),
+                                  width: 239,
+                                  height: 104,
+                                ),
                               ),
-                            ),
                           ],
                           if (question != null)
                             _centered(

@@ -154,6 +154,11 @@ class L10nKo extends L10n {
   String get onboardingMsgPhotoNone => '등록된 프로필 사진이 없습니다. 이대로 진행할까요?';
 
   @override
+  String onboardingInterestSlot(int n) {
+    return '관심$n';
+  }
+
+  @override
   String onboardingInterestQuestion(int max) {
     return '관심사를 $max개까지 선택해 주세요';
   }

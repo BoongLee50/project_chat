@@ -47,6 +47,7 @@
   "onboardingMsgIntroNone": "自己紹介が入力されていません。このまま進みますか？",
   "onboardingMsgIntroShort": "自己紹介は2文字以上で入力してください。",
   "onboardingMsgPhotoNone": "プロフィール写真が登録されていません。このまま進みますか？",
+  "onboardingInterestSlot": "興味{n}",
   "onboardingInterestQuestion": "興味・関心を{max}個まで選んでください",
   "onboardingTermsTagline": "一日の終わりに、\n写真で分かち合う小さな日常",
   "onboardingTermsAll": "規約にすべて同意",

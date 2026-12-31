@@ -20,15 +20,19 @@ import '../widgets/onboarding_frame.dart';
 /// 넷째를 누르면 버튼을 죽이지 않고 **안내 팝업**으로 기획서 MSG8 *"관심사는 3개까지만…"*(`onboardingMsgInterestMax`)
 /// — 온보딩만 토스트였다가 12-24에 팝업으로 모았다(수정사항 12-23).
 ///
-/// - 좌표(시안): 묶음 아이콘 95 · 이름 276(아이콘 칸 148 + 33) · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 147.
+/// **위는 고정, 목록만 움직인다**(기획서 261228 · 사용자 2026-12-31): 질문 · **고른 관심사 세 칸**(「관심1~3」 말풍선 + 칩,
+/// 누르면 해제) · 가로줄까지가 판이고, 스크롤은 **가로줄 바로 밑**부터다 — 목록은 줄 밑으로 사라진다. 자리는 [InterestLayout].
+/// 아직 안 고른 칸은 빈 틀(회색)만 둔다.
+///
+/// - 좌표(시안): 묶음 아이콘 95 · 이름 238 · 칩 265×114가 한 줄에 셋(95 / 409 / 722), 줄 간격 136.
 /// - 칩은 **틀 그림(`frame_interest_*`) + 이름 글자**다. 고른 칩은 보라 틀·흰 글자.
 /// - 묶음 아이콘은 묶음마다 그림 한 장(표의 `1단계_이미지 파일` → `InterestGroup.art`, 규격 `OnboardingArt.groupIconSizes`).
-/// - 39종이 한 화면을 넘는다 → 판(머리·진행 표시·`STEP 4`·`<` `>`)은 고정이고, **`STEP 4`와 질문 사이(y 990)부터**
-///   아래가 스크롤 칸이다 — 질문 문구도 스크롤 안에 있다(사용자 2026-11-21).
+/// - `STEP 4` 배지는 새 시안에 없다. 시안의 진행 표시가 둘째 칸인 것은 그림 실수 — 넷째 칸 그대로.
 /// - 하나도 안 골라도 된다(사용자 2026-11-28) — [>]에서 MSG9 확인 팝업([네]면 다음).
 ///
-/// [edit]면 **프로필 [관심사 편집]**(`프로필 화면. 프로필_관심사 편집 화면`, 2026-12-07) — STEP 배지가 없어 스크롤 칸이 흰 판 윗변(700)부터다
-/// (질문 768). 지금 관심사를 골라 둔 채 열고, [완료]에서 같은 규칙(0개면 MSG9)을 거쳐 `PUT /me/interests`로 저장하고 닫는다.
+/// [edit]면 **프로필 [관심사 편집]**(`프로필 화면/6. 프로필_관심사 편집 화면`, 시안 2026-12-31) — 같은 조각이 진행 표시가 없는 만큼
+/// 조금 위에 앉는다. 지금 관심사를 골라 둔 채 열고, [완료]에서 같은 규칙(0개면 MSG9)을 거쳐 `PUT /me/interests`로 저장하고 닫는다.
+/// (이 시안에만 왼쪽 위 `<`가 없는데 폴더에 그림은 왔다 — 다른 편집 화면처럼 둔다.)
 class InterestStepScreen extends ConsumerStatefulWidget {
   const InterestStepScreen({super.key, this.edit = false});
 
@@ -74,20 +78,20 @@ class _InterestStepScreenState extends ConsumerState<InterestStepScreen> {
       }
     }
 
+    final at = edit ? InterestLayout.edit : InterestLayout.step;
+
     return OnboardingFrame(
       step: edit ? null : 4,
+      showBadge: false,
       illustration: OnboardingArt.illustInterest,
       illustrationAt: const Offset(530, 137),
       illustrationSize: const Size(479, 440),
-      // `STEP 4` 배지 아랫변(943)과 질문(1040) 사이 — 여기서부터 스크롤 칸.
-      bodyTop: edit ? _InterestList.editTop : _InterestList.stepTop,
-      body: _InterestList(
-        top: edit ? _InterestList.editTop : _InterestList.stepTop,
-        questionTop: edit ? 768 : 1040,
-        question: l10n.onboardingInterestQuestion(ProfileCatalog.maxInterests),
-        selected: selected,
-        onTap: toggle,
-      ),
+      question: l10n.onboardingInterestQuestion(ProfileCatalog.maxInterests),
+      questionTop: at.question,
+      content: (s) => _pickedSlots(s, l10n, at, selected, toggle),
+      // 가로줄 아랫변 — 여기서부터 스크롤 칸(사용자 2026-12-31).
+      bodyTop: at.listTop,
+      body: _InterestList(top: at.listTop, selected: selected, onTap: toggle),
       onBack: () => edit
           ? Navigator.of(context).pop()
           : context.go(Routes.onboardingResidence),
@@ -121,26 +125,108 @@ class _InterestStepScreenState extends ConsumerState<InterestStepScreen> {
   }
 }
 
-/// 스크롤 칸 — 질문 한 줄, 그 아래 묶음마다 [아이콘 + 이름] 한 줄과 칩 셋씩.
+/// 위쪽(고정) 조각의 시안 y — 가입 STEP 4와 프로필 [관심사 편집]이 다른 것은 이것뿐이다.
+enum InterestLayout {
+  step(question: 800, bubble: 931, chip: 1004, line: 1153),
+  edit(question: 727, bubble: 882, chip: 972, line: 1136);
+
+  const InterestLayout({
+    required this.question,
+    required this.bubble,
+    required this.chip,
+    required this.line,
+  });
+
+  /// 질문 줄의 글자 칸 윗변(글자 자체는 시안 819 · 746).
+  final double question;
+
+  /// 「관심1~3」 말풍선 · 고른 칩 · 가로줄(두께 [lineHeight])의 윗변.
+  final double bubble;
+  final double chip;
+  final double line;
+
+  static const double lineHeight = 4;
+
+  /// 목록(스크롤 칸)이 시작하는 곳 = 가로줄 아랫변.
+  double get listTop => line + lineHeight;
+
+  /// 목록 맨 위에 있을 때 첫 묶음 아이콘의 윗변(두 시안이 같다).
+  static const double firstGroup = 1230;
+
+  static const List<double> bubbleX = [136, 456, 769];
+  static const List<double> chipX = [95, 409, 722];
+}
+
+/// 고른 관심사 세 칸 + 가로줄. 고른 칸을 누르면 해제된다(기획서 261228 STEP4).
+List<Widget> _pickedSlots(
+  double s,
+  L10n l10n,
+  InterestLayout at,
+  List<String> selected,
+  ValueChanged<String> onTap,
+) => [
+  for (var i = 0; i < InterestLayout.chipX.length; i++) ...[
+    DesignPositioned(
+      left: InterestLayout.chipX[i],
+      top: at.chip,
+      child: i < selected.length
+          ? InterestChip(
+              label: ProfileCatalog.interestLabel(l10n, selected[i]),
+              on: true,
+              onTap: () => onTap(selected[i]),
+            )
+          : const InterestChip(label: '', on: false),
+    ),
+    DesignPositioned(
+      left: InterestLayout.bubbleX[i],
+      top: at.bubble,
+      child: IgnorePointer(
+        child: Stack(
+          children: [
+            const ArtImage(OnboardingArt.interestStep, width: 167, height: 68),
+            // 글자는 꼬리를 뺀 몸통(높이 60) 가운데.
+            SizedBox(
+              width: 167 * s,
+              height: 60 * s,
+              child: Center(
+                child: Text(
+                  l10n.onboardingInterestSlot(i + 1),
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: OnboardingArt.purple,
+                    fontSize: 37 * s,
+                    fontWeight: FontWeight.w600,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ],
+  DesignPositioned(
+    left: 95,
+    top: at.line,
+    child: Container(
+      width: 891 * s,
+      height: InterestLayout.lineHeight * s,
+      color: OnboardingArt.purple,
+    ),
+  ),
+];
+
+/// 스크롤 칸 — 묶음마다 [아이콘 + 이름] 한 줄과 칩 셋씩.
 class _InterestList extends StatelessWidget {
   const _InterestList({
     required this.top,
-    required this.questionTop,
-    required this.question,
     required this.selected,
     required this.onTap,
   });
 
-  /// 스크롤 칸 윗변(시안 y) — `STEP 4` 배지 아랫변 943과 질문 1040의 가운데쯤.
-  static const double stepTop = 990;
-
-  /// 프로필 편집(배지 없음) — 흰 판 윗변쯤. 질문은 768.
-  static const double editTop = 700;
-
+  /// 스크롤 칸 윗변(시안 y) — [InterestLayout.listTop].
   final double top;
-  final double questionTop;
-
-  final String question;
   final List<String> selected;
   final ValueChanged<String> onTap;
 
@@ -148,33 +234,16 @@ class _InterestList extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = DesignCanvas.scaleOf(context);
     final l10n = L10n.of(context);
-    final groups = ProfileCatalog.interestGroups;
 
     return SingleChildScrollView(
-      // 칸 윗변(990 · 편집 700) → 질문(1040 · 편집 768). 끝은 버튼 위로 조금 띄운다.
-      padding: EdgeInsets.only(top: (questionTop - top) * s, bottom: 60 * s),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 40 * s),
-            child: SizedBox(
-              width: double.infinity,
-              height: 110 * s,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: OnboardingFrame.questionText(question, s),
-              ),
-            ),
-          ),
-          // 질문 줄 아래(1150) → 첫 묶음 아이콘(1218).
-          SizedBox(height: 68 * s),
-          Padding(
-            padding: EdgeInsets.fromLTRB(95 * s, 0, 92 * s, 0),
-            child: _groupsColumn(s, l10n, groups),
-          ),
-        ],
+      // 끝은 버튼 위로 조금 띄운다.
+      padding: EdgeInsets.fromLTRB(
+        95 * s,
+        (InterestLayout.firstGroup - top) * s,
+        92 * s,
+        60 * s,
       ),
+      child: _groupsColumn(s, l10n, ProfileCatalog.interestGroups),
     );
   }
 
@@ -183,18 +252,17 @@ class _InterestList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var g = 0; g < groups.length; g++) ...[
-          // 마지막 칩 아랫변(1651) → 다음 묶음 아이콘(1764).
-          if (g > 0) SizedBox(height: 113 * s),
+          // 마지막 칩 아랫변(1602) → 다음 묶음 아이콘(1692).
+          if (g > 0) SizedBox(height: 90 * s),
           SizedBox(
-            height: 127 * s,
+            height: 87 * s,
             child: Row(
               children: [
-                // 아이콘 칸은 가장 넓은 아이콘(게임 패드 148) 폭, 그 가운데에 둔다. 이름은 칸 끝에서
-                // 33 띄운 x 276 — 시안의 251은 폭 123짜리 카메라 기준(123 + 33)이라 넓은 아이콘이면 붙는다.
+                // 아이콘은 왼쪽(95)에 맞추고 이름은 늘 x 238 — 가장 넓은 아이콘(게임 패드)이 126이라 안 붙는다.
                 SizedBox(
-                  width: 148 * s,
+                  width: 143 * s,
                   child: Align(
-                    alignment: Alignment.center,
+                    alignment: Alignment.centerLeft,
                     child: switch (OnboardingArt.groupIconSize(groups[g].art)) {
                       final Size size => ArtImage(
                         groups[g].art,
@@ -203,13 +271,12 @@ class _InterestList extends StatelessWidget {
                       ),
                       null => Icon(
                         groups[g].icon,
-                        size: 100 * s,
+                        size: 87 * s,
                         color: OnboardingArt.purple,
                       ),
                     },
                   ),
                 ),
-                SizedBox(width: 33 * s),
                 Expanded(
                   child: Text(
                     ProfileCatalog.groupTitle(l10n, groups[g].code),
@@ -225,11 +292,11 @@ class _InterestList extends StatelessWidget {
               ],
             ),
           ),
-          // 아이콘 아랫변(1345) → 칩 윗변(1390).
-          SizedBox(height: 45 * s),
+          // 아이콘 아랫변(1317) → 칩 윗변(1352).
+          SizedBox(height: 35 * s),
           Wrap(
             spacing: 49 * s, // 95+265 → 409
-            runSpacing: 33 * s, // 1390+114 → 1537
+            runSpacing: 22 * s, // 1352+114 → 1488
             children: [
               for (final item in groups[g].items)
                 InterestChip(
