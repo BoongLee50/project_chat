@@ -12,6 +12,7 @@ import 'popup_parts.dart';
 ///
 /// - [show] — **[네] / [아니요] 두 버튼**. 위가 검은 [네], 아래가 흰 [아니요]. [네]면 `true`,
 ///   [아니요]·바깥 누름·뒤로 가기면 `false`.
+/// - [ask] — [show]와 같은 팝업인데 **바깥 누름·뒤로 가기를 `null`로 구별**한다. [아니요]가 무언가를 버릴 때 쓴다.
 /// - [alert] — **[확인] 한 버튼**(검은 버튼). 알리기만 할 때.
 /// - [notice] — **안내 메시지**(예전의 토스트). 수정사항 12-23 *"팝업창의 확인 메세지 양식 적용"* ·
 ///   사용자 2026-12-24 *"모두 바꾸기"* — 스낵바는 이제 쓰지 않는다. 모양은 [alert]와 같다.
@@ -36,9 +37,26 @@ class ConfirmDialog {
     String? title,
     String? yesLabel,
     String? noLabel,
-  }) async {
+  }) async =>
+      await ask(
+        context,
+        message,
+        title: title,
+        yesLabel: yesLabel,
+        noLabel: noLabel,
+      ) ??
+      false;
+
+  /// [네] `true` · [아니요] `false` · **답하지 않고 닫으면(바깥 누름·뒤로 가기) `null`**.
+  static Future<bool?> ask(
+    BuildContext context,
+    String message, {
+    String? title,
+    String? yesLabel,
+    String? noLabel,
+  }) {
     final l10n = L10n.of(context);
-    final ok = await showPopup<bool>(
+    return showPopup<bool>(
       context,
       (ctx) => _PopupBody(
         title: title,
@@ -55,7 +73,6 @@ class ConfirmDialog {
         ],
       ),
     );
-    return ok ?? false;
   }
 
   /// [확인] 한 버튼. 알리기만 하고 답은 받지 않는다.

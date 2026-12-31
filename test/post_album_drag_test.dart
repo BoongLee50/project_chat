@@ -305,6 +305,36 @@ void main() {
     expect(api.saved.single.map((e) => e['photoId']), ['p1', 'p0', 'p2', 'p3']);
   });
 
+  testWidgets('나갈 때 묻는 팝업의 바깥을 누르거나 뒤로 가면 바꾼 순서 그대로 화면에 남는다', (tester) async {
+    await open(tester);
+    await drop(tester, await drag(tester, cell(tester, 0), cell(tester, 1)));
+    for (final dismiss in [
+      () => tester.tapAt(const Offset(200, 40)),
+      () => tester.binding.handlePopRoute(),
+    ]) {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('앨범 등록'), findsOneWidget);
+      await dismiss();
+      await tester.pumpAndSettle();
+      expect(find.text('앨범 등록'), findsNothing);
+      expect(find.byType(PostAlbumScreen), findsOneWidget);
+      expect(order(tester), ['p1', 'p0', 'p2', 'p3']);
+    }
+    expect(api.saved, isEmpty);
+  });
+
+  testWidgets('나갈 때 [아니요]면 저장하지 않고 나간다', (tester) async {
+    await open(tester);
+    await drop(tester, await drag(tester, cell(tester, 0), cell(tester, 1)));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('아니요'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PostAlbumScreen), findsNothing);
+    expect(api.saved, isEmpty);
+  });
+
   testWidgets('옮겼다가 원래대로 되돌리면 묻지 않고 나간다', (tester) async {
     await open(tester);
     await drop(tester, await drag(tester, cell(tester, 0), cell(tester, 1)));

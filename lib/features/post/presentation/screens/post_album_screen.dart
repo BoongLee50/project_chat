@@ -270,9 +270,10 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
     return error == null;
   }
 
-  Future<bool> _confirmRegister() {
+  /// 답하지 않고 닫으면(바깥 누름·뒤로 가기) null.
+  Future<bool?> _confirmRegister() {
     final l10n = L10n.of(context);
-    return ConfirmDialog.show(
+    return ConfirmDialog.ask(
       context,
       l10n.homeAlbumConfirm,
       title: l10n.homeAlbumConfirmTitle,
@@ -286,11 +287,12 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
       _leave();
       return;
     }
-    if (!await _confirmRegister() || !mounted) return;
+    if (await _confirmRegister() != true || !mounted) return;
     if (await _save()) _leave();
   }
 
   /// `<`·뒤로 — 바뀐 게 있으면 [앨범 등록] 팝업. [네]면 등록하고 닫고, [아니요]면 버리고 닫는다.
+  /// 팝업 바깥을 누르면 **화면에 남는다** — 실수로 눌러 바꾼 순서가 사라지지 않게(사용자 2026-12-31).
   Future<void> _onBack() async {
     if (_locked) return;
     if (!_dirty) {
@@ -298,7 +300,7 @@ class _PostAlbumScreenState extends ConsumerState<PostAlbumScreen> {
       return;
     }
     final ok = await _confirmRegister();
-    if (!mounted) return;
+    if (ok == null || !mounted) return;
     if (ok && !await _save()) return; // 등록이 막혔으면 남아서 이유를 보게 한다
     _leave();
   }
