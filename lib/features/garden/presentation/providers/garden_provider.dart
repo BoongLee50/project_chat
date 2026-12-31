@@ -39,8 +39,24 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
     implements RefreshableIfStale {
   String? _nextCursor;
 
-  /// 지금 받고 있는 다음 쪽 — 같은 쪽을 두 번 받지 않게.
-  String? _loadingCursor;
+  /// 이만큼 이하로 남으면 다음 쪽을 받는다 — 첫 사진을 미리 받을 세 명이 늘 있게.
+  /// 📌 서버는 쪽을 보낼 때 그 10명을 "노출"로 센다. 너무 이르면 못 본 사람까지 세므로 더 키우지 말 것.
+  static const _nextPageAt = 4;
+
+  /// 다음 쪽이 없으면(끝) 이만큼 이하로 남았을 때 **처음부터 다시** 받는다(기획 4-1 "다시 반복하여 출력").
+  /// 다시 받은 쪽에는 아직 화면에 있는 사람도 들어 있어 그만큼 노출이 헛되이 세어진다 —
+  /// 사람이 서넛뿐일 때 크게 부풀지 않게 한 명 남았을 때만.
+  static const _restartAt = 1;
+
+  /// 다음 쪽을 받는 중 — 같은 쪽을 두 번 받지 않게.
+  bool _loading = false;
+
+  /// 아직 서버에 닿지 않은 스킵. 처음부터 다시 받기 전에 기다린다.
+  Future<void> _skipping = Future.value();
+  String? _lastSkipped;
+
+  /// 읽는 도중 신고·차단한 사람 — 그 전에 만들어진 응답에 실려 되살아나지 않게 거른다.
+  final _removed = <String>{};
 
   /// 처음부터 읽을 때마다 하나씩 는다.
   int _round = 0;
@@ -54,7 +70,8 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
     final filter = ref.watch(feedFilterProvider);
     _round++;
     _nextCursor = null; // 옛 순서의 다음 쪽을 새 목록에 붙이지 않게.
-    _loadingCursor = null;
+    _loading = false;
+    _removed.clear();
 
     final page = await ref
         .read(gardenApiProvider)
@@ -65,7 +82,10 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
         );
     _nextCursor = page.nextCursor;
     _freshness.markLoaded();
-    return page.items;
+    return [
+      for (final e in page.items)
+        if (!_removed.contains(e.userId)) e,
+    ];
   }
 
   Future<void> refresh() async {
@@ -77,7 +97,8 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
   /// 방금 읽었으면 아무것도 하지 않는다 — 탭을 오갈 때마다 요청이 나가지 않도록.
   @override
   Future<void> refreshIfStale() async {
-    if (!_freshness.isStale) return;
+    // 다시 받기에 실패해 멈춰 있으면 1분을 기다리지 않는다.
+    if (!_freshness.isStale && !state.hasError) return;
     // 조용히 바꾼다 — 로딩 스피너를 띄우면 보고 있던 카드가 사라져 깜빡인다.
     final cursor = _nextCursor;
     final next = await AsyncValue.guard(() => build());
@@ -88,39 +109,59 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
     }
   }
 
-  /// 다음 페이지를 이어붙인다(끝이면 아무것도 하지 않음).
+  /// 얼마 안 남았으면 뒤에 이어 붙인다 — 다음 쪽이 있으면 그것을, 다 봤으면 처음부터 다시.
   ///
-  /// 🚨 빠르게 연달아 넘기면 받는 도중에 또 불리고, 받는 사이 목록도 줄어든다. 그래서
-  /// **한 번에 하나만** 받고, 붙일 때는 **그때의 목록**에 붙인다 — 부를 때의 목록에 붙이면 그사이 넘긴 사람이 되살아난다.
-  Future<void> loadMore() async {
-    final cursor = _nextCursor;
-    if (cursor == null || cursor == _loadingCursor || !state.hasValue) return;
-    _loadingCursor = cursor;
+  /// **카드가 빠질 때만** 부른다(넘김·차단). 그래서 볼 사람이 0명이거나 새로 붙은 사람이 없어도
+  /// 되풀이해 부르지 않는다.
+  void _topUp() {
+    final left = state.valueOrNull?.length;
+    if (left == null || _loading) return;
+    if (left <= (_nextCursor == null ? _restartAt : _nextPageAt)) _loadMore();
+  }
 
+  /// 🚨 받는 도중에도 카드는 계속 빠진다. 그래서 **한 번에 하나만** 받고, 붙일 때는 **그때의 목록**에
+  /// 붙인다 — 부를 때의 목록에 붙이면 그사이 넘긴 사람이 되살아난다.
+  Future<void> _loadMore() async {
+    _loading = true;
     final filter = ref.read(feedFilterProvider);
     final round = _round;
     try {
-      final page = await ref
-          .read(gardenApiProvider)
-          .feed(
-            gender: filter.gender,
-            ageDecade: filter.ageDecade,
-            country: filter.country,
-            cursor: cursor,
-          );
-      // 받는 사이 처음부터 다시 읽었으면(필터·새로고침) 옛 순서의 쪽은 버린다.
+      // 처음부터 다시 정렬할 때는 방금 넘긴 것까지 서버가 알고 있어야 한다.
+      if (_nextCursor == null) await _skipping;
+      var added = false;
+      do {
+        // 받는 사이 처음부터 다시 읽었으면(필터·새로고침) 옛 순서의 쪽은 버린다.
+        if (round != _round) return;
+        final restart = _nextCursor == null;
+        final page = await ref
+            .read(gardenApiProvider)
+            .feed(
+              gender: filter.gender,
+              ageDecade: filter.ageDecade,
+              country: filter.country,
+              cursor: _nextCursor,
+            );
+        if (round != _round) return;
+        _nextCursor = page.nextCursor;
+        final current = state.valueOrNull ?? const <FeedItem>[];
+        final shown = {..._removed, for (final e in current) e.userId};
+        final more = page.items.where((e) => shown.add(e.userId)).toList();
+        // 방금 넘긴 얼굴이 바로 또 나오지 않게 맨 뒤로(혼자면 어쩔 수 없이 다시 나온다).
+        if (restart) {
+          final i = more.indexWhere((e) => e.userId == _lastSkipped);
+          if (i >= 0) more.add(more.removeAt(i));
+        }
+        added = more.isNotEmpty;
+        if (added) state = AsyncValue.data([...current, ...more]);
+        // 쪽의 사람이 모두 내려갔으면 그다음 쪽까지 본다(끝나면 커서가 없어 멈춘다).
+      } while (!added && _nextCursor != null);
+    } on ApiException catch (e, st) {
       if (round != _round) return;
-      final current = state.valueOrNull ?? const <FeedItem>[];
-      final shown = {for (final e in current) e.userId};
-      _nextCursor = page.nextCursor;
-      state = AsyncValue.data([
-        ...current,
-        ...page.items.where((e) => shown.add(e.userId)),
-      ]);
-    } on ApiException {
-      // 추가 로드 실패는 조용히 무시(기존 목록 유지) — 다음에 넘길 때 다시 받는다.
+      // 카드가 남아 있으면 조용히 둔다 — 다음에 넘길 때 다시 받는다.
+      // 하나도 없으면 빈 배경에 갇히므로 [다시 시도]가 있는 안내를 띄운다.
+      if (state.valueOrNull?.isEmpty ?? false) state = AsyncValue.error(e, st);
     } finally {
-      if (round == _round) _loadingCursor = null;
+      if (round == _round) _loading = false;
     }
   }
 
@@ -166,19 +207,25 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
   void removeUser(String userId) {
     final current = state.valueOrNull;
     if (current == null) return;
+    _removed.add(userId);
     state = AsyncValue.data(current.where((e) => e.userId != userId).toList());
+    _topUp();
   }
 
-  /// 스킵 — 목록에서 즉시 제거하고 서버에도 기록한다.
+  /// 스킵 — 목록에서 즉시 제거하고 서버에도 기록한다. 얼마 안 남았으면 이어 받는다.
   Future<ApiException?> skip(FeedItem item) async {
+    _lastSkipped = item.userId;
     final current = state.valueOrNull;
     if (current != null) {
       state = AsyncValue.data(
         current.where((e) => e.userId != item.userId).toList(),
       );
     }
+    final call = ref.read(gardenApiProvider).skip(item.userId);
+    _skipping = Future.wait([_skipping, call.then((_) {}, onError: (_) {})]);
+    _topUp();
     try {
-      await ref.read(gardenApiProvider).skip(item.userId);
+      await call;
       return null;
     } on ApiException catch (e) {
       return e;

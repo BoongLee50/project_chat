@@ -32,14 +32,14 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>> {
   final _pull = ValueNotifier<(String, double)>(('', 0));
 
   /// 날아가는 중인 카드들. 앞에 있을수록 나중에 넘긴 것(아래에 깔린다).
-  final _leaving = <T>[];
+  final _leaving = <(String, T)>[];
 
-  @override
-  void didUpdateWidget(SwipeDeck<T> old) {
-    super.didUpdateWidget(old);
-    // 날아가는 사이 같은 사람이 다시 앞에 오면 새 카드로 본다(같은 key가 둘이면 안 된다).
-    final shown = widget.items.take(2).map(widget.idOf).toSet();
-    _leaving.removeWhere((e) => shown.contains(widget.idOf(e)));
+  /// 사람마다 넘긴 횟수 — 날아가는 사이 같은 사람이 다시 와도(볼 사람이 한둘뿐일 때) **새 카드**가 되게.
+  final _turns = <String, int>{};
+
+  String _cardId(T item) {
+    final id = widget.idOf(item);
+    return '$id#${_turns[id] ?? 0}';
   }
 
   @override
@@ -48,8 +48,11 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>> {
     super.dispose();
   }
 
-  void _swiped(T item) {
-    setState(() => _leaving.insert(0, item));
+  void _swiped(String cardId, T item) {
+    setState(() {
+      _leaving.insert(0, (cardId, item));
+      _turns.update(widget.idOf(item), (n) => n + 1, ifAbsent: () => 1);
+    });
     widget.onSwiped(item);
   }
 
@@ -57,23 +60,23 @@ class _SwipeDeckState<T> extends State<SwipeDeck<T>> {
   Widget build(BuildContext context) {
     final front = widget.items.firstOrNull;
     final back = widget.items.elementAtOrNull(1);
-    Widget card(T item, _Role role) => _SwipeCard(
-      key: ValueKey(widget.idOf(item)),
-      id: widget.idOf(item),
+    Widget card(String id, T item, _Role role) => _SwipeCard(
+      key: ValueKey(id),
+      id: id,
       role: role,
-      frontId: front == null ? '' : widget.idOf(front),
+      frontId: front == null ? '' : _cardId(front),
       pull: _pull,
-      onSwiped: () => _swiped(item),
-      onGone: () => setState(() => _leaving.remove(item)),
+      onSwiped: () => _swiped(id, item),
+      onGone: () => setState(() => _leaving.removeWhere((e) => e.$1 == id)),
       child: widget.builder(context, item),
     );
     return Stack(
       fit: StackFit.expand,
       clipBehavior: Clip.none, // 카드가 상자 밖으로 날아간다.
       children: [
-        if (back != null) card(back, _Role.back),
-        if (front != null) card(front, _Role.front),
-        for (final item in _leaving) card(item, _Role.leaving),
+        if (back != null) card(_cardId(back), back, _Role.back),
+        if (front != null) card(_cardId(front), front, _Role.front),
+        for (final (id, item) in _leaving) card(id, item, _Role.leaving),
       ],
     );
   }

@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimens.dart';
 import '../../../../app/main_shell.dart';
 import '../../../../app/open_popups.dart';
+import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/network/server_image.dart';
 import '../../../../core/providers.dart';
@@ -99,7 +100,9 @@ class GardenScreen extends ConsumerWidget {
                     error: (error, _) => _Message(
                       icon: Icons.cloud_off,
                       title: l10n.gardenLoadFailed,
-                      detail: '$error',
+                      detail: error is ApiException
+                          ? errorMessage(l10n, error)
+                          : '$error',
                       onRetry: () => ref.read(feedProvider.notifier).refresh(),
                     ),
                     // 🚨 **볼 사람이 없으면 배경만 남긴다 — 빈 상태 화면을 만들지 않는다**
@@ -107,8 +110,8 @@ class GardenScreen extends ConsumerWidget {
                     //
                     // 기획서에 빈 상태가 **처음부터 없다.** 4-1은 대신
                     // *"모든 포스트 사진 풀이 소진 되었을 경우, 다시 반복하여 출력"* 이라
-                    // **비는 상황 자체를 상정하지 않는다**(그 반복은 위 서비스가 이미 한다 —
-                    // 후보가 바닥나면 스킵·15분 제외를 풀고 다시 채운다).
+                    // **비는 상황 자체를 상정하지 않는다**(그 반복은 [FeedController]가 한다 —
+                    // 다 보면 처음부터 다시 받아 뒤에 잇는다). 여기까지 비는 것은 정말 0명일 때뿐이다.
                     //
                     // 🚨 **그리고 앞으로도 안 만든다 — 빈 자리는 봇 데이터가 채울 예정이다.**
                     // *"유저가 없다면 봇 데이터를 출력"*(기획 2026-09-19). 그래서 안내 문구도
@@ -421,10 +424,6 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
   /// 1초에 한 명씩 넘겨도 다음 사진이 먼저 와 있다.
   static const _peopleAhead = 3;
 
-  /// 넘긴 뒤 이만큼 이하로 남으면 다음 쪽을 받는다 — 미리 받을 세 명이 늘 있게.
-  /// 📌 서버는 쪽을 보낼 때 그 10명을 "노출"로 센다. 너무 이르면 못 본 사람까지 세므로 더 키우지 말 것.
-  static const _loadMoreAt = 4;
-
   /// 마지막으로 미리 받기를 시작한 묶음 — 좋아요·댓글 수만 바뀐 것에는 다시 돌지 않는다.
   String _preloaded = '';
 
@@ -472,11 +471,7 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
   );
 
   Future<void> _skip(FeedItem item) async {
-    final notifier = ref.read(feedProvider.notifier);
-    final left = widget.items.length - 1;
-    final skipping = notifier.skip(item);
-    if (left <= _loadMoreAt) notifier.loadMore();
-    final error = await skipping;
+    final error = await ref.read(feedProvider.notifier).skip(item);
     if (error != null && mounted) {
       ConfirmDialog.notice(context, errorMessage(L10n.of(context), error));
     }
