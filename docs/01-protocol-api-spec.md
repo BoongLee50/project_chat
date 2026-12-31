@@ -354,9 +354,10 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 ### 1.7 친구 / 신고·차단 / 루나
 | Method | Path | 설명 | 화면 |
 |--------|------|------|------|
-| GET | `/friends?gender=&ageMin=&ageMax=&country=` | 친구 목록(ACCEPTED). **순서는 서버가 정한다**(V27, 기획서 260919 7-1): 상단 고정(`pinnedAt` 최신순) > 신규 등록(`acceptedAt` 최신순) > 온라인 > 최근 접속(`lastSeenAt` 최신순, 기록 없음은 끝). 응답에 `roomId`(상시 대화방)·`online`·`lastSeenAt`·`region`·`pinned`·`newlyAdded`(수락 후 `app.friend.new-days`=7일)·`pinnedAt` | 18 |
+| GET | `/friends?offset=&limit=20&gender=&ageMin=&ageMax=&country=` | 친구 목록(ACCEPTED) 한 쪽 — `{ items, total, newIds }`(V40, 기획서 261228 7-1). **순서는 서버가 정한다**(`FriendListRules`): 상단 고정(늦게 고정한 것 위) > `unseen` > 온라인 > 최근 접속(기록 없음은 끝). `unseen`(N마크) = 새로 된 친구, 또는 **오늘 올린(사진 있는) 포스트가 내가 본 뒤에 바뀐** 친구. `newIds` = 전체에서 N인 `friendshipId`(탭 숫자 — 안 읽어 온 쪽까지). 항목: `roomId`·`online`·`lastSeenAt`·`region`·`pinned`·`pinnedAt`·`unseen`. `limit` 최대 100. ⚠️ `offset`이 없으면 **옛 앱용** 전체 배열 | 18 |
+| POST | `/friends/:id:seen` | 그 친구의 소식을 봤다(V40, 204) — 앱이 [친구 포스트 정보]를 열 때 부른다. **보는 사람 쪽만**. 당사자가 아니면 403, 대기 중이면 409 | 7-1 |
 | POST | `/friends/:id:pin` · `/friends/:id:unpin` | [친구 관리] 목록 상단 고정/해제(V27). `:id`는 friendshipId. **보는 사람 쪽만** 바뀐다. 당사자가 아니면 403, 대기 중인 신청이면 409 | 7-1 |
-| GET | `/friends/requests` | 받은 친구 요청 목록(PENDING). `partnerGender`(사진 없는 상대의 얼굴 그림용). 응답 `viewed`(V27) — 받는 사람이 `GET /users/:id/post-info`로 그 사람을 열면 true([받은 신청] `N`) | 18 |
+| GET | `/friends/requests?offset=&limit=20` | 받은 친구 요청 목록(PENDING) 한 쪽 — `{ items, total, newIds }`(V40). 순서: 안 본 것 > 온라인 > 최근 접속. `offset`이 없으면 옛 앱용 전체 배열. `partnerGender`(사진 없는 상대의 얼굴 그림용). 응답 `viewed`(V27) — 받는 사람이 `GET /users/:id/post-info`로 그 사람을 열면 true([받은 신청] `N`) | 18 |
 | GET | `/friends/requests/sent` | 보낸 친구 요청 목록(PENDING) | 18 |
 | POST | `/friends/requests` | 친구 **요청**(targetUserId) — 양방향, 상대 수락 필요 | 14,18 |
 | POST | `/friends/requests/:id:accept` | 친구 요청 수락 → **상시 대화방 생성**(응답 `{friendshipId, roomId}`) | 18 |
@@ -402,7 +403,8 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 - **무료 5회는 계정당 평생**이다(⑦단계, `lifetime_usage` V21 — 초기화되지 않는다). 프라임이면 무제한.
 
 친구는 **양방향(상호 동의)** — 요청→수락 시 친구가 되며 대화방이 만들어진다. 최대 친구 수는
-`app.friend.max-count`(**100**, Plan_3에서 과금과 무관하게 통일).
+`app.friend.max-count`(**100**, Plan_3에서 과금과 무관하게 통일). 내가 가득 차면 `FRIEND_LIMIT_EXCEEDED`,
+**상대가** 가득 차면 `FRIEND_TARGET_LIMIT_EXCEEDED`(409) — 신청할 때와 수락할 때 모두 본다(기획서 261228 7-1).
 ⚠️ **"친구 방은 24시간 예외"는 폐지됐다**(2026-09-06) — 친구 방도 30일이면 닫히고, 필요하면
 `POST /chat/rooms:with/{userId}`로 새로 만든다([02 §1.6](02-db-schema.md)).
 

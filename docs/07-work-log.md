@@ -455,6 +455,16 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-31 [친구] — 기획서 261228 7장: 두 목록·두 상세 새 판 · N마크 새 규칙(V40) · 20개씩 · 완료 팝업
+
+- **서버**: V40 `friendships.requester_seen_at`·`addressee_seen_at`. N마크 = 새 친구 + **오늘 포스트**(공유했고 사진 있음)가 내가 본 뒤 바뀐 친구. 수락 7일 규칙(`app.friend.new-days`)은 없앰. 순서는 `FriendListRules` 한 곳(고정 > N > 온라인 > 최근 접속 · 신청은 N > 온라인 > 최근 접속). 목록은 `?offset=&limit=` 한 쪽씩 `{items,total,newIds}` — `offset`이 없으면 **옛 APK용** 전체 배열을 그대로 준다(옛 APK에서는 친구 N만 안 보임). `POST /friends/{id}:seen`. 상대가 100명이면 신청·수락 모두 `FRIEND_TARGET_LIMIT_EXCEEDED`.
+- **두 목록**: 새 조각 `friend_circle.dart` — 흰 원 392 · 사진 386, 이름표 424×86, 표시 자리 하나(N이 있으면 핀 대신 N), `ON`/시간(친구는 7일 넘으면 안 씀, 신청은 신청 시간). 빈 목록 글은 목록 자리 가운데. 제목 아래 「새로운 친구도, 소중한 친구도 이곳에서!」(시안 12-30, 일본어는 우리가 씀).
+- **두 상세**: 새 조각 `friend_post_view.dart` — 대화방 [받은 신청] 상세와 같은 자리(`RequestDetailArt`). 친구 관리는 `showMenuSheet`, 떠 있는 동안 버튼이 보라. 고정한 친구는 사진 오른쪽 아래 핀.
+- **팝업**: 거절·해제 완료, 해제 물음(`friend_request_dialog.dart`). 거절 완료는 `runIncomingFriendRequestFlow`에도 → 채팅창에서도 뜬다. 수락하면 [친구 목록]으로. 기획서 글의 띄어쓰기만 고침("해제되었습니다."·"삭제됩니다.").
+- 📌 **`/talk`에게**: 친구는 이제 `TalkCell`·`CellGrid`·`CellEmpty`를 안 쓴다 — 마음대로 바꿔도 된다. 아직 함께 쓰는 것은 `ArtTabs`·`ArtTopBar`·`RequestDetailArt`·`PopupLockGuide`. `request_popup.dart`의 옛 팝업 조각(`PopupPhotoArea`·`PopupPanel`·`PopupDecideRow` …)과 `scene_friend/application_received/{button_accept,button_refusal,button_view_trans}`는 친구가 떠나 쓰는 곳이 `TalkArt`뿐이다. 대화방 새 시안의 이름표(`frame_chat_name`)는 `scene_friend/friend_list/`에 이미 있다(같은 그림) — 들이지 말고 SHARED에. 대화방 시안에도 부제 「새로운 인연과 이야기를 나눠보세요.」가 있다.
+- 주메뉴 [친구] N은 그대로 **안 본 친구 신청**에만 켜진다(12-24 결정) — 친구의 새 포스트로는 안 켜진다.
+- 확인: 서버 시험 35 · analyze 0 · 앱 시험 전체(새 `friends_screen_test`) · 8081에서 친구 **49**(새 규칙으로 다시 씀)·온라인 16·대화방 23·신고차단·새 가든 통과 · 에뮬 한·일: 두 목록 · 두 상세 · 메뉴 · 해제 물음과 완료 · 수락 · 거절 · 빈 목록. **눈으로 안 본 것**: 상대 100명 문구 · 채팅창에서 거절(자동 시험만) · 실기기. AWS 배포(V40)·드라이브 빌드 안 함.
+
 ### 2026-12-31 [채팅창] — `⋯`를 아래 시트로 · [프로필 보기]에서 신고·차단 · 친구 신청·수락 완료 팝업
 
 - **채팅창 `⋯`**: `PopupMenuButton` → `showMenuSheet`(프로필 보기 · 신고 · 차단 · 친구 신청 · 나가기). 🚧 친구 신청·나가기는 그림이 없어 `Icons.person_add_alt_1_outlined`·`Icons.logout`으로 자리만. 친구가 되면 [친구 신청] 줄이 빠지는 것은 그대로.

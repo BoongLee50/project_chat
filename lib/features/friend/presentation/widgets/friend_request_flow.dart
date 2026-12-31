@@ -44,7 +44,7 @@ Future<bool> runFriendRequestFlow(
   return true;
 }
 
-/// 받은 신청에 답한다 — [친구 수락] 팝업 → 수락이면 [친구 수락 완료] 팝업.
+/// 받은 신청에 답한다 — [친구 수락] 팝업 → [친구 수락 완료]·[친구 신청 거절 완료] 팝업.
 ///
 /// 돌려주는 값: 수락했으면 `true`, 거절했으면 `false`,
 /// **답하지 않았거나**(바깥·뒤로 — 거절이 아니다) 실패했으면 `null`.
@@ -75,8 +75,8 @@ Future<bool?> runIncomingFriendRequestFlow(
   }
   // [프로필 보기]를 열어 둔 채 답했으면 그 화면의 아래 버튼도 바뀌어야 한다.
   container.invalidate(postInfoProvider(userId));
-  if (accept && navigator.mounted) {
-    await showFriendAccepted(navigator.context);
+  if (navigator.mounted) {
+    await (accept ? showFriendAccepted : showFriendRejected)(navigator.context);
   }
   return accept;
 }

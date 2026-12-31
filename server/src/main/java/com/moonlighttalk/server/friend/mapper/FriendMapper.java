@@ -25,8 +25,9 @@ public interface FriendMapper {
     /** 거절·친구삭제는 행 자체를 지운다(status에 REJECTED가 없다 — 02 §1.6). */
     void delete(@Param("id") String id);
 
-    /** 내 친구 목록(ACCEPTED). 필터는 모두 선택. */
+    /** 내 친구 목록(ACCEPTED). 필터는 모두 선택. {@code sessionDate}는 "오늘 포스트"를 가르는 날짜다. */
     List<FriendSummary> selectFriends(@Param("userId") String userId,
+                                       @Param("sessionDate") LocalDate sessionDate,
                                        @Param("gender") String gender,
                                        @Param("ageMin") Integer ageMin,
                                        @Param("ageMax") Integer ageMax,
@@ -54,6 +55,13 @@ public interface FriendMapper {
      */
     int updatePinned(@Param("id") String id, @Param("userId") String userId,
                      @Param("at") LocalDateTime at);
+
+    /**
+     * 이 친구의 소식을 봤다고 남긴다(V40) — **[userId] 쪽 칼럼만** 바꾼다.
+     *
+     * @return 바뀐 행 수(0이면 내 친구가 아니거나 아직 성립 전이다)
+     */
+    int markFriendSeen(@Param("id") String id, @Param("userId") String userId);
 
     /** 성립된 친구 수(최대 친구 수 제한 검사용). */
     int countFriends(@Param("userId") String userId);

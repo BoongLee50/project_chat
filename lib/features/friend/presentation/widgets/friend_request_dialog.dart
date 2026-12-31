@@ -59,6 +59,24 @@ Future<void> showFriendRequestSent(BuildContext context) =>
 Future<void> showFriendAccepted(BuildContext context) =>
     ConfirmDialog.alert(context, L10n.of(context).friendAcceptDone);
 
+/// [친구 신청 거절 완료] — 받은 신청을 거절한 뒤(기획서 261228 7-2). [runIncomingFriendRequestFlow]가 스스로 띄운다.
+Future<void> showFriendRejected(BuildContext context) =>
+    ConfirmDialog.alert(context, L10n.of(context).friendRejectDone);
+
+/// [친구 해제]를 묻는다. [네]면 `true`.
+Future<bool> showUnfriendAsk(BuildContext context) {
+  final l10n = L10n.of(context);
+  return ConfirmDialog.show(
+    context,
+    l10n.friendUnfriendAsk,
+    title: l10n.postInfoMenuUnfriend,
+  );
+}
+
+/// [친구 해제 완료]
+Future<void> showUnfriended(BuildContext context) =>
+    ConfirmDialog.alert(context, L10n.of(context).friendUnfriendDone);
+
 PopupPerson _person(L10n l10n, PostInfo info) => PopupPerson(
   nickname: info.nickname,
   age: info.age,

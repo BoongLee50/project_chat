@@ -25,6 +25,28 @@ public class FriendSummary {
     /** **내가** 이 친구를 상단에 고정한 시각(V27). null이면 고정 안 함. */
     private LocalDateTime pinnedAt;
 
+    /** **내가** 이 친구의 [친구 포스트 정보]를 마지막으로 연 시각(V40). null이면 새 친구다. */
+    private LocalDateTime seenAt;
+
+    /** 오늘 공개한 포스트가 마지막으로 바뀐 시각. 오늘 포스트가 없으면 null. */
+    private LocalDateTime postUpdatedAt;
+
+    public LocalDateTime getSeenAt() {
+        return seenAt;
+    }
+
+    public void setSeenAt(LocalDateTime seenAt) {
+        this.seenAt = seenAt;
+    }
+
+    public LocalDateTime getPostUpdatedAt() {
+        return postUpdatedAt;
+    }
+
+    public void setPostUpdatedAt(LocalDateTime postUpdatedAt) {
+        this.postUpdatedAt = postUpdatedAt;
+    }
+
     public LocalDateTime getPinnedAt() {
         return pinnedAt;
     }

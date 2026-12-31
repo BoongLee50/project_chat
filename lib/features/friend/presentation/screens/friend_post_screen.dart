@@ -1,39 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
-import '../../../../shared/widgets/design_canvas.dart';
-import '../../../auth/presentation/providers/session_provider.dart';
+import '../../../../shared/widgets/menu_sheet.dart';
 import '../../../chat/data/models/chat_models.dart';
 import '../../../chat/presentation/screens/chat_screen.dart';
-import '../../../chat/presentation/widgets/request_popup.dart';
-import '../../../chat/presentation/widgets/talk_art.dart';
-import '../../../garden/presentation/widgets/garden_art.dart';
+import '../../../chat/presentation/widgets/talk_art.dart' show RequestDetailArt;
 import '../../../moderation/presentation/widgets/block_dialog.dart';
 import '../../../moderation/presentation/widgets/report_dialog.dart';
 import '../../../postinfo/presentation/providers/post_info_provider.dart';
-import '../../../postinfo/presentation/screens/profile_view_screen.dart';
 import '../../data/models/friend_models.dart';
 import '../providers/friend_provider.dart';
 import '../widgets/friend_art.dart';
+import '../widgets/friend_post_view.dart';
+import '../widgets/friend_request_dialog.dart';
 
-/// [친구 포스트 정보] — 친구 목록에서 프로필 사진을 누르면 뜬다(기획서 260919 7-1).
+/// [친구 포스트 정보] — 친구 목록에서 사진을 누르면 뜬다(기획서 261228 7-1). 몸통은 [FriendPostView].
 ///
-/// 대화방 받은 신청 팝업과 **같은 골격**이다(테두리·흰 패널·버튼 자리가 픽셀까지 같다).
-/// 다른 것만 적는다:
-/// - 왼쪽 위: 뒤로가기 화살표 대신 **고정 핀**(고정했을 때만). 닫기는 `[나가기]`다.
-/// - 흰 패널: 연필(소개) · `[원문보기]` · **`[친구 관리]`** / 본문은 친구의 **소개** / 아래에 하트 + **관심사**.
-/// - 아래 버튼: `[나가기]` · `[💬 대화하기]`.
+/// 글은 친구의 **소개**이고 번역은 무료(scope `PROFILE`). 아래 버튼은 `[💬 대화하기]` · `[친구 관리]`.
+/// 고정한 친구는 사진 오른쪽 아래에 핀이 있다.
 ///
-/// 소개 번역은 **무료**(scope `PROFILE`) — 같은 글을 [프로필 보기]에서 보면 무료인데 여기서 깎이면 말이 안 된다.
+/// `[친구 관리]` 메뉴는 시안처럼 가운데가 아니라 **화면 아래에서 올라온다**(사용자 2026-12-31).
+/// 떠 있는 동안 버튼이 보라색으로 차고, 다시 누르면(= 메뉴 바깥) 닫힌다.
 ///
-/// `[친구 관리]` → 목록 상단 고정 · 프로필 보기 · 신고하기 · 차단하기 · 친구해제.
-/// 차단·해제는 **안내 팝업 후** 목록에서 지운다(기획서).
+/// 여는 순간 서버에 "봤다"를 남긴다(V40) — 목록의 N이 꺼진다.
 class FriendPostScreen extends ConsumerStatefulWidget {
   const FriendPostScreen({super.key, required this.friend});
 
@@ -51,49 +45,27 @@ class FriendPostScreen extends ConsumerStatefulWidget {
 enum _Manage { pin, profile, report, block, unfriend }
 
 class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
-  final _pages = PageController();
-  final _photoKey = GlobalKey();
-  int _page = 0;
-
-  String? _translated;
-  bool _showOriginal = false;
+  final _view = GlobalKey<FriendPostViewState>();
   late bool _pinned = widget.friend.pinned;
   bool _busy = false;
+  bool _managing = false;
 
   Friend get _friend => widget.friend;
 
   @override
   void initState() {
     super.initState();
-    // 내 언어(Localizations)는 initState에서 못 읽는다 — 첫 프레임 뒤에 부른다.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _translate());
+    // 목록 상태를 바꾸는 일이라 화면을 그리는 도중에는 못 한다.
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(friendActionsProvider).markSeen(_friend.friendshipId);
+      }
+    });
   }
 
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
-  }
+  void _notice(String message) => ConfirmDialog.notice(context, message);
 
-  Future<void> _translate() async {
-    final text = _friend.intro ?? '';
-    if (text.trim().isEmpty || !mounted) return;
-    final target = Localizations.localeOf(context).languageCode;
-    try {
-      final result = await ref
-          .read(gardenApiProvider)
-          .translateProfileText(text, target);
-      if (mounted) setState(() => _translated = result);
-    } catch (_) {
-      // 번역이 안 되면 원문만 보인다 — 소개를 못 읽게 막을 이유는 없다.
-    }
-  }
-
-  void _notice(String message) {
-    ConfirmDialog.notice(context, message);
-  }
-
-  /// `[💬 대화하기]` — 채팅창을 연다(기획서 7-1).
+  /// `[💬 대화하기]` — 채팅창을 연다.
   ///
   /// ⚠️ **방이 없을 수 있다** — 30일간 대화가 없으면 방이 닫힌다(2026-09-06 규칙).
   /// 친구이므로 서버가 새 방을 만들어 준다(`POST /chat/rooms:with/{userId}`).
@@ -105,7 +77,9 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
     if (roomId == null) {
       setState(() => _busy = true);
       try {
-        roomId = await ref.read(chatApiProvider).ensureFriendRoom(_friend.userId);
+        roomId = await ref
+            .read(chatApiProvider)
+            .ensureFriendRoom(_friend.userId);
       } on ApiException catch (e) {
         if (mounted) _notice(errorMessage(l10n, e));
         return;
@@ -114,6 +88,7 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
       }
     }
     if (!mounted) return;
+    _view.currentState?.keepDarkStatusBar = true;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => ChatScreen(
@@ -133,53 +108,48 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
     );
   }
 
-  /// `[친구 관리]` — 사진 칸 오른쪽 아래에 붙는 메뉴(시안 — 흰 카드, 손잡이, 파란 아이콘 다섯 줄).
-  ///
-  /// 📌 **메뉴 그림은 오지 않았다** — 흰 카드·아이콘은 코드로 그린다(문구는 ARB). 아이콘 그림이
-  /// 오면 `_ManageMenu`의 `Icon`만 `ArtImage`로 바꾸면 된다(08 참고).
   Future<void> _openManage() async {
-    final box = _photoKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    final screen = MediaQuery.sizeOf(context);
-    final s = DesignCanvas.scaleOf(context);
-
-    final choice = await showGeneralDialog<_Manage>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 120),
-      pageBuilder: (ctx, _, _) => Stack(
-        children: [
-          Positioned(
-            // 시안: 메뉴 오른쪽 끝 `1007`, 팝업 오른쪽 끝 `1056` — 49 안쪽. 아래 끝은 흰 패널 윗선.
-            right: screen.width - rect.right + 49 * s,
-            bottom: screen.height - rect.bottom,
-            child: _ManageMenu(pinned: _pinned),
-          ),
-        ],
+    final l10n = L10n.of(context);
+    setState(() => _managing = true);
+    final choice = await showMenuSheet(context, [
+      MenuSheetItem(
+        _Manage.pin,
+        _pinned ? l10n.friendMenuUnpin : l10n.friendMenuPin,
+        art: MenuArt.pin,
       ),
-    );
-    if (choice == null || !mounted) return;
-    await _onManage(choice);
+      MenuSheetItem(
+        _Manage.profile,
+        l10n.postInfoMenuProfile,
+        art: MenuArt.profile,
+      ),
+      MenuSheetItem(_Manage.report, l10n.chatMenuReport, art: MenuArt.report),
+      MenuSheetItem(_Manage.block, l10n.chatMenuBlock, art: MenuArt.block),
+      MenuSheetItem(
+        _Manage.unfriend,
+        l10n.postInfoMenuUnfriend,
+        art: MenuArt.unfriend,
+      ),
+    ]);
+    if (!mounted) return;
+    setState(() => _managing = false);
+    if (choice != null) await _onManage(choice);
   }
 
   Future<void> _onManage(_Manage choice) async {
     final l10n = L10n.of(context);
+    final actions = ref.read(friendActionsProvider);
     switch (choice) {
       case _Manage.pin:
         final next = !_pinned;
-        final error = await ref
-            .read(friendActionsProvider)
-            .setPinned(_friend.friendshipId, pinned: next);
+        final error = await actions.setPinned(
+          _friend.friendshipId,
+          pinned: next,
+        );
         if (!mounted) return;
         if (error != null) return _notice(errorMessage(l10n, error));
         setState(() => _pinned = next);
       case _Manage.profile:
-        // 거기서 신고·차단했으면 친구가 아니다 — 아래 신고·차단과 똑같이 닫는다.
-        final gone = await showProfileView(context, _friend.userId);
-        if (gone && mounted) Navigator.of(context).pop();
+        await _view.currentState?.openProfile();
       case _Manage.report:
         final done = await ReportDialog.show(
           context,
@@ -188,263 +158,43 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
         // 신고하면 친구 관계가 끊기므로 이 화면에 남아 있을 이유가 없다.
         if (done == true && mounted) Navigator.of(context).pop();
       case _Manage.block:
-        // 차단은 BlockDialog가 **안내 팝업**이다(기획서 — "안내 팝업 출력 후 친구 목록에서 삭제").
         final done = await BlockDialog.show(
           context,
           targetUserId: _friend.userId,
         );
         if (done == true && mounted) Navigator.of(context).pop();
       case _Manage.unfriend:
-        final ok = await ConfirmDialog.show(
-          context,
-          l10n.friendsDeleteConfirm(_friend.nickname),
-        );
-        if (!ok || !mounted) return;
-        final error = await ref
-            .read(friendActionsProvider)
-            .remove(_friend.friendshipId);
+        if (!await showUnfriendAsk(context) || !mounted) return;
+        final error = await actions.remove(_friend.friendshipId);
         if (!mounted) return;
         if (error != null) return _notice(errorMessage(l10n, error));
-        Navigator.of(context).pop();
+        await showUnfriended(context);
+        if (mounted) Navigator.of(context).pop();
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = DesignCanvas.scaleOf(context);
-    final info = ref.watch(postInfoProvider(_friend.userId)).valueOrNull;
-    final intro = _friend.intro ?? '';
-    // `[원문보기]`는 **친구와 내 나라가 다를 때만 보인다** — 같은 나라면 미노출
-    // (기획 답 2026-12-24, [친구 요청 상세]와 같은 규칙).
-    final myCountry = ref.watch(sessionProvider).profile?.country;
-    final partnerCountry = info?.country ?? _friend.country;
-    final translated = _translated;
-    final canViewOriginal = myCountry != null && partnerCountry != null
-        ? myCountry != partnerCountry
-        : translated != null && translated.trim() != intro.trim();
-    final interests = info?.interests ?? const <String>[];
-
-    return Scaffold(
-      backgroundColor: AppColors.night,
-      // 🚨 스크롤하지 않는다 — 대화방 받은 신청 팝업과 같다(끌면 "울렁울렁" 움직였다, 2026-09-19).
-      // 사진 칸이 남는 높이를 차지하고, 흰 패널·버튼은 시안 크기 그대로다.
-      body: Padding(
-        padding: EdgeInsets.only(
-          top:
-              DesignCanvas.titleTopInSafeArea(context) +
-              MediaQueryData.fromView(View.of(context)).padding.top,
-          bottom: MediaQuery.paddingOf(context).bottom + 32 * s,
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: KeyedSubtree(
-                key: _photoKey,
-                child: PopupPhotoArea(
-                  info: info,
-                  fallbackPhoto: _friend.photoUrl,
-                  nickname: info?.nickname ?? _friend.nickname,
-                  age: info?.age ?? _friend.age,
-                  country: info?.country ?? _friend.country,
-                  gender: info?.gender ?? _friend.gender,
-                  controller: _pages,
-                  page: _page,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  // 화살표가 없다 — 고정했으면 **큰 핀**이 그 자리에 선다(시안 `76, 174`).
-                  topLeft: _pinned
-                      ? const ArtImage(
-                          FriendArt.pinLarge,
-                          width: 120,
-                          height: 119,
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-            ),
-            PopupPanel(
-              leading: const PanelItem(
-                asset: FriendArt.bio,
-                size: FriendArt.bioSize,
-                left: FriendArt.bioLeft,
-                top: FriendArt.bioTop,
-              ),
-              trailing: PanelItem(
-                asset: FriendArt.manage,
-                size: FriendArt.manageSize,
-                left: FriendArt.manageLeft,
-                onTap: _openManage,
-              ),
-              original: intro,
-              translated: translated,
-              canViewOriginal: canViewOriginal,
-              showOriginal: _showOriginal,
-              onToggleOriginal: () =>
-                  setState(() => _showOriginal = !_showOriginal),
-              footer: _InterestsRow(codes: interests),
-              footerHeight: FriendArt.footerHeight,
-              footerBottom: FriendArt.footerBottom,
-            ),
-            SizedBox(height: TalkArt.panelToButtons * s),
-            PopupDecideRow(
-              left: PopupDecide(
-                asset: FriendArt.exit,
-                onTap: () => Navigator.of(context).maybePop(),
-              ),
-              right: PopupDecide(
-                asset: TalkArt.accept,
-                onTap: _busy ? null : _openChat,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── 관심사 줄 ───────────────────────────────────────────────
-/// 흰 패널 아래 — 파란 하트(관심사 표시) + 관심사 칩 최대 셋(관심사는 3개까지 — V25 무렵 확정).
-///
-/// 🚨 **관심사 칩은 그림이 정본이다**(기획 2026-09-19 — "관심사 버튼·아이콘은 전부 이미지").
-/// 달빛가든 카드와 **같은 그림·같은 규칙**을 쓴다(`GardenArt.interestArt`) — **그림이 없는 관심사는
-/// 안 나온다**(2026-10-04 사용자 결정, 전엔 글자 임시 칩). 지금 받은 그림은 `영화` 한 장뿐이다.
-/// 그림이 오면 `GardenArt.interestArt`에 한 줄 넣으면 가든 카드와 여기가 함께 나타난다.
-/// 보이는 것끼리 **앞 칸부터 채운다**(빠진 관심사 자리를 비워 두지 않는다).
-class _InterestsRow extends StatelessWidget {
-  const _InterestsRow({required this.codes});
-
-  final List<String> codes;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = DesignCanvas.scaleOf(context);
-    final arts = [
-      for (final code in codes)
-        ?GardenArt.interestArt[code],
-    ];
-    // 보일 칩이 하나도 없으면 하트도 감춘다 — 하트 혼자 서 있으면 빈 줄처럼 보인다.
-    if (arts.isEmpty) return const SizedBox.shrink();
-    return Stack(
-      children: [
-        Positioned(
-          left: FriendArt.interestsIconLeft * s,
-          top: (FriendArt.footerHeight - FriendArt.interestsIconSize.height) /
-              2 *
-              s,
-          child: ArtImage(
-            FriendArt.interestsIcon,
-            width: FriendArt.interestsIconSize.width,
-            height: FriendArt.interestsIconSize.height,
-          ),
-        ),
-        for (var i = 0; i < arts.length && i < FriendArt.chipLefts.length; i++)
-          Positioned(
-            left: FriendArt.chipLefts[i] * s,
-            top: 0,
-            child: ArtImage(
-              arts[i],
-              width: GardenArt.interestSize.width,
-              height: GardenArt.interestSize.height,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-// ── [친구 관리] 메뉴 ─────────────────────────────────────────
-class _ManageMenu extends StatelessWidget {
-  const _ManageMenu({required this.pinned});
-
-  final bool pinned;
-
-  /// 시안 아이콘 색(파랑).
-  static const Color _blue = Color(0xFF3A5BF0);
-
-  /// 시안보다 **20% 크게** — 카드·줄 높이·아이콘·글자 모두(2026-10-04 사용자 결정, 누르기 작았다).
-  static const double _grow = 1.2;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    final s = DesignCanvas.scaleOf(context) * _grow;
-
-    Widget row(_Manage value, IconData icon, String label, {bool last = false}) =>
-        InkWell(
-          onTap: () => Navigator.of(context).pop(value),
-          child: Container(
-            height: 114 * s,
-            padding: EdgeInsets.symmetric(horizontal: 40 * s),
-            decoration: BoxDecoration(
-              border: last
-                  ? null
-                  : Border(
-                      bottom: BorderSide(
-                        color: const Color(0xFFE3E4EA),
-                        width: 2 * s,
-                      ),
-                    ),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, color: _blue, size: 60 * s),
-                SizedBox(width: 36 * s),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: const Color(0xFF1C1C1E),
-                      fontSize: 38 * s,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-
-    return Material(
-      color: Colors.white,
-      elevation: 8,
-      shadowColor: Colors.black54,
-      borderRadius: BorderRadius.circular(34 * s),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: 515 * s,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: 20 * s),
-            // 손잡이 — 시안의 짧은 회색 막대.
-            Container(
-              width: 100 * s,
-              height: 12 * s,
-              decoration: BoxDecoration(
-                color: const Color(0xFFC7C8CE),
-                borderRadius: BorderRadius.circular(6 * s),
-              ),
-            ),
-            SizedBox(height: 8 * s),
-            row(
-              _Manage.pin,
-              Icons.push_pin_rounded,
-              pinned ? l10n.friendMenuUnpin : l10n.friendMenuPin,
-            ),
-            row(_Manage.profile, Icons.person_rounded, l10n.postInfoMenuProfile),
-            row(_Manage.report, Icons.report_outlined, l10n.chatMenuReport),
-            row(_Manage.block, Icons.block_rounded, l10n.chatMenuBlock),
-            row(
-              _Manage.unfriend,
-              Icons.person_remove_rounded,
-              l10n.postInfoMenuUnfriend,
-              last: true,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => FriendPostView(
+    key: _view,
+    person: FriendPerson(
+      userId: _friend.userId,
+      nickname: _friend.nickname,
+      age: _friend.age,
+      gender: _friend.gender,
+      country: _friend.country,
+      region: _friend.region,
+      photoUrl: _friend.photoUrl,
+    ),
+    text: _friend.intro ?? '',
+    translate: ref.read(gardenApiProvider).translateProfileText,
+    pinned: _pinned,
+    left: FriendPostButton(
+      RequestDetailArt.accept,
+      onTap: _busy ? null : _openChat,
+    ),
+    right: FriendPostButton(
+      _managing ? FriendArt.manageOn : FriendArt.manageOff,
+      onTap: _openManage,
+    ),
+  );
 }

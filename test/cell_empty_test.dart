@@ -7,7 +7,7 @@ import 'package:project_chat/app/theme/app_theme.dart';
 import 'package:project_chat/features/chat/presentation/widgets/talk_cell.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
 
-/// 빈 목록 안내 글 — 수정사항 12-21 `<대화방> <친구>`(두 화면이 [CellEmpty] 하나를 쓴다).
+/// 빈 목록 안내 글 — 수정사항 12-21 `<대화방>`(친구는 12-31부터 제 것을 쓴다 — `friends_screen_test.dart`).
 void main() {
   setUpAll(() async {
     for (final (family, file) in [
@@ -24,9 +24,6 @@ void main() {
   final messages = <String, String Function(L10n)>{
     'rooms': (l) => l.chatRoomsEmpty,
     'requests': (l) => l.chatRequestsEmpty,
-    'friends': (l) => '${l.friendsEmpty}\n${l.friendsEmptyHint}',
-    'friend_requests': (l) => l.friendsRequestsEmpty,
-    'friends_failed': (l) => l.friendsLoadFailed,
   };
 
   for (final lang in ['ko', 'ja']) {

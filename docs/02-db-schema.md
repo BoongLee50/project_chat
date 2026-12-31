@@ -231,6 +231,9 @@ friendships               -- 양방향(상호 동의). requester 요청 → addr
   requester_pinned_at timestamptz null             -- V27. 신청한 쪽이 상대를 [친구 목록] 상단에 고정한 시각
   addressee_pinned_at timestamptz null             -- V27. 받은 쪽이 고정한 시각. 🚨 고정은 **보는 사람마다 따로**라 칼럼이 둘이다
   viewed_at     timestamptz null                   -- V27. 받는 사람이 신청을 처음 연 시각([받은 신청] `N`). 대화 신청 V26과 같은 뜻
+  requester_seen_at timestamptz null               -- V40. 신청한 쪽이 상대의 소식을 마지막으로 본 시각([친구 목록] N마크)
+  addressee_seen_at timestamptz null               -- V40. 받은 쪽. NULL이면 아직 안 봄(새 친구) — 고정과 같은 이유로 칼럼이 둘
+  --   V40 적용 때 수락 7일이 지난 친구는 NOW()로 채웠다(옛 친구가 한꺼번에 N이 되지 않게).
   -- 고정을 따로 표로 빼지 않은 이유: 친구 해제·차단이 **행 삭제**라 칼럼이면 고정도 함께 사라진다
   --   (따로 두면 다시 친구가 됐을 때 옛 고정이 되살아날 수 있다 — verify_friend.py §5가 확인).
   -- 시각을 담는 이유: 고정끼리는 "최신순"(늦게 고정한 것이 위)이다.

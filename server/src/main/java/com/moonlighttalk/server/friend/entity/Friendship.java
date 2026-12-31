@@ -28,6 +28,16 @@ public class Friendship {
     private String partnerGender;
     private String partnerCountry;
     private String partnerPhotoKey;
+    /** 상대의 마지막 접속 — [받은 신청]의 "최근 접속순"에만 쓴다. */
+    private LocalDateTime partnerLastSeenAt;
+
+    public LocalDateTime getPartnerLastSeenAt() {
+        return partnerLastSeenAt;
+    }
+
+    public void setPartnerLastSeenAt(LocalDateTime partnerLastSeenAt) {
+        this.partnerLastSeenAt = partnerLastSeenAt;
+    }
 
     /** 나를 기준으로 상대가 누구인지. */
     public String otherOf(String userId) {

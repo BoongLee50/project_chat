@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/friend/data/models/friend_models.dart';
 import '../features/friend/presentation/providers/friend_provider.dart';
 import 'chat_request_mark.dart' show SeenRequestStore;
 import 'main_shell.dart';
@@ -18,9 +17,9 @@ import 'main_shell.dart';
 final friendRequestMarkProvider = Provider<bool>((ref) {
   final seen = ref.watch(_seenFriendRequestsProvider);
   if (seen == null) return false; // 저장된 값을 아직 못 읽었다 — 잠깐 켜졌다 꺼지지 않게
-  final requests =
-      ref.watch(friendRequestsProvider).valueOrNull ?? const <FriendRequest>[];
-  return requests.any((r) => !r.viewed && !seen.contains(r.id));
+  // 목록은 20개씩 읽지만 `newIds`에는 안 열어 본 신청이 전부 들어 있다.
+  final unviewed = ref.watch(friendRequestsProvider).valueOrNull?.newIds;
+  return (unviewed ?? const []).any((id) => !seen.contains(id));
 });
 
 /// 본 친구 신청 id를 기기에 적어 두는 곳. 시험에서 갈아끼운다.
@@ -61,9 +60,7 @@ class _SeenFriendRequests extends Notifier<Set<String>?> {
   void _markIfInFriends() {
     final seen = state;
     if (seen == null || ref.read(selectedTabProvider) != MainTab.friend) return;
-    final requests =
-        ref.read(friendRequestsProvider).valueOrNull ?? const <FriendRequest>[];
-    final ids = {for (final r in requests) r.id};
+    final ids = {...?ref.read(friendRequestsProvider).valueOrNull?.newIds};
     if (seen.containsAll(ids)) return;
     final all = {...seen.difference(ids), ...ids};
     final next = all.skip(all.length > _keep ? all.length - _keep : 0).toSet();

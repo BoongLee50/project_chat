@@ -7,20 +7,38 @@ class FriendApi {
 
   final DioClient _client;
 
-  Future<List<Friend>> friends([FriendFilter filter = const FriendFilter()]) async {
-    final data = await _client.get('/friends', query: filter.toQuery());
-    return (data as List)
-        .map((e) => Friend.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
+  Future<FriendPage<Friend>> friends({
+    FriendFilter filter = const FriendFilter(),
+    required int offset,
+    required int limit,
+  }) async {
+    final data = await _client.get(
+      '/friends',
+      query: {...filter.toQuery(), 'offset': offset, 'limit': limit},
+    );
+    return FriendPage.fromJson(
+      Map<String, dynamic>.from(data as Map),
+      Friend.fromJson,
+    );
   }
 
-  Future<List<FriendRequest>> receivedRequests() async {
-    final data = await _client.get('/friends/requests');
-    return (data as List)
-        .map((e) => FriendRequest.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
+  Future<FriendPage<FriendRequest>> receivedRequests({
+    required int offset,
+    required int limit,
+  }) async {
+    final data = await _client.get(
+      '/friends/requests',
+      query: {'offset': offset, 'limit': limit},
+    );
+    return FriendPage.fromJson(
+      Map<String, dynamic>.from(data as Map),
+      FriendRequest.fromJson,
+    );
   }
 
+  /// [친구 포스트 정보]를 열었다 — 내 목록에서 이 친구의 N이 꺼진다(V40).
+  Future<void> markSeen(String friendshipId) =>
+      _client.post('/friends/$friendshipId:seen');
 
   /// [message]는 신청과 함께 보내는 한마디(선택, 100자). 길이는 서버가 잰다.
   Future<void> request(String targetUserId, {String? message}) =>

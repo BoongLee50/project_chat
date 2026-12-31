@@ -15,6 +15,7 @@ import com.moonlighttalk.server.common.storage.FileStorageService;
 import com.moonlighttalk.server.common.text.RequestMessages;
 import com.moonlighttalk.server.friend.dto.AcceptFriendResponse;
 import com.moonlighttalk.server.friend.dto.FriendDto;
+import com.moonlighttalk.server.friend.dto.FriendPageDto;
 import com.moonlighttalk.server.friend.dto.FriendPostDto;
 import com.moonlighttalk.server.friend.dto.FriendRequestDto;
 import com.moonlighttalk.server.friend.entity.FriendPost;
@@ -35,7 +36,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -77,9 +77,6 @@ public class FriendService {
     /** 친구 신청 한마디의 최대 글자 수 — 대화 신청과 **100자로 통일**(기획사항 2026-09-19). */
     private final int maxRequestMessage;
 
-    /** "신규 등록"이 유지되는 날 수(기획 7-1 — "수락을 통해 친구관계가 성립된 시점부터 7일간"). */
-    private final int newDays;
-
     public FriendService(FriendMapper friendMapper,
                           ChatMapper chatMapper,
                           UserMapper userMapper,
@@ -94,8 +91,7 @@ public class FriendService {
                           @Value("${app.friend.max-count:100}") int maxFriends,
                           @Value("${app.friend.max-count-premium:100}") int maxFriendsPremium,
                           @Value("${app.friend.request-message-max-length:100}")
-                          int maxRequestMessage,
-                          @Value("${app.friend.new-days:7}") int newDays) {
+                          int maxRequestMessage) {
         this.friendMapper = friendMapper;
         this.commentService = commentService;
         this.chatMapper = chatMapper;
@@ -110,7 +106,6 @@ public class FriendService {
         this.maxFriends = maxFriends;
         this.maxFriendsPremium = maxFriendsPremium;
         this.maxRequestMessage = maxRequestMessage;
-        this.newDays = newDays;
     }
 
     // ── 친구 요청 ───────────────────────────────────────────
@@ -148,6 +143,7 @@ public class FriendService {
                             "이미 친구 요청이 오갔어요. 응답을 기다려 주세요.");
         }
         requireFriendSlot(userId);
+        requirePartnerSlot(targetUserId);
 
         User me = getUserOrThrow(userId);
         Friendship friendship = new Friendship();
@@ -186,7 +182,7 @@ public class FriendService {
         }
         // 슬롯은 양쪽 모두 확인한다. 요청 시점엔 여유가 있었어도 그 사이에 찼을 수 있다.
         requireFriendSlot(userId);
-        requireFriendSlot(friendship.getRequesterId());
+        requirePartnerSlot(friendship.getRequesterId());
 
         friendMapper.accept(friendshipId, LocalDateTime.now());
         String roomId = ensureFriendRoom(friendship);
@@ -237,49 +233,34 @@ public class FriendService {
     // ── 친구 ───────────────────────────────────────────────
 
     /**
-     * 친구 목록 — 기획 7-1의 순서로 **서버가 정렬해서** 준다.
-     *
-     * <p><b>상단 고정 &gt; 신규 등록 &gt; 온라인 &gt; 최근 접속</b>. "고정·신규가 여럿이면 최신 등록 순"
-     * (고정은 고정한 시각, 신규는 친구가 된 시각이 늦은 것이 위).
-     *
-     * <p>🚨 정렬을 DB가 못 하는 이유: "지금 온라인인가"는 DB가 아니라 프레즌스가 안다.
-     * 클라가 정렬하게 두면 "신규 7일"을 기기 시계로 재게 되어 사람마다 목록이 달라진다 —
-     * 그래서 판정과 정렬을 한곳(여기)에 모았다.
+     * 친구 목록 — 상단 고정 &gt; N &gt; 온라인 &gt; 최근 접속(기획서 261228 7-1). 순서·N은 서버가 정한다
+     * ({@link FriendListRules}).
      */
     public List<FriendDto> myFriends(String userId, String gender, Integer ageMin,
                                       Integer ageMax, String country) {
-        LocalDateTime newSince = LocalDateTime.now().minusDays(newDays);
-        return friendMapper.selectFriends(userId, gender, ageMin, ageMax, country).stream()
-                .map(summary -> toFriendDto(summary, newSince))
-                .sorted(FRIEND_ORDER)
+        return friendMapper.selectFriends(userId, sessionTime.currentSessionDate(),
+                        gender, ageMin, ageMax, country).stream()
+                .map(this::toFriendDto)
+                .sorted(FriendListRules.FRIENDS)
                 .toList();
     }
 
-    /**
-     * 기획 7-1의 정렬. 무리(group)를 먼저 가르고, 무리 안에서 각자의 시각으로 줄 세운다.
-     * 한 사람이 고정이면서 신규일 수도 있다 — 그때는 **고정 무리**에 선다(더 위의 규칙이 이긴다).
-     */
-    private static final Comparator<FriendDto> FRIEND_ORDER = Comparator
-            .comparingInt(FriendService::orderGroup)
-            .thenComparing(FriendService::orderTime,
-                    Comparator.nullsLast(Comparator.reverseOrder()));
-
-    private static int orderGroup(FriendDto f) {
-        if (f.pinned()) return 0;
-        if (f.newlyAdded()) return 1;
-        if (f.online()) return 2;
-        return 3;
+    /** 친구 목록을 끊어서(기획서 — "서버에서 20개씩"). */
+    public FriendPageDto<FriendDto> myFriendsPage(String userId, String gender, Integer ageMin,
+                                                   Integer ageMax, String country,
+                                                   int offset, int limit) {
+        List<FriendDto> all = myFriends(userId, gender, ageMin, ageMax, country);
+        return new FriendPageDto<>(
+                FriendListRules.slice(all, offset, limit),
+                all.size(),
+                all.stream().filter(FriendDto::unseen).map(FriendDto::friendshipId).toList());
     }
 
-    /** 무리 안에서 쓸 시각 — 늦을수록 위. 고정은 {@code acceptedAt}이 아니라 고정한 시각이 기준이다. */
-    private static LocalDateTime orderTime(FriendDto f) {
-        return switch (orderGroup(f)) {
-            case 0 -> f.pinnedAt();
-            case 1 -> f.acceptedAt();
-            // 온라인끼리는 최근 접속이 곧 "지금"이라 구분이 안 된다 — 친구가 된 순으로 둔다.
-            case 2 -> f.acceptedAt();
-            default -> f.lastSeenAt();
-        };
+    /** [친구 포스트 정보]를 열었다 — 내 목록에서 이 친구의 N을 끈다(V40). 상대 쪽은 그대로다. */
+    @Transactional
+    public void markSeen(String userId, String friendshipId) {
+        requireAcceptedMine(userId, friendshipId);
+        friendMapper.markFriendSeen(friendshipId, userId);
     }
 
     /**
@@ -289,22 +270,27 @@ public class FriendService {
      */
     @Transactional
     public void pin(String userId, String friendshipId, boolean pinned) {
-        Friendship friendship = requireFriendship(friendshipId);
-        if (!friendship.hasMember(userId)) {
-            throw new ApiException(ErrorCode.FRIEND_NOT_MINE, HttpStatus.FORBIDDEN,
-                    "내 친구 관계가 아니에요.");
-        }
-        if (!"ACCEPTED".equals(friendship.getStatus())) {
-            throw new ApiException(ErrorCode.FRIEND_NOT_YET, HttpStatus.CONFLICT,
-                    "아직 친구가 아니에요.");
-        }
+        requireAcceptedMine(userId, friendshipId);
         friendMapper.updatePinned(friendshipId, userId, pinned ? LocalDateTime.now() : null);
     }
 
+    /** 받은 신청 — N &gt; 온라인 &gt; 최근 접속(기획서 261228 7-2). */
     public List<FriendRequestDto> receivedRequests(String userId) {
         List<Friendship> requests = friendMapper.selectReceivedRequests(userId);
         Set<String> on = onlineStatus.among(requests.stream().map(Friendship::getRequesterId).toList());
-        return requests.stream().map(f -> toRequestDto(f, on.contains(f.getRequesterId()))).toList();
+        return requests.stream()
+                .sorted(FriendListRules.requests(on))
+                .map(f -> toRequestDto(f, on.contains(f.getRequesterId())))
+                .toList();
+    }
+
+    /** 받은 신청을 끊어서(기획서 — "서버에서 20개씩"). */
+    public FriendPageDto<FriendRequestDto> receivedRequestsPage(String userId, int offset, int limit) {
+        List<FriendRequestDto> all = receivedRequests(userId);
+        return new FriendPageDto<>(
+                FriendListRules.slice(all, offset, limit),
+                all.size(),
+                all.stream().filter(r -> !r.viewed()).map(FriendRequestDto::id).toList());
     }
 
     /**
@@ -314,15 +300,7 @@ public class FriendService {
      * 남의 포스트를 임의로 들여다볼 수 없다.
      */
     public FriendPostDto todayPost(String userId, String friendshipId) {
-        Friendship friendship = requireFriendship(friendshipId);
-        if (!friendship.hasMember(userId)) {
-            throw new ApiException(ErrorCode.FRIEND_NOT_MINE, HttpStatus.FORBIDDEN,
-                    "내 친구 관계가 아니에요.");
-        }
-        if (!"ACCEPTED".equals(friendship.getStatus())) {
-            throw new ApiException(ErrorCode.FRIEND_NOT_YET, HttpStatus.CONFLICT,
-                    "아직 친구가 아니에요.");
-        }
+        Friendship friendship = requireAcceptedMine(userId, friendshipId);
 
         String friendId = friendship.otherOf(userId);
         FriendPost post = friendMapper.selectTodayPost(friendId, sessionTime.currentSessionDate());
@@ -411,15 +389,40 @@ public class FriendService {
         return room.getId();
     }
 
+    /** 상대의 자리 — 막히는 것은 나지만 이유는 상대에게 있다. 말이 다르므로 코드도 나눈다(기획서 261228 7-1). */
+    private void requirePartnerSlot(String partnerId) {
+        if (friendMapper.countFriends(partnerId) >= friendLimit(partnerId)) {
+            throw new ApiException(ErrorCode.FRIEND_TARGET_LIMIT_EXCEEDED, HttpStatus.CONFLICT,
+                    "상대방의 친구 목록이 가득 찼습니다. 나중에 다시 시도해 주세요");
+        }
+    }
+
+    private int friendLimit(String userId) {
+        return Boolean.TRUE.equals(getUserOrThrow(userId).getPremium()) ? maxFriendsPremium : maxFriends;
+    }
+
     private void requireFriendSlot(String userId) {
-        User user = getUserOrThrow(userId);
-        int limit = Boolean.TRUE.equals(user.getPremium()) ? maxFriendsPremium : maxFriends;
+        int limit = friendLimit(userId);
         if (friendMapper.countFriends(userId) >= limit) {
             // 숫자는 field에 실어 보낸다 — 클라가 ARB placeholder로 조립해야
             // 일본어("友だちは最大N人までです。")처럼 어순이 달라도 문장이 성립한다.
             throw new ApiException(ErrorCode.FRIEND_LIMIT_EXCEEDED, HttpStatus.CONFLICT,
                     "친구는 최대 " + limit + "명까지예요.", String.valueOf(limit));
         }
+    }
+
+    /** 내가 당사자인 <b>성립된</b> 친구 관계. */
+    private Friendship requireAcceptedMine(String userId, String friendshipId) {
+        Friendship friendship = requireFriendship(friendshipId);
+        if (!friendship.hasMember(userId)) {
+            throw new ApiException(ErrorCode.FRIEND_NOT_MINE, HttpStatus.FORBIDDEN,
+                    "내 친구 관계가 아니에요.");
+        }
+        if (!"ACCEPTED".equals(friendship.getStatus())) {
+            throw new ApiException(ErrorCode.FRIEND_NOT_YET, HttpStatus.CONFLICT,
+                    "아직 친구가 아니에요.");
+        }
+        return friendship;
     }
 
     private Friendship requireFriendship(String id) {
@@ -444,7 +447,7 @@ public class FriendService {
         return FriendRelations.pairKey(a, b);
     }
 
-    private FriendDto toFriendDto(FriendSummary s, LocalDateTime newSince) {
+    private FriendDto toFriendDto(FriendSummary s) {
         return new FriendDto(
                 s.getFriendshipId(),
                 s.getUserId(),
@@ -460,7 +463,7 @@ public class FriendService {
                 s.getLastSeenAt(),
                 s.getAcceptedAt(),
                 s.getPinnedAt() != null,
-                s.getAcceptedAt() != null && s.getAcceptedAt().isAfter(newSince),
+                FriendListRules.unseen(s.getSeenAt(), s.getPostUpdatedAt()),
                 s.getPinnedAt());
     }
 

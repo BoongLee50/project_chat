@@ -117,6 +117,7 @@ public enum ErrorCode {
     FRIEND_REJECT_NOT_RECEIVER,
     FRIEND_CANCEL_NOT_SENDER,
     FRIEND_LIMIT_EXCEEDED,
+    FRIEND_TARGET_LIMIT_EXCEEDED,
     FRIEND_NO_TODAY_POST,
 
     // ── store ──────────────────────────────────────────

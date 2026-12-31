@@ -74,6 +74,12 @@ KOREAN_DIRS = {
     '채팅창/채팅창_프로필 보기 화면': 'scene_profile/preview',
     '친구방 화면': 'scene_friend', '친구방 화면/친구목록': 'scene_friend/friend_list',
     '친구방 화면/받은 신청': 'scene_friend/application_received',
+    # 2026-12-28 새 판 — 두 목록은 같은 그림이라 한 폴더, 상세의 `<`·[프로필]·[원문]·✕·💬는 대화방 것(SHARED)
+    '친구방 화면/받은 친구 신청': 'scene_friend/friend_list',
+    '친구방 화면/친구목록_친구 포스트 정보': 'scene_friend/friend_list',
+    '친구방 화면/받은 친구 신청_친구 신청 포스트 정보': 'scene_friend/application_received',
+    '팝업창/친구 요청 거절': 'scene_popup',
+    '팝업창/친구 해제': 'scene_popup',
     '프로필 화면': 'scene_profile', '프로필 화면/작성하기': 'scene_profile/create',
     '프로필 화면/미리보기': 'scene_profile/preview',
     # 새 프로필 UI(2026-12-06~07) — 메인 + 편집 화면 여섯. 편집 화면 그림은 거의 온보딩(`scene_login/step*`)과 같아 SHARED로 가리킨다.
@@ -131,6 +137,13 @@ SKIP_FILES = (
     '대화방 화면/대화 목록/icon_next.png',  # 새 시안(12-29)의 `>`도 잘못 들어간 것(사용자 12-31)
     # 사진이 들어갈 자리 표시(분홍 네모 1012×1527, 모서리 33) — 앱은 그 크기로 사진을 잘라 그린다(2026-12-17)
     '대화방 화면/받은 신청/frame_chat_photoarea.png',
+    # 친구 새 판의 예시 사진(얼굴 · 포스트) — 앱은 서버 사진을 그 크기로 잘라 그린다(2026-12-31)
+    '친구방 화면/친구목록/frame_firend_facephoto.png',
+    '친구방 화면/받은 친구 신청/frame_firend_facephoto.png',
+    '친구방 화면/친구목록_친구 포스트 정보/frame_firendpost_photo.png',
+    '친구방 화면/받은 친구 신청_친구 신청 포스트 정보/frame_firendpost_photo.png',
+    # 가운데 뜨는 메뉴 판 — 메뉴는 아래 시트로 그린다(`showMenuSheet`, 아이콘은 여기서 잘라 씀)
+    '친구방 화면/친구목록_친구 포스트 정보/frame_firendmanage.png',
 )
 # 다른 폴더로 **새 판이 먼저 와서** 저장소가 앞서 있는 그림의 옛 판(md5). 전달본에 아직 옛 판이 남아 있어도 같은 것으로 센다 —
 # 🔴를 보고 옛 그림으로 되돌리지 않게. 그 폴더에 또 다른 그림이 오면 md5가 달라 다시 알려 준다.
@@ -282,8 +295,6 @@ SHARED = {
     'scene_chat/button_message_color.png': 'scene_word/reply_detail/button_message_color.png',
     'scene_chat/button_message_normal.png': 'scene_word/reply_detail/button_message_normal.png',
     'scene_chat/frame_chat_profile.png': 'scene_word/reply_detail/frame_commentprofile.png',
-    'scene_profile/preview/icon_mflag_jap.png': 'scene_friend/friend_list/icon_mflag_jap.png',
-    'scene_profile/preview/icon_mflag_kor.png': 'scene_friend/friend_list/icon_mflag_kor.png',
     'scene_word/reply_detail/button_heart.png': 'scene_garden/button_heart.png',
     'scene_post/icon_pick.png': 'scene_garden/button_Pick.png',
     'scene_profile/create/Interest_movie.png': 'scene_garden/Interest_movie.png',
@@ -304,6 +315,19 @@ SHARED = {
     # 친구 [받은 신청] 탭 = 대화방 그림(2026-09-19부터 한 벌)
     'scene_friend/friend_list/button_receive_color.png': 'scene_talk/talk_list/button_receive_color.png',
     'scene_friend/friend_list/button_receive_normal.png': 'scene_talk/talk_list/button_receive_normal.png',
+    # 친구 상세 두 화면(2026-12-31) — 대화방 [받은 신청] 상세와 같은 그림
+    'scene_friend/friend_list/button_accept.png': 'scene_talk/application_received/button_accept.png',
+    'scene_friend/friend_list/button_chatprofile.png': 'scene_talk/application_received/button_chatprofile.png',
+    'scene_friend/friend_list/ja/button_chatprofile.png': 'scene_talk/application_received/ja/button_chatprofile.png',
+    'scene_friend/friend_list/button_view_trans.png': 'scene_talk/application_received/button_view_trans.png',
+    'scene_friend/friend_list/ja/button_view_trans.png': 'scene_talk/application_received/ja/button_view_trans.png',
+    'scene_friend/friend_list/button_previewback.png': 'scene_profile/preview/button_previewback.png',
+    'scene_friend/application_received/button_chatprofile.png': 'scene_talk/application_received/button_chatprofile.png',
+    'scene_friend/application_received/ja/button_chatprofile.png': 'scene_talk/application_received/ja/button_chatprofile.png',
+    'scene_friend/application_received/button_view_trans.png': 'scene_talk/application_received/button_view_trans.png',
+    'scene_friend/application_received/ja/button_view_trans.png': 'scene_talk/application_received/ja/button_view_trans.png',
+    'scene_friend/application_received/button_previewback.png': 'scene_profile/preview/button_previewback.png',
+    'scene_friend/application_received/button_refusal.png': 'scene_talk/application_received/button_refusal.png',
     # 화면 폴더마다 따라오는 상단 [Prime] — 공용은 가든 것 하나(ArtTopBar)
     'scene_post/button_prime.png': 'scene_garden/button_prime.png',
     'scene_talk/talk_list/button_prime.png': 'scene_garden/button_prime.png',

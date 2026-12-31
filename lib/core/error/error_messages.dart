@@ -97,6 +97,7 @@ String errorMessage(L10n l10n, ApiException e) {
     // 기획서 7-1 안내 문구가 숫자 없이 정해져 있다("친구 목록이 가득 차서…") — 서버가 field에
     // 한도를 싣긴 하지만 문장엔 쓰지 않는다.
     'FRIEND_LIMIT_EXCEEDED' => l10n.errorFriendLimitExceeded,
+    'FRIEND_TARGET_LIMIT_EXCEEDED' => l10n.errorFriendTargetLimitExceeded,
     'FRIEND_NO_TODAY_POST' => l10n.errorFriendNoTodayPost,
 
     // ── store ────────────────────────────────────────

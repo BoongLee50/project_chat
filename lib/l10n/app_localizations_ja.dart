@@ -753,15 +753,7 @@ class L10nJa extends L10n {
   String get friendsTabList => '友だちリスト';
 
   @override
-  String get friendsRequestsEmpty => '受け取った友だちリクエストはありません。';
-
-  @override
-  String friendsLastSeen(String time) {
-    return '$timeにオンライン';
-  }
-
-  @override
-  String get friendsNeverSeen => '接続履歴なし';
+  String get friendsRequestsEmpty => '受け取った友だちリクエストはありません';
 
   @override
   String get friendsOnlineNowLabel => '現在オンライン ';
@@ -786,10 +778,10 @@ class L10nJa extends L10n {
   String get friendMenuUnpin => '固定を解除';
 
   @override
-  String get friendsEmpty => 'まだ友だちがいません。';
+  String get friendsSubtitle => '新しい友だちも、大切な友だちもここで！';
 
   @override
-  String get friendsEmptyHint => '会話した相手に、チャット画面のメニューから友だちリクエストを送ってみましょう。';
+  String get friendsEmpty => '友だちを追加して、\n楽しい会話を始めましょう';
 
   @override
   String get friendsAccepted => '友だちになりました。これからはいつでも会話できます。';
@@ -830,12 +822,13 @@ class L10nJa extends L10n {
   String get friendAcceptDone => '友だちリクエストを承認しました。\n\n友だちリストに登録されました。';
 
   @override
-  String friendsDeleteConfirm(String nickname) {
-    return '$nicknameさんを友だちから削除しますか？';
-  }
+  String get friendRejectDone => '友だちリクエストを拒否しました。\n\n拒否したリクエストはリストから削除されます。';
 
   @override
-  String get friendsDeleteDetail => '常時チャットルームも一緒に終了します。';
+  String get friendUnfriendAsk => '友だちを解除しますか？\n\n解除すると、友だちリストから削除されます。';
+
+  @override
+  String get friendUnfriendDone => '友だちを解除しました。\n\n解除した後も、もう一度友だちリクエストを送れます。';
 
   @override
   String get filterAge => '年齢';
@@ -865,7 +858,7 @@ class L10nJa extends L10n {
   String get postInfoMenuProfile => 'プロフィールを見る';
 
   @override
-  String get postInfoMenuUnfriend => '友達を解除';
+  String get postInfoMenuUnfriend => '友だちを解除';
 
   @override
   String get postInfoLoadFailed => '相手の情報を読み込めませんでした。';
@@ -1559,6 +1552,10 @@ class L10nJa extends L10n {
 
   @override
   String get errorFriendCancelNotSender => '自分が送った申請のみ取り消せます。';
+
+  @override
+  String get errorFriendTargetLimitExceeded =>
+      '相手の友だちリストがいっぱいです。しばらくしてからもう一度お試しください';
 
   @override
   String get errorFriendLimitExceeded => '友だちリストがいっぱいのため、これ以上追加できません。';

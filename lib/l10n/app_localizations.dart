@@ -1486,20 +1486,8 @@ abstract class L10n {
   /// No description provided for @friendsRequestsEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'받은 친구 신청이 없어요.'**
+  /// **'받은 친구 신청이 없습니다'**
   String get friendsRequestsEmpty;
-
-  /// 친구 카드의 마지막 접속 표시. time에는 "1시간 전" 같은 문구가 들어간다
-  ///
-  /// In ko, this message translates to:
-  /// **'{time} 접속'**
-  String friendsLastSeen(String time);
-
-  /// No description provided for @friendsNeverSeen.
-  ///
-  /// In ko, this message translates to:
-  /// **'접속 기록 없음'**
-  String get friendsNeverSeen;
 
   /// No description provided for @friendsOnlineNowLabel.
   ///
@@ -1537,17 +1525,17 @@ abstract class L10n {
   /// **'상단 고정 해제'**
   String get friendMenuUnpin;
 
+  /// [친구] 제목 아래 한 줄(시안 12-30)
+  ///
+  /// In ko, this message translates to:
+  /// **'새로운 친구도, 소중한 친구도 이곳에서!'**
+  String get friendsSubtitle;
+
   /// No description provided for @friendsEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'아직 친구가 없어요.'**
+  /// **'친구를 추가하고 즐거운 대화를 나눠보세요'**
   String get friendsEmpty;
-
-  /// No description provided for @friendsEmptyHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'대화를 나눈 상대에게 채팅창 메뉴에서 친구 요청을 보내보세요.'**
-  String get friendsEmptyHint;
 
   /// No description provided for @friendsAccepted.
   ///
@@ -1621,17 +1609,23 @@ abstract class L10n {
   /// **'친구 신청을 수락하였습니다.\n\n친구 목록에 등록되었습니다.'**
   String get friendAcceptDone;
 
-  /// No description provided for @friendsDeleteConfirm.
+  /// No description provided for @friendRejectDone.
   ///
   /// In ko, this message translates to:
-  /// **'{nickname}님을 친구에서 삭제할까요?'**
-  String friendsDeleteConfirm(String nickname);
+  /// **'친구 요청을 거절하였습니다.\n\n거절한 친구 요청은 목록에서 삭제됩니다.'**
+  String get friendRejectDone;
 
-  /// No description provided for @friendsDeleteDetail.
+  /// No description provided for @friendUnfriendAsk.
   ///
   /// In ko, this message translates to:
-  /// **'상시 대화방도 함께 종료돼요.'**
-  String get friendsDeleteDetail;
+  /// **'친구를 해제하시겠습니까?\n\n해제하면 친구 목록에서 삭제됩니다.'**
+  String get friendUnfriendAsk;
+
+  /// No description provided for @friendUnfriendDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'친구가 해제되었습니다.\n\n해제 후에도 다시 친구 요청을 보낼 수 있습니다.'**
+  String get friendUnfriendDone;
 
   /// No description provided for @filterAge.
   ///
@@ -2922,6 +2916,12 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'내가 보낸 요청만 취소할 수 있어요.'**
   String get errorFriendCancelNotSender;
+
+  /// No description provided for @errorFriendTargetLimitExceeded.
+  ///
+  /// In ko, this message translates to:
+  /// **'상대방의 친구 목록이 가득 찼습니다. 나중에 다시 시도해 주세요'**
+  String get errorFriendTargetLimitExceeded;
 
   /// 기획서 7-1 안내 메시지 그대로(숫자 없음). 한도 100은 서버 app.friend.max-count
   ///

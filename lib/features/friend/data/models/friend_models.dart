@@ -18,7 +18,7 @@ class Friend {
     this.region,
     this.lastSeenAt,
     this.pinned = false,
-    this.newlyAdded = false,
+    this.unseen = false,
   });
 
   final String friendshipId;
@@ -45,9 +45,9 @@ class Friend {
   /// **내가** 목록 상단에 고정했는가(V27 — 핀마크). 상대의 목록과는 무관하다.
   final bool pinned;
 
-  /// 친구가 된 지 7일이 안 됐는가(기획 7-1 "신규 등록", N마크). **서버가 판정한다** —
-  /// 기기 시계로 재면 사람마다 N이 달라진다. 목록 순서도 서버가 정해서 준다.
-  final bool newlyAdded;
+  /// N마크 — 새 친구이거나 오늘 포스트가 바뀌었는데 **내가** 아직 안 봤는가(기획서 261228 7-1, V40).
+  /// 고정한 친구에게도 켜진다. 판정도 목록 순서도 서버가 한다.
+  final bool unseen;
 
   String get flag => switch (country) {
     'KR' => '🇰🇷',
@@ -71,7 +71,7 @@ class Friend {
         ? null
         : parseServerTime(json['lastSeenAt']),
     pinned: json['pinned'] as bool? ?? false,
-    newlyAdded: json['newlyAdded'] as bool? ?? false,
+    unseen: json['unseen'] as bool? ?? false,
   );
 }
 
@@ -140,6 +140,36 @@ class FriendRequest {
         ? null
         : parseServerTime(json['createdAt']),
     viewed: json['viewed'] as bool? ?? true,
+  );
+}
+
+/// 두 친구 목록 한 토막 — 서버가 20개씩 끊어 준다(기획서 261228 7-1 · 7-2).
+class FriendPage<T> {
+  const FriendPage({required this.items, required this.total, required this.newIds});
+
+  const FriendPage.empty() : this(items: const [], total: 0, newIds: const []);
+
+  /// 지금까지 읽어 온 것(앞에서부터).
+  final List<T> items;
+
+  /// 서버에 있는 전체 수.
+  final int total;
+
+  /// 전체 가운데 N이 붙은 것의 friendshipId — **아직 안 읽어 온 것도 들어 있다**.
+  final List<String> newIds;
+
+  bool get hasMore => items.length < total;
+
+  factory FriendPage.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) item,
+  ) => FriendPage(
+    items: [
+      for (final e in json['items'] as List? ?? const [])
+        item(Map<String, dynamic>.from(e as Map)),
+    ],
+    total: json['total'] as int? ?? 0,
+    newIds: [...(json['newIds'] as List? ?? const []).cast<String>()],
   );
 }
 

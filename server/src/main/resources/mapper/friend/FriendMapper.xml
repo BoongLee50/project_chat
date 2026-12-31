@@ -19,6 +19,7 @@
         <result property="partnerGender" column="partner_gender"/>
         <result property="partnerCountry" column="partner_country"/>
         <result property="partnerPhotoKey" column="partner_photo_key"/>
+        <result property="partnerLastSeenAt" column="partner_last_seen_at"/>
     </resultMap>
 
     <resultMap id="FriendSummaryResultMap" type="com.moonlighttalk.server.friend.entity.FriendSummary">
@@ -35,6 +36,8 @@
         <result property="region" column="region"/>
         <result property="lastSeenAt" column="last_seen_at"/>
         <result property="pinnedAt" column="pinned_at"/>
+        <result property="seenAt" column="seen_at"/>
+        <result property="postUpdatedAt" column="post_updated_at"/>
     </resultMap>
 
     <insert id="insert">
@@ -78,6 +81,15 @@
                <!-- 고정은 **보는 사람마다 따로**다(V27) — 내가 신청한 쪽이면 requester 칼럼. -->
                CASE WHEN f.requester_id = #{userId}
                     THEN f.requester_pinned_at ELSE f.addressee_pinned_at END AS pinned_at,
+               CASE WHEN f.requester_id = #{userId}
+                    THEN f.requester_seen_at ELSE f.addressee_seen_at END AS seen_at,
+               <!-- **오늘** 공개한 포스트만 소식이다 — 지난 포스트는 열어도 안 보여서 N을 켜면 볼 것이 없다.
+                    사진을 다 지운 포스트도 볼 것이 없으므로 뺀다. -->
+               (SELECT ps.content_updated_at FROM posts ps
+                 WHERE ps.user_id = u.id AND ps.session_date = #{sessionDate}
+                   AND ps.published_at IS NOT NULL
+                   AND EXISTS (SELECT 1 FROM post_photos pp WHERE pp.post_id = ps.id)
+               ) AS post_updated_at,
                (SELECT ur.code FROM user_regions ur
                  WHERE ur.user_id = u.id LIMIT 1) AS region,
                (SELECT r.id FROM chat_rooms r
@@ -95,16 +107,17 @@
         <if test="ageMin != null">AND (YEAR(CURDATE()) - u.birth_year) &gt;= #{ageMin}</if>
         <if test="ageMax != null">AND (YEAR(CURDATE()) - u.birth_year) &lt;= #{ageMax}</if>
         <!--
-          ⚠️ 여기 순서는 **최종 순서가 아니다.** 기획 7-1의 정렬(상단 고정 > 신규 등록 > 온라인 >
+          ⚠️ 여기 순서는 **최종 순서가 아니다.** 기획 7-1의 정렬(상단 고정 > N > 온라인 >
           최근 접속)에는 "지금 온라인인가"가 끼어 있는데, 그건 DB가 아니라 프레즌스가 안다.
-          최종 정렬은 FriendService가 한다.
+          최종 정렬은 FriendListRules가 한다.
         -->
         ORDER BY f.accepted_at DESC
     </select>
 
     <select id="selectReceivedRequests" resultMap="FriendshipResultMap">
         SELECT f.*, u.nickname AS partner_nickname, u.birth_year AS partner_birth_year,
-               u.gender AS partner_gender, u.country AS partner_country, p.photo_key AS partner_photo_key
+               u.gender AS partner_gender, u.country AS partner_country, p.photo_key AS partner_photo_key,
+               u.last_seen_at AS partner_last_seen_at
         FROM friendships f
                  JOIN users u ON u.id = f.requester_id
                  LEFT JOIN user_profiles p ON p.user_id = u.id
@@ -165,6 +178,17 @@
                                        THEN #{at} ELSE requester_pinned_at END,
             addressee_pinned_at = CASE WHEN addressee_id = #{userId}
                                        THEN #{at} ELSE addressee_pinned_at END
+        WHERE id = #{id} AND status = 'ACCEPTED'
+          AND (requester_id = #{userId} OR addressee_id = #{userId})
+    </update>
+
+    <!-- 포스트의 content_updated_at도 NOW()로 찍는다 — 같은 시계라야 앞뒤를 견줄 수 있다. -->
+    <update id="markFriendSeen">
+        UPDATE friendships
+        SET requester_seen_at = CASE WHEN requester_id = #{userId}
+                                     THEN NOW() ELSE requester_seen_at END,
+            addressee_seen_at = CASE WHEN addressee_id = #{userId}
+                                     THEN NOW() ELSE addressee_seen_at END
         WHERE id = #{id} AND status = 'ACCEPTED'
           AND (requester_id = #{userId} OR addressee_id = #{userId})
     </update>

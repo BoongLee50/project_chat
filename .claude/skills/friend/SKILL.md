@@ -20,13 +20,13 @@ disable-model-invocation: true
 | 기획서 | **7장 친구관리**(7-1 친구 목록 · 7-2 받은 친구 신청) + **5-1** 친구 신청(채팅창에서 거는 규칙) |
 | UI | **`D:\Plan_Chat\UI\Scene_Friend\`** — `Friend List/` · `Application Received/`. ⚠️ `[받은 신청]` 탭 그림은 **`Scene_Talk`의 것**을 쓴다 · 🚨 **2026-11-15부터 그래픽은 `달빛톡 드라이브\그래픽 소스\친구방 화면\`**(옛 `UI\Scene_Friend`와 같은 것, 폴더 이름만 한글). **시안은 `Example/` 없이 섞여 온다 — 파일명이 한글이고 완성된 화면이면 참고 화면이지 리소스가 아니다.** 옛 이름 대조표는 `.claude/content-sessions.md` §1 |
 | 에셋 | `assets/images/scene_friend/friend_list/` · `application_received/` |
-| 클라 | `lib/features/friend/` — 목록 `friends_screen.dart` · `friend_post_screen.dart`([친구 포스트 정보]) · `friend_request_screen.dart`([친구 요청 상세]) · 좌표 `friend_art.dart` · 신청 창 `friend_request_dialog.dart` |
-| 서버 | `server/.../friend/` — 순서 `FriendService.FRIEND_ORDER` · `db/migration` V27 |
-| 검증·데모 | `tools/verify/verify_friend.py`(26건) · `tools/demo/demo_friend.sql`(먼저 `tools/demo/people_photos.py`) |
-| 문서 | `01` friend API · `02` `friendships` · `08` §0-1(#18~21) · `07` §4 2026-09-19(9) · `09` §3-0-F |
+| 클라 | `lib/features/friend/` — 목록 `friends_screen.dart` · `friend_post_screen.dart`([친구 포스트 정보]) · `friend_request_screen.dart`([친구 신청 포스트 정보]) · 두 목록 조각 `friend_circle.dart` · 두 상세 조각 `friend_post_view.dart` · 좌표 `friend_art.dart` · 팝업 `friend_request_dialog.dart` · 신청·수락 흐름 `friend_request_flow.dart`(채팅창도 씀) |
+| 서버 | `server/.../friend/` — 순서·N마크 `FriendListRules` · `db/migration` V27·V40 |
+| 검증·데모 | `tools/verify/verify_friend.py`(49건) · `tools/demo/demo_friend.sql`(먼저 `tools/demo/people_photos.py`) |
+| 문서 | `01` friend API · `02` `friendships` · `08` §0-1(#18~21) · `07` §4 2026-12-31 [친구] · `09` §3-0-F |
 
-🚨 **대화방 세션과 같이 쓰는 조각** — 받은 신청 셀·팝업은 `chat/presentation/widgets/talk_cell.dart`·`request_popup.dart`를
-**그대로** 쓴다(수락 버튼 그림 `button_acceptfriend`만 다르다). 거기를 고치면 **대화방 팝업도 바뀐다** — 고쳤으면 보고에 적을 것.
+🚨 **대화방 세션과 같이 쓰는 조각**(12-31부터) — `ArtTabs`·`ArtTopBar`(`talk_cell.dart`) · 상세 좌표 `RequestDetailArt`(`talk_art.dart`) · `PopupLockGuide`뿐이다.
+셀(`TalkCell`)과 옛 신청 팝업 조각은 더 안 쓴다. 위 넷을 고치면 **대화방도 바뀐다** — 고쳤으면 보고에 적을 것.
 
 ## 이미 정해진 것 (되돌리지 말 것)
 

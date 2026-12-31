@@ -756,15 +756,7 @@ class L10nKo extends L10n {
   String get friendsTabList => '친구 목록';
 
   @override
-  String get friendsRequestsEmpty => '받은 친구 신청이 없어요.';
-
-  @override
-  String friendsLastSeen(String time) {
-    return '$time 접속';
-  }
-
-  @override
-  String get friendsNeverSeen => '접속 기록 없음';
+  String get friendsRequestsEmpty => '받은 친구 신청이 없습니다';
 
   @override
   String get friendsOnlineNowLabel => '지금 접속 중 ';
@@ -789,10 +781,10 @@ class L10nKo extends L10n {
   String get friendMenuUnpin => '상단 고정 해제';
 
   @override
-  String get friendsEmpty => '아직 친구가 없어요.';
+  String get friendsSubtitle => '새로운 친구도, 소중한 친구도 이곳에서!';
 
   @override
-  String get friendsEmptyHint => '대화를 나눈 상대에게 채팅창 메뉴에서 친구 요청을 보내보세요.';
+  String get friendsEmpty => '친구를 추가하고 즐거운 대화를 나눠보세요';
 
   @override
   String get friendsAccepted => '친구가 되었어요. 이제 언제든 대화할 수 있어요.';
@@ -833,12 +825,14 @@ class L10nKo extends L10n {
   String get friendAcceptDone => '친구 신청을 수락하였습니다.\n\n친구 목록에 등록되었습니다.';
 
   @override
-  String friendsDeleteConfirm(String nickname) {
-    return '$nickname님을 친구에서 삭제할까요?';
-  }
+  String get friendRejectDone => '친구 요청을 거절하였습니다.\n\n거절한 친구 요청은 목록에서 삭제됩니다.';
 
   @override
-  String get friendsDeleteDetail => '상시 대화방도 함께 종료돼요.';
+  String get friendUnfriendAsk => '친구를 해제하시겠습니까?\n\n해제하면 친구 목록에서 삭제됩니다.';
+
+  @override
+  String get friendUnfriendDone =>
+      '친구가 해제되었습니다.\n\n해제 후에도 다시 친구 요청을 보낼 수 있습니다.';
 
   @override
   String get filterAge => '나이';
@@ -1572,6 +1566,10 @@ class L10nKo extends L10n {
 
   @override
   String get errorFriendCancelNotSender => '내가 보낸 요청만 취소할 수 있어요.';
+
+  @override
+  String get errorFriendTargetLimitExceeded =>
+      '상대방의 친구 목록이 가득 찼습니다. 나중에 다시 시도해 주세요';
 
   @override
   String get errorFriendLimitExceeded => '친구 목록이 가득 차서 더 이상 추가할 수 없습니다.';

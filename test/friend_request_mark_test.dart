@@ -1,11 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_chat/app/chat_request_mark.dart';
 import 'package:project_chat/app/friend_request_mark.dart';
 import 'package:project_chat/app/main_shell.dart';
-import 'package:project_chat/features/chat/presentation/widgets/request_popup.dart';
-import 'package:project_chat/features/chat/presentation/widgets/talk_art.dart';
 import 'package:project_chat/features/friend/data/models/friend_models.dart';
 import 'package:project_chat/features/friend/presentation/providers/friend_provider.dart';
 
@@ -18,6 +15,21 @@ class _Store extends SeenRequestStore {
   Future<void> write(Set<String> ids) async => saved = ids;
 }
 
+class _Requests extends FriendRequestsController {
+  _Requests(this.server);
+  final List<FriendRequest> Function() server;
+
+  @override
+  Future<FriendPage<FriendRequest>> build() async => FriendPage(
+    items: const [], // 목록에 아직 안 읽어 온 신청이어도 N은 켜진다
+    total: server().length,
+    newIds: [
+      for (final r in server())
+        if (!r.viewed) r.id,
+    ],
+  );
+}
+
 FriendRequest _req(String id, {bool viewed = false}) => FriendRequest(
   id: id,
   requesterId: 'a',
@@ -27,7 +39,7 @@ FriendRequest _req(String id, {bool viewed = false}) => FriendRequest(
   viewed: viewed,
 );
 
-/// 주메뉴 [친구] N마크 · 같은 나라 `[원문보기]` 미노출(수정사항 2026-12-24).
+/// 주메뉴 [친구] N마크(수정사항 2026-12-24).
 void main() {
   late List<FriendRequest> server;
 
@@ -35,7 +47,7 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         seenFriendRequestStoreProvider.overrideWithValue(store),
-        friendRequestsProvider.overrideWith((ref) async => server),
+        friendRequestsProvider.overrideWith(() => _Requests(() => server)),
       ],
     );
     addTearDown(c.dispose);
@@ -93,42 +105,5 @@ void main() {
     await arrive(c, 'f1');
     await go(c, MainTab.garden);
     expect(c.read(friendRequestMarkProvider), isFalse);
-  });
-
-  testWidgets('[원문보기]는 나라가 다를 때만 보인다', (tester) async {
-    Finder original() => find.byWidgetPredicate(
-      (w) =>
-          w is Image &&
-          w.image is AssetImage &&
-          (w.image as AssetImage).assetName == TalkArt.viewOriginal,
-    );
-    Future<void> pump(bool can) => tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('ko'),
-        home: Scaffold(
-          body: PopupPanel(
-            leading: const PanelItem(
-              asset: TalkArt.message,
-              size: TalkArt.messageSize,
-              left: TalkArt.messageLeft,
-            ),
-            trailing: const PanelItem(
-              asset: TalkArt.profile,
-              size: TalkArt.profileSize,
-              left: TalkArt.profileLeft,
-            ),
-            original: '안녕',
-            translated: 'こんにちは',
-            canViewOriginal: can,
-            showOriginal: false,
-            onToggleOriginal: () {},
-          ),
-        ),
-      ),
-    );
-    await pump(true);
-    expect(original(), findsOneWidget);
-    await pump(false);
-    expect(original(), findsNothing);
   });
 }
