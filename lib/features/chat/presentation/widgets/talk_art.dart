@@ -112,6 +112,12 @@ class RequestDetailArt {
   static const double nameLeft = 87 - 31 - 3;
   static const double nameTop = 383 - 305 - 8;
 
+  /// 나라 줄의 아랫변(사진 기준) — 이름 80 · 사이 30 · 나라 62에 숨 쉴 틈 18.
+  static const double nameBottom = nameTop + 80 + 30 + 62 + 18;
+
+  /// 사진이 이보다 낮으면 가운데 놓인 [사진 등록 안내]가 이름과 겹친다(안내 높이 ≈ 330~400).
+  static const double guideCenterMinHeight = 2 * nameBottom + 400;
+
   // [원문] 65,1879 → 신청 한마디 65,1986 → 두 버튼 2292.
   static const String viewOriginal = '$_recv/button_view_trans.png';
   static const Size viewOriginalSize = Size(203, 72);
@@ -129,4 +135,27 @@ class RequestDetailArt {
   static const Size acceptSize = Size(197, 200);
   static const double acceptLeft = 668;
   static const double below = 2640 - 2292 - 200;
+
+  /// 글이 길어도 사진이 이보다 낮아지지는 않는다(폭 1012의 절반).
+  /// 높이 1920에 아래 버튼 줄이 있는 폰에서도 신청 한마디 100자(7줄)가 줄지 않고 다 들어가는 값이다.
+  static const double photoMinHeight = 506;
+
+  /// 글 칸(글 + 아래 여백)이 쓸 수 있는 **가장 큰 높이** — 사진을 [photoMinHeight]까지 양보받는다.
+  /// 이보다 긴 글만 글자가 줄어든다. [below]는 버튼 아래 여백, [drop]은 머리 줄을 내린 거리(둘 다 화면 px).
+  static double textMaxHeight(
+    double s, {
+    required double screenHeight,
+    required double drop,
+    required double below,
+  }) =>
+      screenHeight -
+      drop -
+      below -
+      (photoTop +
+              photoMinHeight +
+              photoToOriginal +
+              viewOriginalSize.height +
+              originalToText +
+              acceptSize.height) *
+          s;
 }

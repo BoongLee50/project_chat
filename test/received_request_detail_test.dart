@@ -12,9 +12,11 @@ import 'package:project_chat/features/chat/data/models/chat_models.dart';
 import 'package:project_chat/features/chat/presentation/screens/received_request_screen.dart';
 import 'package:project_chat/features/chat/presentation/widgets/talk_art.dart';
 import 'package:project_chat/features/garden/data/datasources/garden_api.dart';
+import 'package:project_chat/features/garden/presentation/widgets/photo_lock.dart';
 import 'package:project_chat/features/postinfo/data/models/post_info.dart';
 import 'package:project_chat/features/postinfo/presentation/providers/post_info_provider.dart';
 import 'package:project_chat/features/profile/data/models/me_profile.dart';
+import 'package:project_chat/features/profile/presentation/widgets/profile_preview_view.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
 
 /// 번역 — 원문 앞에 `번역:`을 붙여 돌려준다.
@@ -71,8 +73,11 @@ void main() {
     String myCountry = 'JP',
     double height = 2640,
     PostInfo info = _info,
+    FakeViewPadding padding = FakeViewPadding.zero,
   }) async {
     t.view.physicalSize = Size(1080, height);
+    t.view.padding = padding;
+    t.view.viewPadding = padding;
     t.view.devicePixelRatio = 2.625;
     addTearDown(t.view.reset);
     await t.pumpWidget(
@@ -80,7 +85,9 @@ void main() {
         key: UniqueKey(),
         overrides: [
           gardenApiProvider.overrideWithValue(_Garden()),
-          serverImageLoaderProvider.overrideWithValue(ServerImageLoader((_) async => throw StateError('no photo'))),
+          serverImageLoaderProvider.overrideWithValue(
+            ServerImageLoader((_) async => throw StateError('no photo')),
+          ),
           sessionProvider.overrideWith(() => _Session(myCountry)),
           postInfoProvider.overrideWith((ref, id) async => info),
         ],
@@ -231,6 +238,90 @@ void main() {
     expect(art(RequestDetailArt.viewOriginal), findsNothing);
     expect(rect(t, art(RequestDetailArt.accept)).top, closeTo(2292, 2));
     await shot(t, 'detail_empty');
+  });
+
+  // 수정사항 20261231 — 프로필의 자기소개와 같은 크기(57.6). 신청 한마디 최대(100자)에서도 줄지 않는다.
+  for (final (lang, message) in [
+    ('ko', '가나다라 마바사아자 ' * 9),
+    ('ko', '가' * 97),
+    ('ja', '夜の散歩が好きです。' * 9),
+    ('ja', '月' * 97),
+  ]) {
+    for (final height in [1920.0, 2160.0, 2424.0, 2640.0]) {
+      testWidgets('100자도 프로필 글 크기 그대로($lang, ${message[0]}, $height)', (
+        t,
+      ) async {
+        // 상태바 24dp · 아래 버튼 줄 48dp — 가장 좁은 경우.
+        await open(
+          t,
+          lang: lang,
+          height: height,
+          message: message,
+          padding: const FakeViewPadding(top: 63, bottom: 126),
+        );
+        final text = find.text('번역:$message');
+        expect('번역:$message'.runes.length, inInclusiveRange(93, 102));
+        final style = t.widget<Text>(text).style!;
+        expect(style, ProfilePreviewView.introStyle(1080 / 2.625 / 1080));
+        expect(style.fontSize! * 2.625, closeTo(57.6, 0.1));
+        // 화면에 그려진 폭이 글 칸 폭 그대로면 FittedBox가 줄이지 않은 것이다.
+        final box = find.ancestor(of: text, matching: find.byType(FittedBox));
+        final inner = find.descendant(of: box, matching: find.byType(SizedBox));
+        expect(rect(t, inner.first).width, closeTo(950, 1));
+        expect(t.takeException(), isNull);
+        final accept = rect(t, art(RequestDetailArt.accept));
+        expect(rect(t, text).bottom, lessThan(accept.top));
+        expect(accept.bottom, lessThanOrEqualTo(height - 126));
+        expect(
+          rect(t, find.byType(PageView)).height,
+          greaterThanOrEqualTo(RequestDetailArt.photoMinHeight),
+        );
+        await shot(
+          t,
+          'detail_100_${lang}_${message.codeUnitAt(1)}_${height.toInt()}',
+        );
+      });
+    }
+  }
+
+  for (final lang in ['ko', 'ja']) {
+    for (final height in [1920.0, 2640.0]) {
+      testWidgets('[사진 등록 안내]가 이름·나라와 겹치지 않는다($lang, $height)', (t) async {
+        await open(
+          t,
+          lang: lang,
+          height: height,
+          message: '月' * 97,
+          padding: const FakeViewPadding(top: 63, bottom: 126),
+        );
+        // 받은 사진은 한 장 — 둘째 장부터 잠겨 있다.
+        await t.drag(find.byType(PageView), const Offset(-300, 0));
+        await t.pumpAndSettle();
+        final guide = find.descendant(
+          of: find.byType(PhotoLockGuide),
+          matching: find.byType(Column),
+        );
+        final place = lang == 'ko' ? '한국, 서울특별시' : '韓国、ソウル特別市';
+        final photo = rect(t, find.byType(PageView));
+        expect(
+          rect(t, guide).top,
+          greaterThanOrEqualTo(rect(t, find.text(place)).bottom),
+        );
+        expect(rect(t, guide).bottom, lessThanOrEqualTo(photo.bottom));
+        if (height > 2000) {
+          expect(rect(t, guide).center.dy, closeTo(photo.center.dy, 2));
+        }
+        await shot(t, 'detail_lock_${lang}_${height.toInt()}');
+      });
+    }
+  }
+
+  testWidgets('아주 긴 글도 사진은 폭의 절반까지만 줄어든다', (t) async {
+    await open(t, height: 1920, message: List.filled(40, '가').join('\n'));
+    expect(
+      rect(t, find.byType(PageView)).height,
+      closeTo(RequestDetailArt.photoMinHeight, 2),
+    );
   });
 
   for (final lang in ['ko', 'ja']) {

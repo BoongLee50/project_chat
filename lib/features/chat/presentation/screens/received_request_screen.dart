@@ -18,6 +18,7 @@ import '../../../postinfo/data/models/post_info.dart';
 import '../../../postinfo/presentation/providers/post_info_provider.dart';
 import '../../../postinfo/presentation/screens/profile_view_screen.dart';
 import '../../../profile/data/models/profile_catalog.dart';
+import '../../../profile/presentation/widgets/profile_preview_view.dart';
 import '../../data/models/chat_models.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/request_popup.dart';
@@ -267,6 +268,12 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
         _Message(
           text: _showOriginal || translated == null ? r.message : translated,
           minHeight: textArea,
+          maxHeight: RequestDetailArt.textMaxHeight(
+            s,
+            screenHeight: media.size.height,
+            drop: drop,
+            below: below,
+          ),
         ),
         _DecideRow(
           onRefuse: _busy ? null : () => _decide(accept: false),
@@ -480,13 +487,19 @@ class _PhotoCard extends StatelessWidget {
   }
 }
 
-/// 신청 한마디 — 최대 100자. 보통은 시안 자리(306)에 다 들어가고, 넘치면 사진이 줄어든다.
-/// 줄바꿈을 잔뜩 넣은 글처럼 **아주 길면 글자만 줄여** 칸에 다 담는다(스크롤 없음).
+/// 신청 한마디 — 최대 100자. 글은 **프로필의 자기소개와 같은 크기**다(수정사항 20261231).
+/// 시안 자리(306)를 넘치면 사진이 줄어든다. 번역이 길어진 글처럼 [maxHeight]도 넘으면
+/// 글자만 줄여 칸에 다 담는다(스크롤 없음).
 class _Message extends StatelessWidget {
-  const _Message({required this.text, required this.minHeight});
+  const _Message({
+    required this.text,
+    required this.minHeight,
+    required this.maxHeight,
+  });
 
   final String text;
   final double minHeight;
+  final double maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -497,7 +510,7 @@ class _Message extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: minHeight,
-        maxHeight: math.max(minHeight, 560 * s),
+        maxHeight: math.max(minHeight, maxHeight),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
@@ -514,15 +527,7 @@ class _Message extends StatelessWidget {
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: width,
-              child: Text(
-                text,
-                // 시안 실측 — 글자 48 · 줄 간격 57.5 · 회색(130,130,140).
-                style: TextStyle(
-                  color: const Color(0xFF82828C),
-                  fontSize: 48 * s,
-                  height: 1.2,
-                ),
-              ),
+              child: Text(text, style: ProfilePreviewView.introStyle(s)),
             ),
           ),
         ),
