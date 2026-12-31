@@ -643,16 +643,10 @@ class _Body extends StatelessWidget {
               WordArt.detailTextLeft * s,
               20 * s,
               50 * s,
-              0,
+              // 사진이 없으면 바로 ♥ 줄이다 — 커진 글과 붙어 보이지 않게.
+              answer.imageUrl == null ? 16 * s : 0,
             ),
-            child: Text(
-              answer.body,
-              style: TextStyle(
-                color: WordArt.ink,
-                fontSize: 32 * s,
-                height: 1.62,
-              ),
-            ),
+            child: Text(answer.body, style: WordArt.body(s)),
           ),
         if (answer.imageUrl != null)
           Padding(

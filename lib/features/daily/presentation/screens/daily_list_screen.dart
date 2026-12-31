@@ -472,17 +472,10 @@ class _AnswerCellState extends ConsumerState<_AnswerCell> {
                         // 사진만 올린 한마디는 글 줄을 두지 않는다(빈 줄이 생긴다).
                         if (body.isNotEmpty) ...[
                           SizedBox(height: 14 * s),
-                          Text(
-                            body,
-                            style: TextStyle(
-                              color: WordArt.ink,
-                              fontSize: 32 * s,
-                              height: 1.62,
-                            ),
-                          ),
+                          Text(body, style: WordArt.body(s)),
                         ],
                         if (a.imageUrl != null) ...[
-                          SizedBox(height: 16 * s),
+                          SizedBox(height: 22 * s),
                           // 사진을 누르면 **원본만 화면 가운데 팝업**(배경을 누르면 닫힘, 2026-10-11 사용자 지시).
                           // 사진 밖 셀을 누르면 그대로 상세로 간다.
                           GestureDetector(
@@ -510,7 +503,7 @@ class _AnswerCellState extends ConsumerState<_AnswerCell> {
                             ),
                           ),
                         ],
-                        SizedBox(height: 17 * s),
+                        SizedBox(height: 22 * s),
                         Row(
                           children: [
                             SizedBox(

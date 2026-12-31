@@ -247,4 +247,9 @@ class WordArt {
   static const Color ink = Color(0xFF14213D);
   static const Color muted = Color(0xFFA7A7AE);
   static const Color gold = Color(0xFFFEB644);
+
+  /// 사람들이 올린 글의 본문 — [답글 목록] 셀과 [답글 상세]가 **늘 같은 글자**다.
+  /// 32 → 48(1.5배, 수정사항 20261231). 줄 높이는 1.62 → 1.4 — 비율을 그대로 키우면 줄 사이가 너무 벌어진다.
+  static TextStyle body(double scale) =>
+      TextStyle(color: ink, fontSize: 48 * scale, height: 1.4);
 }
