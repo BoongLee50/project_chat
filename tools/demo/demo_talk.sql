@@ -45,7 +45,7 @@ INSERT INTO chat_rooms (id, user_a, user_b, status, type, active_pair_key, creat
  ('demo-r2', @me, 'demo-u2', 'ACTIVE', 'MATCH', CONCAT(LEAST(@me,'demo-u2'),'_',GREATEST(@me,'demo-u2')), NOW() - INTERVAL 3 DAY),
  ('demo-r3', @me, 'demo-u4', 'ACTIVE', 'MATCH', CONCAT(LEAST(@me,'demo-u4'),'_',GREATEST(@me,'demo-u4')), NOW() - INTERVAL 5 DAY);
 
--- r1: 5분 전, 안 읽음 → N + 탭 숫자. 25자가 넘는 글(…로 잘리는지).
+-- r1: 5분 전, 안 읽음 → N + 탭 숫자. 11자가 넘는 글(…로 잘리는지).
 INSERT INTO chat_messages (id, room_id, sender_id, type, body, created_at, read_at) VALUES
  ('demo-m1', 'demo-r1', @me,       'TEXT', '그 영화 봤어요?', NOW() - INTERVAL 20 MINUTE, NOW()),
  ('demo-m2', 'demo-r1', 'demo-u1', 'TEXT', '저도 그 영화 정말 좋아해요! 다음에 또 이야기해요 :)', NOW() - INTERVAL 5 MINUTE, NULL);

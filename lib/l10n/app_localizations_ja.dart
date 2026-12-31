@@ -618,7 +618,7 @@ class L10nJa extends L10n {
   String get chatRoomsTitle => 'チャットルーム';
 
   @override
-  String get chatRoomsSubtitle => '心が通じ合う人と話してみましょう。';
+  String get chatRoomsSubtitle => '新しい出会いと、おしゃべりを楽しみましょう。';
 
   @override
   String get chatTabFriend => '友だち';
@@ -630,10 +630,10 @@ class L10nJa extends L10n {
   String get chatTabChats => 'トーク';
 
   @override
-  String get chatRequestsEmpty => '受け取ったリクエストはありません。';
+  String get chatRequestsEmpty => '受け取った会話リクエストはありません';
 
   @override
-  String get chatRoomsEmpty => 'まだ会話がありません。\n月光ガーデンで気になる人に話しかけてみましょう。';
+  String get chatRoomsEmpty => '現在進行中の会話はありません';
 
   @override
   String get chatRoomsStart => '会話を始めてみましょう。';

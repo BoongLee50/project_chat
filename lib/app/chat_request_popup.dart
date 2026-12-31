@@ -91,9 +91,11 @@ class _ChatRequestPopupHostState extends ConsumerState<ChatRequestPopupHost>
     _waiting = null;
     try {
       // 얼굴·지역은 목록에 있다. 기다리는 사이 이미 답했거나 취소된 신청은 여기서 걸러진다.
-      final request = (await ref.read(chatApiProvider).receivedRequests())
-          .where((r) => r.id == id)
-          .firstOrNull;
+      // 갓 온 신청은 안 열어 본 것이라 앞쪽에 있다 — 한 번에 받을 수 있는 만큼(100)만 본다.
+      final received = await ref
+          .read(chatApiProvider)
+          .receivedRequests(offset: 0, limit: 100);
+      final request = received.items.where((r) => r.id == id).firstOrNull;
       if (request == null || !mounted) return;
       if (!_free) {
         _waiting ??= id;

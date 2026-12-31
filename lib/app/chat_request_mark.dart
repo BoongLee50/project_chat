@@ -12,7 +12,7 @@ import 'main_shell.dart';
 /// 기획서 261215 4-3: *"대화 요청을 받은 상대방은 주메뉴창의 [대화방]에 N마크 출력.
 /// 이후 대화방 메뉴 호출 시 삭제."*
 ///
-/// - 켜짐: 받은 신청(대기 중) 가운데 **대화방에 들어와서 본 적 없는 것**이 하나라도 있으면.
+/// - 켜짐: 받은 신청(대기 중) 가운데 **열어 본 적도 없고**(`viewed`) **대화방에 들어와서 본 적도 없는 것**이 있으면.
 ///   앱이 꺼져 있을 때 온 신청도 다음에 켜면 목록에 있으므로 똑같이 켜진다.
 /// - 꺼짐: 대화방 탭에 들어가면. 대화방을 보고 있을 때 온 신청은 바로 본 것으로 친다.
 ///
@@ -20,8 +20,9 @@ import 'main_shell.dart';
 final chatRequestMarkProvider = Provider<bool>((ref) {
   final seen = ref.watch(_seenRequestsProvider);
   if (seen == null) return false; // 저장된 값을 아직 못 읽었다 — 잠깐 켜졌다 꺼지지 않게
-  final requests = ref.watch(receivedRequestsProvider).valueOrNull ?? const [];
-  return requests.any((r) => !seen.contains(r.id));
+  // 목록은 20개씩 읽지만 `newIds`에는 안 열어 본 신청이 전부 들어 있다.
+  final unviewed = ref.watch(receivedRequestsProvider).valueOrNull?.newIds;
+  return (unviewed ?? const []).any((id) => !seen.contains(id));
 });
 
 /// 본 신청 id를 어디에 두는가. 시험에서 갈아끼운다.
@@ -81,10 +82,8 @@ class _SeenRequests extends Notifier<Set<String>?> {
   void _markIfInChat() {
     final seen = state;
     if (seen == null || ref.read(selectedTabProvider) != MainTab.chat) return;
-    final ids = [
-      for (final r in ref.read(receivedRequestsProvider).valueOrNull ?? const [])
-        r.id as String,
-    ];
+    final ids =
+        ref.read(receivedRequestsProvider).valueOrNull?.newIds ?? const [];
     if (ids.every(seen.contains)) return;
     final all = {...seen.difference(ids.toSet()), ...ids};
     final next = all.skip(all.length > _keep ? all.length - _keep : 0).toSet();

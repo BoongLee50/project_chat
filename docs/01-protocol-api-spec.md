@@ -327,8 +327,8 @@ API를 직접 부르는 것으로 뚫린다. 응답에 `photoLocked`(잠김 여�
 ### 1.6 대화방 (초기 로드=REST, 갱신=소켓)
 | Method | Path | 설명 | 화면 |
 |--------|------|------|------|
-| GET | `/chat/rooms` | 대화 목록(상대 **프로필 사진**·이름·나이·국가·접속 · 마지막 **글** · 마지막 **메시지 시각** · 안 읽은 수) | 11 |
-| GET | `/chat/rooms/received` | 받은 신청 목록(상대 정보 · 한마디 · 신청 시각 · **`viewed`** · `partnerGender` · `partnerRegion` 지역 코드 — [대화 요청 수락] 팝업용, 없으면 `null`) | 11 |
+| GET | `/chat/rooms?offset=&limit=20` | 대화 목록 한 쪽 — `{ items, total, newIds }`(2026-12-31, 기획서 261228 6-1). **순서는 서버가 정한다**(`ChatListRules`): 안 읽음 > 온라인 > 최근 접속(기록 없음은 끝) > 마지막 메시지. `newIds` = 안 읽은 방 **전부**의 id — 탭 숫자(안 읽은 **사람** 수)는 이 길이다. `unreadText` = 상대가 보낸 **안 읽은 마지막 글**(사진·음성은 빼고, 없으면 `null`). `limit` 최대 100. **`offset`이 없으면 옛 앱용 전체 배열**(`lastMessage`도 옛 앱용으로 남김) | 11 |
+| GET | `/chat/rooms/received?offset=&limit=20` | 받은 신청 목록 한 쪽 — `{ items, total, newIds }`(2026-12-31). 순서: 프라임 신청(하루, `priority_until`) > 안 열어 본 것 > 온라인 > 최근 접속 > 신청 시각. `newIds` = 안 열어 본 신청 전부. 항목은 상대 정보 · 한마디 · 신청 시각 · **`viewed`** · `partnerGender` · `partnerRegion` 지역 코드([대화 요청 수락] 팝업용, 없으면 `null`). `offset`이 없으면 옛 앱용 전체 배열 | 11 |
 | GET | `/chat/rooms/sent` | 보낸 신청 목록 | 12 |
 | GET | `/chat/rooms/:id/messages?cursor=` | 대화 히스토리(페이징) | 13 |
 | POST | `/chat/rooms/:id:accept` | 신청 수락 → 매칭 대화로 이동 | 11 |

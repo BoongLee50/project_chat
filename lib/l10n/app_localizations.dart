@@ -1246,7 +1246,7 @@ abstract class L10n {
   /// No description provided for @chatRoomsSubtitle.
   ///
   /// In ko, this message translates to:
-  /// **'마음이 통하는 사람들과 이야기를 나눠보세요.'**
+  /// **'새로운 인연과 이야기를 나눠보세요.'**
   String get chatRoomsSubtitle;
 
   /// No description provided for @chatTabFriend.
@@ -1270,13 +1270,13 @@ abstract class L10n {
   /// No description provided for @chatRequestsEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'받은 신청이 없어요.'**
+  /// **'받은 대화 신청이 없습니다'**
   String get chatRequestsEmpty;
 
   /// No description provided for @chatRoomsEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'아직 대화가 없어요.\n달빛가든에서 마음에 드는 사람에게 말을 걸어보세요.'**
+  /// **'현재 진행 중인 대화가 없습니다'**
   String get chatRoomsEmpty;
 
   /// No description provided for @chatRoomsStart.

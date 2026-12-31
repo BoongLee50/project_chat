@@ -315,7 +315,19 @@ public class ChatService {
     public List<ChatRequestDto> receivedRequests(String userId) {
         List<ChatRequestEntity> requests = chatMapper.selectReceivedRequests(userId);
         Set<String> on = onlineStatus.among(requests.stream().map(ChatRequestEntity::getFromUser).toList());
-        return requests.stream().map(r -> toRequestDto(r, on.contains(r.getFromUser()))).toList();
+        return requests.stream()
+                .sorted(ChatListRules.requests(on, LocalDateTime.now()))
+                .map(r -> toRequestDto(r, on.contains(r.getFromUser())))
+                .toList();
+    }
+
+    /** 받은 신청을 끊어서(기획서 — "서버에서 20개씩"). */
+    public ChatPageDto<ChatRequestDto> receivedRequestsPage(String userId, int offset, int limit) {
+        List<ChatRequestDto> all = receivedRequests(userId);
+        return new ChatPageDto<>(
+                ChatListRules.slice(all, offset, limit),
+                all.size(),
+                all.stream().filter(r -> !r.viewed()).map(ChatRequestDto::id).toList());
     }
 
     // ── 대화방 ─────────────────────────────────────────────
@@ -371,6 +383,7 @@ public class ChatService {
         List<ChatRoomSummary> rooms = chatMapper.selectMyRooms(userId);
         Set<String> on = onlineStatus.among(rooms.stream().map(ChatRoomSummary::getPartnerId).toList());
         return rooms.stream()
+                .sorted(ChatListRules.rooms(on))
                 .map(s -> new ChatRoomDto(
                         s.getRoomId(),
                         s.getType(),
@@ -381,6 +394,7 @@ public class ChatService {
                         photoUrl(s.getPartnerPhotoKey()),
                         s.getPartnerGender(),
                         s.getLastMessage(),
+                        s.getUnreadText(),
                         s.getLastMessageType(),
                         s.getLastMessageAt(),
                         s.getUnreadCount(),
@@ -389,6 +403,15 @@ public class ChatService {
                                 byPair.get(FriendRelations.pairKey(userId, s.getPartnerId())),
                                 userId)))
                 .toList();
+    }
+
+    /** 대화 목록을 끊어서(기획서 — "서버에서 20개씩"). */
+    public ChatPageDto<ChatRoomDto> myRoomsPage(String userId, int offset, int limit) {
+        List<ChatRoomDto> all = myRooms(userId);
+        return new ChatPageDto<>(
+                ChatListRules.slice(all, offset, limit),
+                all.size(),
+                all.stream().filter(r -> r.unreadCount() > 0).map(ChatRoomDto::roomId).toList());
     }
 
     /** 대화방 나가기 — 방을 종료하고 상대에게 알린다. */

@@ -330,6 +330,16 @@ SHARED = {
     'scene_friend/application_received/button_refusal.png': 'scene_talk/application_received/button_refusal.png',
     # 화면 폴더마다 따라오는 상단 [Prime] — 공용은 가든 것 하나(ArtTopBar)
     'scene_post/button_prime.png': 'scene_garden/button_prime.png',
+    # 대화방 두 목록은 같은 그림이라 한 폴더(talk_list), 파란 이름표는 친구 목록 것(2026-12-31)
+    'scene_talk/application_received/button_list_color.png': 'scene_talk/talk_list/button_list_color.png',
+    'scene_talk/application_received/button_list_normal.png': 'scene_talk/talk_list/button_list_normal.png',
+    'scene_talk/application_received/button_receive_color.png': 'scene_talk/talk_list/button_receive_color.png',
+    'scene_talk/application_received/button_receive_normal.png': 'scene_talk/talk_list/button_receive_normal.png',
+    'scene_talk/application_received/frame_list.png': 'scene_talk/talk_list/frame_list.png',
+    'scene_talk/application_received/icon_newmark.png': 'scene_talk/talk_list/icon_newmark.png',
+    'scene_talk/application_received/icon_online.png': 'scene_talk/talk_list/icon_online.png',
+    'scene_talk/talk_list/frame_chat_name.png': 'scene_friend/friend_list/frame_chat_name.png',
+    'scene_talk/application_received/frame_chat_name.png': 'scene_friend/friend_list/frame_chat_name.png',
     'scene_talk/talk_list/button_prime.png': 'scene_garden/button_prime.png',
     'scene_talk/application_received/button_prime.png': 'scene_garden/button_prime.png',
     'scene_friend/friend_list/button_prime.png': 'scene_garden/button_prime.png',

@@ -4,6 +4,7 @@ import 'package:project_chat/app/chat_request_mark.dart';
 import 'package:project_chat/app/main_shell.dart';
 import 'package:project_chat/core/network/packet.dart';
 import 'package:project_chat/core/providers.dart';
+import 'package:project_chat/core/util/paged_list.dart';
 import 'package:project_chat/features/chat/data/models/chat_models.dart';
 import 'package:project_chat/features/chat/presentation/providers/chat_provider.dart';
 
@@ -16,13 +17,29 @@ class _Store extends SeenRequestStore {
   Future<void> write(Set<String> ids) async => saved = ids;
 }
 
-ChatRequest _req(String id) => ChatRequest(
+class _Requests extends ReceivedRequestsController {
+  _Requests(this.server);
+  final List<ChatRequest> Function() server;
+
+  @override
+  Future<PagedList<ChatRequest>> build() async => PagedList(
+    items: const [], // 목록에 아직 안 읽어 온 신청이어도 N은 켜진다
+    total: server().length,
+    newIds: [
+      for (final r in server())
+        if (!r.viewed) r.id,
+    ],
+  );
+}
+
+ChatRequest _req(String id, {bool viewed = false}) => ChatRequest(
       id: id,
       fromUserId: 'a',
       toUserId: 'me',
       message: '',
       status: 'PENDING',
       partnerNickname: 'a',
+      viewed: viewed,
     );
 
 /// 주메뉴 [대화방] N마크 — 신청이 오면 켜지고 대화방에 들어가면 꺼진다(기획서 261215 4-3).
@@ -32,7 +49,7 @@ void main() {
   Future<ProviderContainer> start(_Store store) async {
     final c = ProviderContainer(overrides: [
       seenRequestStoreProvider.overrideWithValue(store),
-      receivedRequestsProvider.overrideWith((ref) async => server),
+      receivedRequestsProvider.overrideWith(() => _Requests(() => server)),
       socketPacketProvider.overrideWith((ref) => const Stream<Packet>.empty()),
     ]);
     addTearDown(c.dispose);
@@ -70,6 +87,11 @@ void main() {
     expect((await start(_Store({'r1'}))).read(chatRequestMarkProvider), isFalse);
     server = [_req('r1'), _req('r2')];
     expect((await start(_Store({'r1'}))).read(chatRequestMarkProvider), isTrue);
+  });
+
+  test('이미 열어 본 신청으로는 켜지지 않는다', () async {
+    server = [_req('r1', viewed: true)];
+    expect((await start(_Store({}))).read(chatRequestMarkProvider), isFalse);
   });
 
   test('대화방을 보고 있을 때 온 신청은 본 것으로 친다', () async {

@@ -386,8 +386,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         widget.room.partnerGender ??
         ref.watch(
           chatRoomsProvider.select(
-            (rooms) => rooms.valueOrNull
-                ?.where((r) => r.roomId == widget.room.roomId)
+            (rooms) => rooms.valueOrNull?.items
+                .where((r) => r.roomId == widget.room.roomId)
                 .firstOrNull
                 ?.partnerGender,
           ),

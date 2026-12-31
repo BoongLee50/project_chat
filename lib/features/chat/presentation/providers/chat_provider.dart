@@ -5,20 +5,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/network/packet.dart';
 import '../../../../core/providers.dart';
+import '../../../../core/util/paged_list.dart';
 import '../../data/models/chat_models.dart';
 
-/// 대화방 목록(매칭 대화). 소켓 이벤트가 오면 자동 갱신된다.
-class ChatRoomsController extends AsyncNotifier<List<ChatRoomSummary>> {
+/// 대화 목록 — 순서와 N은 **서버가 정해서** 20개씩 준다(기획서 261228 6-1). 소켓 이벤트가 오면 자동 갱신된다.
+class ChatRoomsController extends PagedListController<ChatRoomSummary> {
   /// 지금 채팅창을 보고 있는 방 — 서버가 읽음을 적기 전에 목록이 먼저 읽혀 와도 N을 켜지 않는다.
   String? _openRoomId;
+  bool _disposed = false;
 
   @override
-  Future<List<ChatRoomSummary>> build() async {
+  Future<PagedList<ChatRoomSummary>> build() {
+    _disposed = false;
+    ref.onDispose(() => _disposed = true);
     // 방 상태 변화·새 메시지·미확인 수 변경 시 목록을 다시 읽는다.
-    final sub = ref.listen(socketPacketProvider, (previous, next) {
+    ref.listen(socketPacketProvider, (previous, next) {
       final op = next.valueOrNull?.op;
       if (op == Op.chatRecv ||
-          op == Op.chatSentAck || // 내가 보낸 것도 마지막 글 · 시간 · 순서를 바꾼다.
+          op == Op.chatSentAck || // 내가 보낸 것도 시간을 바꾼다.
           op == Op.roomState ||
           op == Op.unreadCount ||
           op == Op.chatReqIncoming ||
@@ -28,53 +32,86 @@ class ChatRoomsController extends AsyncNotifier<List<ChatRoomSummary>> {
         refresh();
       }
     });
-    ref.onDispose(sub.close);
-
-    return _load();
+    return load();
   }
 
-  Future<void> refresh() async {
-    state = await AsyncValue.guard(_load);
-  }
+  @override
+  Future<PagedList<ChatRoomSummary>> fetch(int offset, int limit) async =>
+      _readOpenRoom(
+        await ref.read(chatApiProvider).rooms(offset: offset, limit: limit),
+      );
 
-  Future<List<ChatRoomSummary>> _load() async =>
-      _readOpenRoom(await ref.read(chatApiProvider).rooms());
+  @override
+  String idOf(ChatRoomSummary item) => item.roomId;
 
-  List<ChatRoomSummary> _readOpenRoom(List<ChatRoomSummary> rooms) => [
-    for (final r in rooms) r.roomId == _openRoomId ? r.asRead() : r,
-  ];
+  PagedList<ChatRoomSummary> _readOpenRoom(PagedList<ChatRoomSummary> page) =>
+      _openRoomId == null
+      ? page
+      : PagedList(
+          items: [
+            for (final r in page.items)
+              r.roomId == _openRoomId ? r.asRead() : r,
+          ],
+          total: page.total,
+          newIds: [
+            for (final id in page.newIds)
+              if (id != _openRoomId) id,
+          ],
+        );
 
   /// 채팅창이 열렸다. 목록에는 [showOpenRoomRead]가 반영한다.
   void enterRoom(String roomId) => _openRoomId = roomId;
 
   /// 채팅창이 닫혔다 — 이제부터 이 방에 오는 메시지는 안 읽은 것이다.
+  ///
+  /// 읽은 방은 "안 읽음" 자리에서 내려가야 하므로 순서를 다시 받는다.
   void leaveRoom(String roomId) {
-    if (_openRoomId == roomId) _openRoomId = null;
+    if (_openRoomId != roomId) return;
+    _openRoomId = null;
+    scheduleMicrotask(() {
+      if (!_disposed) refresh();
+    });
   }
 
   /// 보고 있는 방의 N을 목록에서 끈다.
   void showOpenRoomRead() {
-    final rooms = state.valueOrNull;
-    if (rooms == null || _openRoomId == null) return;
-    state = AsyncValue.data(_readOpenRoom(rooms));
+    final page = state.valueOrNull;
+    if (page == null || _openRoomId == null) return;
+    state = AsyncValue.data(_readOpenRoom(page));
   }
 }
 
 final chatRoomsProvider =
-    AsyncNotifierProvider<ChatRoomsController, List<ChatRoomSummary>>(
+    AsyncNotifierProvider<ChatRoomsController, PagedList<ChatRoomSummary>>(
       ChatRoomsController.new,
     );
 
 /// 내가 받은 대화 신청(대기 중). 새 신청이 소켓으로 오면 자동 갱신된다.
-final receivedRequestsProvider = FutureProvider<List<ChatRequest>>((ref) {
-  ref.listen(socketPacketProvider, (previous, next) {
-    final op = next.valueOrNull?.op;
-    if (op == Op.chatReqIncoming || op == Op.roomState) {
-      ref.invalidateSelf();
-    }
-  });
-  return ref.read(chatApiProvider).receivedRequests();
-});
+///
+/// 재연결 따라잡기는 주메뉴 N(`chat_request_mark.dart`)이 시킨다.
+class ReceivedRequestsController extends PagedListController<ChatRequest> {
+  @override
+  Future<PagedList<ChatRequest>> build() {
+    ref.listen(socketPacketProvider, (previous, next) {
+      final op = next.valueOrNull?.op;
+      if (op == Op.chatReqIncoming || op == Op.roomState) refresh();
+    });
+    return load();
+  }
+
+  @override
+  Future<PagedList<ChatRequest>> fetch(int offset, int limit) => ref
+      .read(chatApiProvider)
+      .receivedRequests(offset: offset, limit: limit);
+
+  @override
+  String idOf(ChatRequest item) => item.id;
+}
+
+final receivedRequestsProvider =
+    AsyncNotifierProvider<ReceivedRequestsController, PagedList<ChatRequest>>(
+      ReceivedRequestsController.new,
+    );
 
 /// 채팅방 하나의 메시지 목록 — 히스토리(REST) + 실시간 수신(소켓)을 합친다.
 ///

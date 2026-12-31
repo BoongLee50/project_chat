@@ -35,4 +35,6 @@ public class ChatRequestEntity {
     private String partnerPhotoKey;
     private String partnerGender;
     private String partnerRegion;
+    /** 보낸 사람의 마지막 접속 — 목록 순서(기획서 261228 6-2). */
+    private LocalDateTime partnerLastSeenAt;
 }

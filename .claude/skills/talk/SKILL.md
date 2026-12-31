@@ -22,12 +22,11 @@ disable-model-invocation: true
 | 에셋 | `assets/images/scene_talk/talk_list/` · `application_received/` |
 | 클라 | `lib/features/chat/` — 목록 `chat_rooms_screen.dart` · 받은 신청 `received_request_screen.dart` · 좌표 `talk_art.dart`. ⚠️ 같은 폴더의 채팅창(`chat_screen.dart` · 음성 · 이모지)은 `/chat` 몫, `chat_provider`·`chat_api`·`chat_models`와 서버 `chat/`은 **둘이 같이 쓴다** |
 | 서버 | `server/.../chat/`(+`socket/` WebSocket) |
-| 검증·데모 | `tools/verify/verify_talk_room.py`(23건) · `tools/demo/demo_talk.sql` |
+| 검증·데모 | `tools/verify/verify_talk_room.py`(34건) · `tools/demo/demo_talk.sql` |
 | 문서 | `01` chat API · `02` `chat_*` · `08` §0-1(#11~17) · `07` §4 2026-09-19(6)(기획사항 원문·충돌 결정표) |
 
-🚨 **친구 세션과 같이 쓰는 조각** — `talk_cell.dart`(`TalkCell`·`CellGrid`·`ArtTabs`)와
-`request_popup.dart`(`PopupPhotoArea`·`PopupPanel`·`PopupDecideRow`)는 **친구 화면이 쓴다** — 2026-12-17부터 대화방 [받은 신청] 상세는 흰 전체 화면(`RequestDetailArt`)으로 갈라져 `PopupLockGuide`만 빌려 쓴다.
-여기를 고치면 **친구 화면이 함께 바뀐다** — 고쳤으면 보고에 적을 것.
+🚨 **다른 세션과 같이 쓰는 조각** — `talk_cell.dart`의 `ArtTabs`(친구)·`RedDot`·`timeAgoWithin30Days`(한마디·가든), `RequestDetailArt`·`PopupLockGuide`(친구 상세),
+`core/util/paged_list.dart`(20개씩 이어 읽기, 친구). `TalkCell`·`CellGrid`·`CellEmpty`는 2026-12-31부터 대화방만 쓴다. 함께 쓰는 것을 고쳤으면 보고에 적을 것.
 
 ## 이미 정해진 것 (되돌리지 말 것)
 
@@ -35,8 +34,9 @@ disable-model-invocation: true
   전달본 대조에서 계속 🆕로 보이는 것은 정상
 - 🚨 **셀을 누르면 확인창 없이 바로 채팅창** — 기획서 6-1의 *"대화방으로 이동할까요?"* 는 **지워질 문장**이다. 되살리지 말 것
 - 🚨 **받은 신청 상세는 스크롤하지 않는다** — 사진 칸이 남는 높이를 먹는다(함정 #85)
-- 셀 = 2열 카드(`frame_list` 504×522), 사진은 **상대 프로필 사진**, 글 25자+`…`, 시각은 30일 넘으면 숨김
-- **미리보기는 마지막 "글", 시각은 마지막 "메시지"**(음성이 마지막이어도)
+- 셀(2026-12-31, 기획서 261228) = 2열 큰 사진 카드(`frame_list` 485×663): 왼쪽 위 `ON`/시간 · 오른쪽 위 N · 파란 이름표(이름 8자+나이). 시각은 30일 넘으면 숨김
+- **글은 안 읽은 것만** 11자+`…`, 사진·음성은 안 쓴다(N만). 시각은 마지막 "메시지". 받은 신청 카드에는 신청 글이 없다
+- 순서는 서버 `ChatListRules`: 안 읽음 > 온라인 > 최근 접속(받은 신청은 프라임이 하루 동안 맨 앞). 20개씩, 탭 숫자 = 안 읽은 **사람** 수
 - 받은 신청 `N` = 아직 안 열어 본 신청(V26 `viewed_at`) — **받는 사람이 열 때만** 찍힌다
 - 신청 한마디 **100자, 코드포인트** · 받은 신청 번역은 **무조건 무료**(scope `REQUEST`)
 - 대화방 수명 **30일 무대화 → `ENDED`**(친구 방도 예외 없음, 무료 번역 자리는 평생 5개 — 돌아오지 않는다)
@@ -45,6 +45,6 @@ disable-model-invocation: true
 ## 알아둘 것
 
 - 채팅창(5장) 리소스는 2026-10-25 `Scene_Chat`으로 왔고 **`/chat` 세션이 맡는다**
-- 🚨 **받은 신청에서 신고·차단할 길이 없다**(새 시안에 메뉴가 없음) — 폐지인지 기획 확인 대기(`10` §0-2)
+- 받은 신청에서 신고·차단은 상세 → [프로필] → `⋯`(2026-12-31 `/chat`이 넣음)
 - `[원문보기]`는 번역문이 원문과 다를 때만 보인다 → 개발 중엔 안 보인다. 보려면 `APP_TRANSLATE_PROVIDER=mock`으로 서버 기동
 - 실기기 소켓은 `adb reverse tcp:8080 tcp:8080` + `--dart-define=API_BASE_URL=http://localhost:8080`

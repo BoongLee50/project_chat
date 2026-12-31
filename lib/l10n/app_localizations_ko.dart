@@ -620,7 +620,7 @@ class L10nKo extends L10n {
   String get chatRoomsTitle => '대화방';
 
   @override
-  String get chatRoomsSubtitle => '마음이 통하는 사람들과 이야기를 나눠보세요.';
+  String get chatRoomsSubtitle => '새로운 인연과 이야기를 나눠보세요.';
 
   @override
   String get chatTabFriend => '친구';
@@ -632,10 +632,10 @@ class L10nKo extends L10n {
   String get chatTabChats => '대화';
 
   @override
-  String get chatRequestsEmpty => '받은 신청이 없어요.';
+  String get chatRequestsEmpty => '받은 대화 신청이 없습니다';
 
   @override
-  String get chatRoomsEmpty => '아직 대화가 없어요.\n달빛가든에서 마음에 드는 사람에게 말을 걸어보세요.';
+  String get chatRoomsEmpty => '현재 진행 중인 대화가 없습니다';
 
   @override
   String get chatRoomsStart => '대화를 시작해보세요.';

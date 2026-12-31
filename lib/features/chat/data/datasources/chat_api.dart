@@ -1,5 +1,6 @@
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/util/jpeg.dart';
+import '../../../../core/util/paged_list.dart';
 import '../models/chat_models.dart';
 
 /// 대화 신청·대화방 REST 호출. (docs/01 §1.5~1.6)
@@ -23,20 +24,28 @@ class ChatApi {
     return ChatRequestQuota.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
-  Future<List<ChatRoomSummary>> rooms() async {
-    final data = await _client.get('/chat/rooms');
-    return (data as List)
-        .map((e) => ChatRoomSummary.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
-  }
+  Future<PagedList<ChatRoomSummary>> rooms({
+    required int offset,
+    required int limit,
+  }) => _page('/chat/rooms', offset, limit, ChatRoomSummary.fromJson);
 
-  Future<List<ChatRequest>> receivedRequests() async {
-    final data = await _client.get('/chat/rooms/received');
-    return (data as List)
-        .map((e) => ChatRequest.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
-  }
+  Future<PagedList<ChatRequest>> receivedRequests({
+    required int offset,
+    required int limit,
+  }) => _page('/chat/rooms/received', offset, limit, ChatRequest.fromJson);
 
+  Future<PagedList<T>> _page<T>(
+    String path,
+    int offset,
+    int limit,
+    T Function(Map<String, dynamic>) item,
+  ) async {
+    final data = await _client.get(
+      path,
+      query: {'offset': offset, 'limit': limit},
+    );
+    return PagedList.fromJson(Map<String, dynamic>.from(data as Map), item);
+  }
 
   /// 메시지 히스토리(오래된 → 최신 순으로 내려옴).
   Future<List<ChatMessage>> messages(String roomId, {String? cursor}) async {

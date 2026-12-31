@@ -14,8 +14,7 @@ class ChatRoomSummary {
     this.partnerCountry,
     this.partnerPhotoUrl,
     this.partnerGender,
-    this.lastMessage,
-    this.lastMessageType = ChatMessageType.text,
+    this.unreadText,
     this.lastMessageAt,
     this.partnerOnline = false,
     this.friendRelation = FriendRelation.none,
@@ -34,12 +33,11 @@ class ChatRoomSummary {
 
   /// `MALE`/`FEMALE` — 사진이 없는 상대의 얼굴 그림을 고른다(수정사항 12-24).
   final String? partnerGender;
-  final String? lastMessage;
 
-  /// 마지막 메시지 종류. 음성이면 [lastMessage]가 비어 있으므로
-  /// 목록 미리보기를 "음성 메시지"로 대신 그린다.
-  final ChatMessageType lastMessageType;
+  /// 상대가 보낸 것 중 **안 읽은 마지막 글** — 사진·음성은 뺀다(기획서 261228 6-1). 없으면 카드에 글이 없다.
+  final String? unreadText;
 
+  /// 종류와 무관하게 마지막 메시지의 시각.
   final DateTime? lastMessageAt;
   final int unreadCount;
 
@@ -55,7 +53,7 @@ class ChatRoomSummary {
     _ => '',
   };
 
-  /// 다 읽은 방 — 안 읽은 수만 0으로.
+  /// 다 읽은 방 — 안 읽은 수는 0, 안 읽은 글도 없다.
   ChatRoomSummary asRead() => unreadCount == 0
       ? this
       : ChatRoomSummary(
@@ -68,8 +66,6 @@ class ChatRoomSummary {
           partnerCountry: partnerCountry,
           partnerPhotoUrl: partnerPhotoUrl,
           partnerGender: partnerGender,
-          lastMessage: lastMessage,
-          lastMessageType: lastMessageType,
           lastMessageAt: lastMessageAt,
           partnerOnline: partnerOnline,
           friendRelation: friendRelation,
@@ -85,10 +81,7 @@ class ChatRoomSummary {
         partnerCountry: json['partnerCountry'] as String?,
         partnerPhotoUrl: json['partnerPhotoUrl'] as String?,
         partnerGender: json['partnerGender'] as String?,
-        lastMessage: json['lastMessage'] as String?,
-        lastMessageType: ChatMessageType.parse(
-          json['lastMessageType'] as String?,
-        ),
+        unreadText: json['unreadText'] as String?,
         lastMessageAt: json['lastMessageAt'] == null
             ? null
             : parseServerTime(json['lastMessageAt']),

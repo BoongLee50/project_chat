@@ -8,11 +8,7 @@ import '../../../../shared/widgets/design_canvas.dart';
 import '../../../../shared/widgets/person_face.dart';
 import 'talk_art.dart';
 
-// 대화방(`Scene_Talk`)에서 만든 셀·탭을 **친구 화면도 그대로 쓴다.**
-//
-// 기획서 260919 7-2: *"[받은 신청]의 화면 구성과 기능은 [대화 목록]창과 동일."*
-// 6-2(대화방 받은 신청)에도 같은 문장이 있다 — 세 곳이 한 셀이다. 한곳에 두어야
-// 한쪽만 고치고 나머지가 낡는 일이 없다(원래 chat_rooms_screen.dart 안에 있었다).
+// 대화방 두 목록의 카드와, 친구 화면도 함께 쓰는 탭([ArtTabs]).
 
 // ── 탭 ────────────────────────────────────────────────────
 /// 그림 탭 두 개(고른 쪽 노랑 `_color` / 아닌 쪽 흰색 `_normal`) + 빨간 점 숫자.
@@ -117,51 +113,58 @@ class RedDot extends StatelessWidget {
 }
 
 // ── 목록 ───────────────────────────────────────────────────
-/// 두 열 격자. 셀은 시안 규격(504×522)을 **그대로 비율로** 쓴다.
+/// 두 열 격자 — 끝이 가까워지면 [onNearEnd]로 다음 20개를 부른다.
 class CellGrid extends StatelessWidget {
   const CellGrid({
     super.key,
     required this.itemCount,
     required this.itemBuilder,
+    required this.onNearEnd,
   });
 
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
+  final VoidCallback onNearEnd;
 
   @override
   Widget build(BuildContext context) {
     final s = DesignCanvas.scaleOf(context);
-    return GridView.builder(
-      // 목록은 실제로 넘길 것이 있는 자리라 당겨서 새로고침을 남긴다.
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        TalkArt.cellLeft * s,
-        0,
-        TalkArt.cellLeft * s,
-        TalkArt.cellGapY * s,
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        // 두 줄쯤 남았을 때 미리 읽어 둔다.
+        if (n.metrics.extentAfter < TalkArt.cellSize.height * 2 * s) {
+          onNearEnd();
+        }
+        return false; // 당겨서 새로고침이 이 신호를 계속 받아야 한다
+      },
+      child: GridView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          TalkArt.cellLeft * s,
+          TalkArt.tabsToGrid * s,
+          TalkArt.cellLeft * s,
+          TalkArt.cellGapY * s,
+        ),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: TalkArt.cellGapX * s,
+          mainAxisSpacing: TalkArt.cellGapY * s,
+          childAspectRatio: TalkArt.cellSize.width / TalkArt.cellSize.height,
+        ),
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
       ),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: TalkArt.cellGapX * s,
-        mainAxisSpacing: TalkArt.cellGapY * s,
-        childAspectRatio: TalkArt.cellSize.width / TalkArt.cellSize.height,
-      ),
-      itemCount: itemCount,
-      itemBuilder: itemBuilder,
     );
   }
 }
 
-// ── 셀 ────────────────────────────────────────────────────
-/// 대화 목록 · 대화 받은 신청 · **친구 받은 신청**이 함께 쓰는 셀(`frame_list.png` 504×522).
+// ── 카드 ───────────────────────────────────────────────────
+/// [대화 목록]·[받은 신청]의 한 칸 — 큰 **프로필 사진** + 파란 이름표(기획서 261228 6-1 · 6-2).
 ///
-/// 겹치는 순서: **상대 프로필 사진** → 외곽선·아래 어둠 그림 → 접속·미확인 표시 → 글.
-/// - 사진은 **프로필 사진**이다(기획사항 — "cell안의 사진은 프로필 사진").
-/// - `ON`은 **접속 중일 때만**(기획서 — "온라인 접속 상태일 경우에만"). 오프라인은 아무것도 없다.
-///   예시 그림의 `온라인`/`오프라인` 글자 표기는 따르지 않았다(이미지는 신뢰 순위가 가장 낮다).
-/// - `N`은 **확인 안 한 것이 있을 때만**.
-/// - 시간은 분·시간·일, **30일이 넘으면 표시하지 않는다.**
-/// - 글은 **25자까지 + `…`**. 넘치는 글자는 두 줄까지 흐른다.
+/// - 왼쪽 위: 접속 중이면 `● ON`, 아니면 시간(분·시간·일).
+/// - 오른쪽 위 `N`: 확인 안 한 것이 있을 때만.
+/// - [unreadText]: 안 읽은 글 — **11자까지 + `…`**. [받은 신청] 카드에는 없다(신청 글은 상세에서 본다).
+/// - 이름표: 이름은 **8자까지** + 나이.
 class TalkCell extends StatelessWidget {
   const TalkCell({
     super.key,
@@ -169,11 +172,10 @@ class TalkCell extends StatelessWidget {
     required this.gender,
     required this.nickname,
     required this.age,
-    required this.country,
     required this.online,
     required this.unconfirmed,
     required this.at,
-    required this.text,
+    this.unreadText,
     required this.onTap,
   });
 
@@ -183,26 +185,25 @@ class TalkCell extends StatelessWidget {
   final String? gender;
   final String nickname;
   final int? age;
-  final String? country;
   final bool online;
   final bool unconfirmed;
   final DateTime? at;
-  final String? text;
+  final String? unreadText;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
     final s = DesignCanvas.scaleOf(context);
-    final flag = TalkArt.flagOf(country);
-    final time = timeAgoWithin30Days(l10n, at);
-    // 사진이 없거나 못 받으면 신청 팝업의 얼굴 그림(기획 답 2026-12-24 — 모든 화면 공통).
-    // 바탕은 어둡게 — 이름·시간·글이 흰 글자다. 얼굴은 국기·나이에 안 걸리게 이름 줄 위쪽 가운데.
+    final time = timeAgoWithin30Days(L10n.of(context), at);
+    final unread = clipChars(unreadText ?? '', 11);
+    final name = clipChars(nickname, 8);
+    // 사진이 없거나 못 받으면 얼굴 그림(기획 답 2026-12-24 — 모든 화면 공통).
+    // 바탕은 어둡게 — 시간이 흰 글자다. 얼굴은 안 읽은 글에 안 가리게 그 위쪽 가운데.
     final noPhoto = ColoredBox(
       color: AppColors.surfaceHigh,
       child: Padding(
         padding: EdgeInsets.only(
-          bottom: (TalkArt.cellSize.height - TalkArt.nameTop) * s,
+          bottom: (TalkArt.cellSize.height - TalkArt.unreadTagAt.dy) * s,
         ),
         child: NoPhotoPanel(
           gender: gender,
@@ -231,20 +232,40 @@ class TalkCell extends StatelessWidget {
                   : AuthedImage(url: photoUrl!, fallback: noPhoto),
             ),
           ),
-          // 외곽선 + 아래쪽 어둠. 탭을 삼키지 않게 IgnorePointer(함정 #38).
-          IgnorePointer(
-            child: Image.asset(TalkArt.cellFrame, fit: BoxFit.fill),
+          Image.asset(TalkArt.cellFrame, fit: BoxFit.fill),
+          Positioned(
+            left: TalkArt.onlineAt.dx * s,
+            top: TalkArt.onlineAt.dy * s,
+            height: TalkArt.onlineSize.height * s,
+            child: online
+                ? ArtImage(
+                    TalkArt.online,
+                    width: TalkArt.onlineSize.width,
+                    height: TalkArt.onlineSize.height,
+                  )
+                : Center(
+                    child: Text(
+                      time,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 42 * s,
+                        height: 1,
+                        // 밝은 사진 위에서도 읽히게.
+                        shadows: [
+                          Shadow(
+                            blurRadius: 4 * s,
+                            color: const Color(0x99000000),
+                          ),
+                          Shadow(
+                            blurRadius: 16 * s,
+                            color: const Color(0xCC000000),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
           ),
-          if (online)
-            Positioned(
-              left: TalkArt.onlineAt.dx * s,
-              top: TalkArt.onlineAt.dy * s,
-              child: ArtImage(
-                TalkArt.online,
-                width: TalkArt.onlineSize.width,
-                height: TalkArt.onlineSize.height,
-              ),
-            ),
           if (unconfirmed)
             Positioned(
               left: TalkArt.newMarkAt.dx * s,
@@ -255,85 +276,94 @@ class TalkCell extends StatelessWidget {
                 height: TalkArt.newMarkSize.height,
               ),
             ),
-          Positioned(
-            left: TalkArt.textLeft * s,
-            right: TalkArt.timeRight * s,
-            top: TalkArt.nameTop * s,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    nickname,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 40 * s,
-                      fontWeight: FontWeight.w800,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-                if (age != null) ...[
-                  SizedBox(width: 12 * s),
-                  Text(
-                    '$age',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 34 * s,
-                      fontWeight: FontWeight.w400,
-                      height: 1.2,
-                    ),
-                  ),
-                ],
-                if (flag != null) ...[
-                  SizedBox(width: 14 * s),
-                  ArtImage(
-                    flag,
-                    width: TalkArt.flagSize.width,
-                    height: TalkArt.flagSize.height,
-                  ),
-                ],
-                const Spacer(),
-                if (time.isNotEmpty)
-                  Text(
-                    time,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 28 * s,
-                      height: 1.2,
-                    ),
-                  ),
-              ],
+          if (unread.isNotEmpty)
+            _Tag(
+              asset: TalkArt.unreadTag,
+              at: TalkArt.unreadTagAt,
+              size: TalkArt.unreadTagSize,
+              alignment: Alignment.centerLeft,
+              text: unread,
+              fontSize: 41,
+              weight: FontWeight.w500,
             ),
+          _Tag(
+            asset: TalkArt.nameTag,
+            at: TalkArt.nameTagAt,
+            size: TalkArt.nameTagSize,
+            alignment: Alignment.center,
+            text: age == null ? name : '$name $age',
+            fontSize: 48,
+            weight: FontWeight.w700,
           ),
-          if (text != null && text!.isNotEmpty)
-            Positioned(
-              left: TalkArt.textLeft * s,
-              right: TalkArt.timeRight * s,
-              top: TalkArt.messageTop * s,
-              child: Text(
-                clip25(text!),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.92),
-                  fontSize: 30 * s,
-                  height: 1.45,
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
-/// 25자까지 + `…`(기획서·기획사항 공통). 이모지가 반쪽으로 잘리지 않게 **글자 단위**로 자른다.
-String clip25(String text) {
-  final chars = text.characters;
-  return chars.length <= 25 ? text : '${chars.take(25)}…';
+/// 둥근 바탕 그림 위의 글 한 줄 — 넘치면 글자를 줄인다.
+class _Tag extends StatelessWidget {
+  const _Tag({
+    required this.asset,
+    required this.at,
+    required this.size,
+    required this.alignment,
+    required this.text,
+    required this.fontSize,
+    required this.weight,
+  });
+
+  final String asset;
+  final Offset at;
+  final Size size;
+  final Alignment alignment;
+  final String text;
+  final double fontSize;
+  final FontWeight weight;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = DesignCanvas.scaleOf(context);
+    return Positioned(
+      left: at.dx * s,
+      top: at.dy * s,
+      width: size.width * s,
+      height: size.height * s,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          image: DecorationImage(image: AssetImage(asset), fit: BoxFit.fill),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: TalkArt.unreadTextInset * s,
+          ),
+          child: Align(
+            alignment: alignment,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: fontSize * s,
+                  fontWeight: weight,
+                  height: 1.2,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [max]자까지 + `…`. 줄바꿈은 빈칸으로. 이모지가 반쪽으로 잘리지 않게 **보이는 글자 단위**로 자른다.
+String clipChars(String text, int max) {
+  final line = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final chars = line.characters;
+  return chars.length <= max ? line : '${chars.take(max)}…';
 }
 
 /// 분·시간·일 단위. **30일이 넘으면 표시하지 않는다**(기획서 260919 6-1).
@@ -356,38 +386,39 @@ class CellLoading extends StatelessWidget {
   );
 }
 
-/// 빈 목록 — 안내 한 줄(폰트). 시안에 빈 상태가 없어 기존 문구를 그대로 쓴다.
-///
-/// 당겨서 새로고침이 되도록 스크롤 가능한 목록으로 둔다.
+/// 빈 목록 안내 — **화면 중앙**(기획서 261228 6-1 · 6-2). 당겨서 새로고침은 그대로 된다.
 class CellEmpty extends StatelessWidget {
   const CellEmpty({super.key, required this.message});
 
   final String message;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.12),
-        // 글자 크기·줄 간격·좌우 여백은 수정사항 12-21 `<대화방> <친구>` —
-        // 옛 14 · 1.5 · 여백 없음에서 글자 30%↑ · 줄 간격 20%↑ · 좌우 70px(시안 픽셀).
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: DesignCanvas.px(context, 70),
-          ),
-          child: Text(
-            // 글이 커져 줄이 자주 바뀐다 — 한국어는 낱말 중간에서 끊지 않는다.
-            keepKoreanWords(message),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 14 * 1.3,
-              height: 1.5 * 1.2,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: box.maxHeight,
+          minWidth: box.maxWidth,
+        ),
+        child: Center(
+          child: Padding(
+            // 글자 크기·줄 간격·좌우 여백은 수정사항 12-21 `<대화방> <친구>` 값이다.
+            padding: EdgeInsets.symmetric(
+              horizontal: DesignCanvas.px(context, 70),
+            ),
+            child: Text(
+              keepKoreanWords(message),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontSize: 14 * 1.3,
+                height: 1.5 * 1.2,
+              ),
             ),
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }

@@ -8,7 +8,7 @@ import 'package:project_chat/features/chat/presentation/widgets/talk_cell.dart';
 import 'package:project_chat/l10n/app_localizations.dart';
 
 /// 사진 없는 사람의 셀 — 신청 팝업과 같은 얼굴 그림(기획 답 2026-12-24).
-/// 대화 목록 · 대화 받은 신청 · 친구 받은 신청이 이 셀 하나를 쓴다.
+/// 대화 목록 · 받은 신청이 이 카드 하나를 쓴다.
 void main() {
   setUpAll(() async {
     final bytes = File('assets/fonts/NotoSansKR.ttf').readAsBytesSync();
@@ -18,7 +18,7 @@ void main() {
   });
 
   testWidgets('사진이 없으면 성별 얼굴 그림', (t) async {
-    t.view.physicalSize = const Size(1080, 640);
+    t.view.physicalSize = const Size(1080, 760);
     t.view.devicePixelRatio = 2.625;
     addTearDown(t.view.reset);
     TalkCell cell(String? gender, String name) => TalkCell(
@@ -26,11 +26,10 @@ void main() {
       gender: gender,
       nickname: name,
       age: 27,
-      country: 'KR',
       online: true,
       unconfirmed: true,
       at: DateTime.now().subtract(const Duration(minutes: 5)),
-      text: '안녕하세요! 프로필 보고 연락드려요. 이야기 나눠요 우리',
+      unreadText: '안녕하세요! 프로필 보고 연락드려요. 이야기 나눠요 우리',
       onTap: () {},
     );
     await t.pumpWidget(
@@ -43,6 +42,7 @@ void main() {
         home: Scaffold(
           body: CellGrid(
             itemCount: 2,
+            onNearEnd: () {},
             itemBuilder: (_, i) =>
                 i == 0 ? cell('FEMALE', '강단비') : cell('MALE', '이도윤'),
           ),

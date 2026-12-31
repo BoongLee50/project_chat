@@ -13,6 +13,7 @@ import 'package:project_chat/app/theme/app_theme.dart';
 import 'package:project_chat/core/error/api_exception.dart';
 import 'package:project_chat/core/network/packet.dart';
 import 'package:project_chat/core/providers.dart';
+import 'package:project_chat/core/util/paged_list.dart';
 import 'package:project_chat/features/chat/data/datasources/chat_api.dart';
 import 'package:project_chat/features/chat/data/models/chat_models.dart';
 import 'package:project_chat/features/chat/presentation/widgets/chat_request_dialog.dart';
@@ -24,7 +25,11 @@ class _Api implements ChatApi {
   final accepted = <String>[];
 
   @override
-  Future<List<ChatRequest>> receivedRequests() async => received;
+  Future<PagedList<ChatRequest>> receivedRequests({
+    required int offset,
+    required int limit,
+  }) async =>
+      PagedList(items: received, total: received.length, newIds: const []);
 
   @override
   Future<String> accept(String requestId) async {

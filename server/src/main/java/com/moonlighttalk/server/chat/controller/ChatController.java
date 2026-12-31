@@ -41,12 +41,27 @@ public class ChatController {
         return chatService.myRooms(userId);
     }
 
+    /** 같은 목록을 20개씩 끊어서 — {@code offset}을 주면 이쪽이다(기획서 261228 6-1). 위는 옛 APK가 쓴다. */
+    @GetMapping(value = "/chat/rooms", params = "offset")
+    public ChatPageDto<ChatRoomDto> roomsPage(@CurrentUserId String userId,
+                                               @RequestParam int offset,
+                                               @RequestParam(defaultValue = "20") int limit) {
+        return chatService.myRoomsPage(userId, offset, limit);
+    }
+
     /** 내가 받은 신청(대기 중). */
     @GetMapping("/chat/rooms/received")
     public List<ChatRequestDto> received(@CurrentUserId String userId) {
         return chatService.receivedRequests(userId);
     }
 
+    /** 받은 신청을 20개씩 끊어서(기획서 261228 6-2). */
+    @GetMapping(value = "/chat/rooms/received", params = "offset")
+    public ChatPageDto<ChatRequestDto> receivedPage(@CurrentUserId String userId,
+                                                     @RequestParam int offset,
+                                                     @RequestParam(defaultValue = "20") int limit) {
+        return chatService.receivedRequestsPage(userId, offset, limit);
+    }
 
     /**
      * 음성 파일 업로드 자리 발급. 실제 바이트는 여기가 아니라 uploadUrl로 PUT한다.

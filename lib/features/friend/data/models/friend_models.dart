@@ -1,3 +1,4 @@
+import '../../../../core/util/paged_list.dart';
 import '../../../../core/util/server_time.dart';
 
 // 친구 DTO. 친구는 양방향(상호 동의) — 요청 후 상대 수락으로 성립한다.
@@ -144,34 +145,7 @@ class FriendRequest {
 }
 
 /// 두 친구 목록 한 토막 — 서버가 20개씩 끊어 준다(기획서 261228 7-1 · 7-2).
-class FriendPage<T> {
-  const FriendPage({required this.items, required this.total, required this.newIds});
-
-  const FriendPage.empty() : this(items: const [], total: 0, newIds: const []);
-
-  /// 지금까지 읽어 온 것(앞에서부터).
-  final List<T> items;
-
-  /// 서버에 있는 전체 수.
-  final int total;
-
-  /// 전체 가운데 N이 붙은 것의 friendshipId — **아직 안 읽어 온 것도 들어 있다**.
-  final List<String> newIds;
-
-  bool get hasMore => items.length < total;
-
-  factory FriendPage.fromJson(
-    Map<String, dynamic> json,
-    T Function(Map<String, dynamic>) item,
-  ) => FriendPage(
-    items: [
-      for (final e in json['items'] as List? ?? const [])
-        item(Map<String, dynamic>.from(e as Map)),
-    ],
-    total: json['total'] as int? ?? 0,
-    newIds: [...(json['newIds'] as List? ?? const []).cast<String>()],
-  );
-}
+typedef FriendPage<T> = PagedList<T>;
 
 /// 친구 목록 필터. 값이 없으면 전체.
 class FriendFilter {

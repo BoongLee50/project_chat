@@ -6,6 +6,7 @@ import 'package:project_chat/core/error/api_exception.dart';
 import 'package:project_chat/core/network/packet.dart';
 import 'package:project_chat/core/providers.dart';
 import 'package:project_chat/core/util/korean_wrap.dart';
+import 'package:project_chat/core/util/paged_list.dart';
 import 'package:project_chat/features/auth/presentation/providers/session_provider.dart';
 import 'package:project_chat/features/chat/data/datasources/chat_api.dart';
 import 'package:project_chat/features/chat/data/models/chat_models.dart';
@@ -114,7 +115,10 @@ class _Api extends Fake implements FriendApi {
 
 class _Chat extends Fake implements ChatApi {
   @override
-  Future<List<ChatRoomSummary>> rooms() async => const [];
+  Future<PagedList<ChatRoomSummary>> rooms({
+    required int offset,
+    required int limit,
+  }) async => const PagedList.empty();
 }
 
 class _Garden extends Fake implements GardenApi {
