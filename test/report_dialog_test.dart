@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,8 +138,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.reportReasonFalseInfo));
     await tester.pump();
+    var closed = false;
+    unawaited(done.whenComplete(() => closed = true));
     await tester.tap(find.text(l10n.reportAction));
     await tester.pumpAndSettle();
+    // 신고 창은 닫히고 [신고 완료] 팝업 — [확인]을 눌러야 부른 화면으로 돌아간다(기획서 261228).
+    expect(find.byKey(ReportDialog.cardKey), findsNothing);
+    expect(
+      find.text(keepKoreanWords('신고 내용은 확인 후 필요한 조치를 진행하겠습니다.')),
+      findsOneWidget,
+    );
+    expect(closed, isFalse);
+    await tester.tap(find.text(l10n.commonConfirm));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ConfirmDialog.cardKey), findsNothing);
     expect(await done, isTrue);
     expect(actions.sent, ['report u1 FALSE_INFO']);
   });
@@ -150,6 +164,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
+      if (label == l10n.commonYes && actions.error == null) {
+        // [차단 완료] 팝업(기획서 261228).
+        expect(
+          find.text(keepKoreanWords('차단된 사용자와는 메세지 이용이 제한됩니다.')),
+          findsOneWidget,
+        );
+        await tester.tap(find.text(l10n.commonConfirm));
+        await tester.pumpAndSettle();
+      }
       return done;
     }
 

@@ -12,7 +12,8 @@ import '../providers/moderation_provider.dart';
 class BlockDialog {
   const BlockDialog._();
 
-  /// [네]를 누르고 **차단까지 마쳤으면** true. 실패하면 이유를 안내 팝업으로 말하고 false.
+  /// [네]를 누르고 **차단까지 마쳤으면** [차단 완료] 팝업을 보여 준 뒤 true(기획서 261228 5장 —
+  /// 부른 화면이 완료 안내를 또 띄우지 말 것). 실패하면 이유를 안내 팝업으로 말하고 false.
   static Future<bool> show(
     BuildContext context, {
     required String targetUserId,
@@ -32,7 +33,12 @@ class BlockDialog {
     if (!ok) return false;
 
     final error = await actions.block(targetUserId);
-    if (error == null) return true;
+    if (error == null) {
+      if (navigator.mounted) {
+        await ConfirmDialog.alert(navigator.context, l10n.blockDone);
+      }
+      return true;
+    }
     if (navigator.mounted) {
       ConfirmDialog.notice(navigator.context, errorMessage(l10n, error));
     }

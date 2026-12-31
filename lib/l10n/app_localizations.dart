@@ -1483,18 +1483,6 @@ abstract class L10n {
   /// **'{nickname}님과 친구가 됐어요.'**
   String chatFriendAccepted(String nickname);
 
-  /// No description provided for @chatReportDone.
-  ///
-  /// In ko, this message translates to:
-  /// **'신고가 접수됐어요. 대화가 종료됩니다.'**
-  String get chatReportDone;
-
-  /// No description provided for @chatBlockDone.
-  ///
-  /// In ko, this message translates to:
-  /// **'{nickname}님을 차단했어요.'**
-  String chatBlockDone(String nickname);
-
   /// No description provided for @friendsTitle.
   ///
   /// In ko, this message translates to:
@@ -2538,6 +2526,18 @@ abstract class L10n {
   /// In ko, this message translates to:
   /// **'상대방을 차단하시겠습니까?\n\n차단하면 상대방과 더 이상\n대화할 수 없습니다.'**
   String get blockConfirm;
+
+  /// No description provided for @blockDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'사용자가 차단 되었습니다.\n\n차단된 사용자와는 메세지 이용이 제한됩니다.'**
+  String get blockDone;
+
+  /// No description provided for @reportDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'신고가 접수 되었습니다.\n\n신고 내용은 확인 후 필요한 조치를 진행하겠습니다.'**
+  String get reportDone;
 
   /// No description provided for @reportSelectReason.
   ///

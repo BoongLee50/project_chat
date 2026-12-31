@@ -18,6 +18,7 @@ import com.moonlighttalk.server.friend.mapper.FriendMapper;
 import com.moonlighttalk.server.friend.service.FriendRelations;
 import com.moonlighttalk.server.garden.mapper.GardenMapper;
 import com.moonlighttalk.server.luna.service.LunaService;
+import com.moonlighttalk.server.presence.OnlineStatus;
 import com.moonlighttalk.server.presence.PresenceService;
 import com.moonlighttalk.server.push.service.PushService;
 import com.moonlighttalk.server.store.service.EntitlementService;
@@ -34,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -62,6 +64,7 @@ public class ChatService {
     private final EntitlementService entitlementService;
     private final FriendMapper friendMapper;
     private final PresenceService presenceService;
+    private final OnlineStatus onlineStatus;
     private final PushService pushService;
 
     /**
@@ -106,6 +109,7 @@ public class ChatService {
                         EntitlementService entitlementService,
                         FriendMapper friendMapper,
                         PresenceService presenceService,
+                        OnlineStatus onlineStatus,
                         PushService pushService,
                         @Value("${app.chat.free-requests-per-day:3}") int freeRequestsPerDay,
                         @Value("${app.chat.voice-max-duration-ms:30000}") int voiceMaxDurationMs,
@@ -119,6 +123,7 @@ public class ChatService {
         this.chatMapper = chatMapper;
         this.friendMapper = friendMapper;
         this.presenceService = presenceService;
+        this.onlineStatus = onlineStatus;
         this.pushService = pushService;
         this.userMapper = userMapper;
         this.gardenMapper = gardenMapper;
@@ -308,7 +313,9 @@ public class ChatService {
     }
 
     public List<ChatRequestDto> receivedRequests(String userId) {
-        return chatMapper.selectReceivedRequests(userId).stream().map(this::toRequestDto).toList();
+        List<ChatRequestEntity> requests = chatMapper.selectReceivedRequests(userId);
+        Set<String> on = onlineStatus.among(requests.stream().map(ChatRequestEntity::getFromUser).toList());
+        return requests.stream().map(r -> toRequestDto(r, on.contains(r.getFromUser()))).toList();
     }
 
     // ── 대화방 ─────────────────────────────────────────────
@@ -361,7 +368,9 @@ public class ChatService {
             byPair.put(f.getPairKey(), f);
         }
 
-        return chatMapper.selectMyRooms(userId).stream()
+        List<ChatRoomSummary> rooms = chatMapper.selectMyRooms(userId);
+        Set<String> on = onlineStatus.among(rooms.stream().map(ChatRoomSummary::getPartnerId).toList());
+        return rooms.stream()
                 .map(s -> new ChatRoomDto(
                         s.getRoomId(),
                         s.getType(),
@@ -375,7 +384,7 @@ public class ChatService {
                         s.getLastMessageType(),
                         s.getLastMessageAt(),
                         s.getUnreadCount(),
-                        presenceService.isOnline(s.getPartnerId()),
+                        on.contains(s.getPartnerId()),
                         FriendRelations.of(
                                 byPair.get(FriendRelations.pairKey(userId, s.getPartnerId())),
                                 userId)))
@@ -606,12 +615,12 @@ public class ChatService {
      * 받은 신청 전용이다 — 상대는 언제나 {@code fromUser}다.
      * (보낸 신청 탭은 Plan_3에서 없어졌다, ①단계)
      */
-    private ChatRequestDto toRequestDto(ChatRequestEntity r) {
+    private ChatRequestDto toRequestDto(ChatRequestEntity r, boolean online) {
         return new ChatRequestDto(
                 r.getId(), r.getFromUser(), r.getToUser(), r.getMessage(), r.getStatus(),
                 r.getPartnerNickname(), age(r.getPartnerBirthYear()), r.getPartnerCountry(),
                 photoUrl(r.getPartnerPhotoKey()), r.getCreatedAt(),
-                presenceService.isOnline(r.getFromUser()),
+                online,
                 r.getViewedAt() != null,
                 r.getPartnerGender(), r.getPartnerRegion());
     }

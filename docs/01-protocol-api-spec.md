@@ -180,8 +180,8 @@ Engage  : {(좋아요×1)+(댓글×2)+(대화신청×4)} / 총 노출 × 100
 - 탭은 **tap-up**(누르고 뗌)으로 받는다 — 손가락이 닿자마자 넘기면 스와이프하려던 손짓이 사진을 넘긴다.
 
 **[ON]·[NEW](기획서 261207 4-1)** — 카드 응답의 `online`·`newUser`.
-- `online` = **지금 접속 중**(프레즌스 60초) **또는 마지막 활동(`users.last_seen_at`)이 최근 2시간 안**. Online Point(10점)도 같은 판정.
-- `newUser` = 글쓴이가 **가입 7일 이내**(`users.created_at`). 둘 다 `app.garden.online-recent-hours`·`new-user-days`로 바꿀 수 있다.
+- `online` = **지금 접속 중**(프레즌스 60초) **또는 마지막 활동(`users.last_seen_at`)이 최근 1시간 안**(기획서 261228 — 대화방·친구·한마디·[포스트 정보]의 `online`도 모두 같은 판정, 서버 `OnlineStatus`). Online Point(10점)도 같은 판정.
+- `newUser` = 글쓴이가 **가입 7일 이내**(`users.created_at`). 각각 `app.presence.online-recent-hours`·`app.garden.new-user-days`로 바꿀 수 있다.
 
 **열람 제한(Plan_3 4-1)** — 무료 사용자는 상대의 **메인 사진 1장만** 본다.
 오늘 자기 포스트에 **새 사진을 한 장** 올리면 열린다(기획서 261207부터 공유 단계가 없다 — 올리면 곧 공개 · 앨범패스·프라임은 항상 무제한).

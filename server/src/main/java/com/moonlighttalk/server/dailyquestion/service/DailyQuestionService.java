@@ -12,7 +12,7 @@ import com.moonlighttalk.server.dailyquestion.entity.DailyAnswer;
 import com.moonlighttalk.server.dailyquestion.entity.DailyQuestion;
 import com.moonlighttalk.server.dailyquestion.mapper.DailyQuestionMapper;
 import com.moonlighttalk.server.post.dto.UploadUrlResponse;
-import com.moonlighttalk.server.presence.PresenceService;
+import com.moonlighttalk.server.presence.OnlineStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +24,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -49,7 +50,7 @@ public class DailyQuestionService {
     private final CommentService commentService;
     private final SessionTimeService sessionTime;
     private final FileStorageService fileStorageService;
-    private final PresenceService presenceService;
+    private final OnlineStatus onlineStatus;
 
     private final int maxLength;
 
@@ -57,13 +58,13 @@ public class DailyQuestionService {
                                  CommentService commentService,
                                  SessionTimeService sessionTime,
                                  FileStorageService fileStorageService,
-                                 PresenceService presenceService,
+                                 OnlineStatus onlineStatus,
                                  @Value("${app.daily-question.max-length:200}") int maxLength) {
         this.mapper = mapper;
         this.commentService = commentService;
         this.sessionTime = sessionTime;
         this.fileStorageService = fileStorageService;
-        this.presenceService = presenceService;
+        this.onlineStatus = onlineStatus;
         this.maxLength = maxLength;
     }
 
@@ -267,6 +268,7 @@ public class DailyQuestionService {
                 commentService.countAll(CommentTarget.DAILY_ANSWER, ids);
 
         int year = sessionTime.nowKst().getYear();
+        Set<String> on = onlineStatus.among(rows.stream().map(DailyAnswer::getUserId).toList());
         List<DailyAnswerDto> out = new ArrayList<>(rows.size());
         for (DailyAnswer a : rows) {
             out.add(new DailyAnswerDto(
@@ -279,7 +281,7 @@ public class DailyQuestionService {
                             ? null
                             : fileStorageService.issueDownloadUrl(a.getPhotoKey()),
                     a.getGender(),
-                    presenceService.isOnline(a.getUserId()),
+                    on.contains(a.getUserId()),
                     a.getBody(),
                     a.getImageKey() == null
                             ? null

@@ -16,7 +16,7 @@ import com.moonlighttalk.server.friend.service.FriendRelations;
 import com.moonlighttalk.server.garden.mapper.GardenMapper;
 import com.moonlighttalk.server.garden.service.GardenService;
 import com.moonlighttalk.server.postinfo.dto.PostInfoDto;
-import com.moonlighttalk.server.presence.PresenceService;
+import com.moonlighttalk.server.presence.OnlineStatus;
 import com.moonlighttalk.server.profile.entity.UserProfile;
 import com.moonlighttalk.server.profile.mapper.ProfileMapper;
 import org.springframework.http.HttpStatus;
@@ -52,7 +52,7 @@ public class PostInfoService {
     private final GardenService gardenService;
     private final ChatMapper chatMapper;
     private final FriendMapper friendMapper;
-    private final PresenceService presenceService;
+    private final OnlineStatus onlineStatus;
     private final FileStorageService fileStorageService;
     private final SessionTimeService sessionTime;
     private final PostPhotoVisibility postPhotoVisibility;
@@ -63,7 +63,7 @@ public class PostInfoService {
                             GardenService gardenService,
                             ChatMapper chatMapper,
                             FriendMapper friendMapper,
-                            PresenceService presenceService,
+                            OnlineStatus onlineStatus,
                             FileStorageService fileStorageService,
                             SessionTimeService sessionTime,
                             PostPhotoVisibility postPhotoVisibility) {
@@ -73,7 +73,7 @@ public class PostInfoService {
         this.gardenService = gardenService;
         this.chatMapper = chatMapper;
         this.friendMapper = friendMapper;
-        this.presenceService = presenceService;
+        this.onlineStatus = onlineStatus;
         this.fileStorageService = fileStorageService;
         this.sessionTime = sessionTime;
         this.postPhotoVisibility = postPhotoVisibility;
@@ -122,7 +122,7 @@ public class PostInfoService {
                         : sessionTime.nowKst().getYear() - target.getBirthYear(),
                 target.getCountry(),
                 target.getGender(),
-                presenceService.isOnline(targetUserId),
+                onlineStatus.isOn(targetUserId),
                 Boolean.TRUE.equals(target.getPremium()),
                 photos.urls(),
                 photos.locked(),

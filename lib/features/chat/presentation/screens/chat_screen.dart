@@ -334,31 +334,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
-  /// 신고·차단은 서버가 대화방을 종료시키므로, 성공하면 화면을 닫고 목록으로 돌아간다.
+  /// 신고·차단은 서버가 대화방을 종료시킨다 — 완료 팝업(각 팝업이 띄운다)의 [확인] 뒤에 목록으로 나간다.
   Future<void> _report() async {
-    final l10n = L10n.of(context);
     final done = await ReportDialog.show(
       context,
       targetUserId: widget.room.partnerId,
     );
     if (done != true || !mounted) return;
-    _leaveWith(l10n.chatReportDone);
-  }
-
-  /// 화면을 닫고 **목록 위에** 안내를 띄운다. 먼저 띄우면 `pop()`이 안내 창을 닫아 버린다.
-  void _leaveWith(String message) {
-    final navigator = Navigator.of(context)..pop();
-    ConfirmDialog.notice(navigator.context, message);
+    Navigator.of(context).pop();
   }
 
   Future<void> _block() async {
-    final l10n = L10n.of(context);
     final done = await BlockDialog.show(
       context,
       targetUserId: widget.room.partnerId,
     );
     if (done != true || !mounted) return;
-    _leaveWith(l10n.chatBlockDone(widget.room.partnerNickname));
+    Navigator.of(context).pop();
   }
 
   /// [대화방 나가기] — 기획서 5장 *"방 나가기 안내 팝업 출력 및 채팅방 삭제"*.

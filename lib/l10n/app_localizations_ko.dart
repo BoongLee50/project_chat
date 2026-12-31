@@ -758,14 +758,6 @@ class L10nKo extends L10n {
   }
 
   @override
-  String get chatReportDone => '신고가 접수됐어요. 대화가 종료됩니다.';
-
-  @override
-  String chatBlockDone(String nickname) {
-    return '$nickname님을 차단했어요.';
-  }
-
-  @override
   String get friendsTitle => '친구';
 
   @override
@@ -1364,6 +1356,12 @@ class L10nKo extends L10n {
 
   @override
   String get blockConfirm => '상대방을 차단하시겠습니까?\n\n차단하면 상대방과 더 이상\n대화할 수 없습니다.';
+
+  @override
+  String get blockDone => '사용자가 차단 되었습니다.\n\n차단된 사용자와는 메세지 이용이 제한됩니다.';
+
+  @override
+  String get reportDone => '신고가 접수 되었습니다.\n\n신고 내용은 확인 후 필요한 조치를 진행하겠습니다.';
 
   @override
   String get reportSelectReason => '신고 이유를 선택해 주세요';

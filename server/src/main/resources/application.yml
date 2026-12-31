@@ -43,8 +43,6 @@ app:
     # 피드 스코어(Plan_3 4-1). 운영하며 튜닝할 값이라 재배포 없이 바꿀 수 있게 뺐다.
     # ⚠️ Plan_3에서 Pick Point(부스트 가점)가 사라졌다 — 부스트는 점수가 아니라 아래 mix로 동작한다.
     score-online: 10
-    # [ON] = 지금 접속 중 or 마지막 활동이 N시간 안(기획서 261207 4-1). Online Point도 같은 판정.
-    online-recent-hours: 2
     # [NEW] = 가입 후 N일 이내 사용자의 포스트(기획서 261207 4-1).
     new-user-days: 7
     # 기준 시각은 "공유 시각과 사진 갱신 시각 중 나중"이다.
@@ -181,6 +179,9 @@ app:
       credentials-file: ${FCM_CREDENTIALS_FILE:}
       base-url: https://fcm.googleapis.com
   presence:
+    # [ON] = 지금 접속 중 or 마지막 활동이 N시간 안(기획서 261228 — 가든·대화방·친구·한마디·프로필 보기 모두).
+    # 가든의 Online Point도 같은 판정이다.
+    online-recent-hours: 1
     # 마지막 접속 시각(users.last_seen_at)을 사람당 몇 초에 한 번만 쓸 것인가.
     # 하트비트마다 쓰면 접속자 수만큼 초당 UPDATE가 생긴다. 친구 목록이 보여 주는 건
     # "N시간 전 접속"이라 이 정도로 뒤처져도 표시가 달라지지 않는다.

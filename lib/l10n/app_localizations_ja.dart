@@ -755,14 +755,6 @@ class L10nJa extends L10n {
   }
 
   @override
-  String get chatReportDone => '通報を受け付けました。会話は終了します。';
-
-  @override
-  String chatBlockDone(String nickname) {
-    return '$nicknameさんをブロックしました。';
-  }
-
-  @override
   String get friendsTitle => '友だち';
 
   @override
@@ -1354,6 +1346,12 @@ class L10nJa extends L10n {
 
   @override
   String get blockConfirm => '相手をブロックしますか？\n\nブロックすると、相手と\n会話できなくなります。';
+
+  @override
+  String get blockDone => 'ユーザーをブロックしました。\n\nブロックした相手とはメッセージを利用できません。';
+
+  @override
+  String get reportDone => '通報を受け付けました。\n\n通報の内容を確認のうえ、必要な対応を行います。';
 
   @override
   String get reportSelectReason => '通報の理由を選んでください';

@@ -14,7 +14,7 @@ import com.moonlighttalk.server.garden.entity.FeedCandidate;
 import com.moonlighttalk.server.garden.mapper.GardenMapper;
 import com.moonlighttalk.server.post.dto.UploadUrlResponse;
 import com.moonlighttalk.server.garden.translate.TranslationProvider;
-import com.moonlighttalk.server.presence.PresenceService;
+import com.moonlighttalk.server.presence.OnlineStatus;
 import com.moonlighttalk.server.store.service.EntitlementService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -59,7 +59,7 @@ public class GardenService {
 
     private final GardenMapper gardenMapper;
     private final SessionTimeService sessionTime;
-    private final PresenceService presenceService;
+    private final OnlineStatus onlineStatus;
     private final FileStorageService fileStorageService;
     private final TranslationProvider translationProvider;
     private final EntitlementService entitlementService;
@@ -76,7 +76,7 @@ public class GardenService {
 
     public GardenService(GardenMapper gardenMapper,
                           SessionTimeService sessionTime,
-                          PresenceService presenceService,
+                          OnlineStatus onlineStatus,
                           FileStorageService fileStorageService,
                           TranslationProvider translationProvider,
                           EntitlementService entitlementService,
@@ -87,7 +87,7 @@ public class GardenService {
                           PostPhotoVisibility postPhotoVisibility) {
         this.gardenMapper = gardenMapper;
         this.sessionTime = sessionTime;
-        this.presenceService = presenceService;
+        this.onlineStatus = onlineStatus;
         this.fileStorageService = fileStorageService;
         this.translationProvider = translationProvider;
         this.entitlementService = entitlementService;
@@ -469,18 +469,9 @@ public class GardenService {
         );
     }
 
-    /**
-     * [ON] 판정 — <b>지금 접속 중</b>(프레즌스 60초)이거나 <b>마지막 활동이 최근 2시간 안</b>
-     * (users.last_seen_at)이다(기획서 261207 4-1). 카드의 [ON]과 Online Point가 같은 판정을 쓴다.
-     *
-     * <p>last_seen_at은 {@code LastSeenService}가 서버 시계({@code LocalDateTime.now()})로 쓰므로
-     * 같은 시계로 비교한다.
-     */
+    /** 카드의 [ON]과 Online Point가 같은 판정을 쓴다 — 앱 전체와도 같다({@link OnlineStatus}). */
     private boolean activeRecently(FeedCandidate c) {
-        if (presenceService.isOnline(c.getUserId())) return true;
-        LocalDateTime seen = c.getLastSeenAt();
-        return seen != null
-                && seen.isAfter(LocalDateTime.now().minusHours(garden.getOnlineRecentHours()));
+        return onlineStatus.isOn(c.getUserId(), c.getLastSeenAt());
     }
 
     /** [NEW] — 가입 후 7일 이내(기획서 261207 4-1). users.created_at은 DB 시계(이 서버와 같은 KST). */

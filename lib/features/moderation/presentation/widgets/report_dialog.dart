@@ -22,14 +22,23 @@ class ReportDialog extends ConsumerStatefulWidget {
   @visibleForTesting
   static const cardKey = ValueKey('report-dialog-card');
 
-  /// 신고를 마쳤으면 true. 호출한 화면이 뒤로 가기 등을 결정할 수 있게 한다.
+  /// 신고를 마쳤으면 **[신고 완료] 팝업까지 보여 준 뒤** true(기획서 261228 5장).
+  /// 호출한 화면은 뒤로 가기 등만 정하면 된다 — 완료 안내를 또 띄우지 말 것.
   static Future<bool?> show(
     BuildContext context, {
     required String targetUserId,
-  }) => showPopupSheet<bool>(
-    context,
-    (_) => ReportDialog(targetUserId: targetUserId),
-  );
+  }) async {
+    final message = L10n.of(context).reportDone;
+    final navigator = Navigator.of(context); // 기다리는 사이 부른 화면이 사라져도 알리게
+    final done = await showPopupSheet<bool>(
+      context,
+      (_) => ReportDialog(targetUserId: targetUserId),
+    );
+    if (done == true && navigator.mounted) {
+      await ConfirmDialog.alert(navigator.context, message);
+    }
+    return done;
+  }
 
   @override
   ConsumerState<ReportDialog> createState() => _ReportDialogState();

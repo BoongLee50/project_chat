@@ -24,7 +24,7 @@ import com.moonlighttalk.server.friend.mapper.FriendMapper;
 import com.moonlighttalk.server.comment.dto.CommentTarget;
 import com.moonlighttalk.server.comment.service.CommentService;
 import com.moonlighttalk.server.garden.mapper.GardenMapper;
-import com.moonlighttalk.server.presence.PresenceService;
+import com.moonlighttalk.server.presence.OnlineStatus;
 import com.moonlighttalk.server.store.service.EntitlementService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -38,6 +38,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -59,7 +60,7 @@ public class FriendService {
     private final GardenMapper gardenMapper;
     private final CommentService commentService;
     private final SessionTimeService sessionTime;
-    private final PresenceService presenceService;
+    private final OnlineStatus onlineStatus;
     private final EntitlementService entitlementService;
     private final SocketRegistry socketRegistry;
     private final FileStorageService fileStorageService;
@@ -85,7 +86,7 @@ public class FriendService {
                           GardenMapper gardenMapper,
                           CommentService commentService,
                           SessionTimeService sessionTime,
-                          PresenceService presenceService,
+                          OnlineStatus onlineStatus,
                           EntitlementService entitlementService,
                           SocketRegistry socketRegistry,
                           FileStorageService fileStorageService,
@@ -101,7 +102,7 @@ public class FriendService {
         this.userMapper = userMapper;
         this.gardenMapper = gardenMapper;
         this.sessionTime = sessionTime;
-        this.presenceService = presenceService;
+        this.onlineStatus = onlineStatus;
         this.entitlementService = entitlementService;
         this.socketRegistry = socketRegistry;
         this.fileStorageService = fileStorageService;
@@ -301,7 +302,9 @@ public class FriendService {
     }
 
     public List<FriendRequestDto> receivedRequests(String userId) {
-        return friendMapper.selectReceivedRequests(userId).stream().map(this::toRequestDto).toList();
+        List<Friendship> requests = friendMapper.selectReceivedRequests(userId);
+        Set<String> on = onlineStatus.among(requests.stream().map(Friendship::getRequesterId).toList());
+        return requests.stream().map(f -> toRequestDto(f, on.contains(f.getRequesterId()))).toList();
     }
 
     /**
@@ -339,7 +342,7 @@ public class FriendService {
                 age(post.getBirthYear()),
                 post.getCountry(),
                 entitlementService.boostedUserIds().contains(friendId),
-                presenceService.isOnline(friendId),
+                onlineStatus.isOn(friendId),
                 photoUrls,
                 post.getIntro(),
                 post.getLikes(),
@@ -452,7 +455,7 @@ public class FriendService {
                 s.getIntro(),
                 photoUrl(s.getPhotoKey()),
                 s.getRoomId(),
-                presenceService.isOnline(s.getUserId()),
+                onlineStatus.isOn(s.getUserId(), s.getLastSeenAt()),
                 s.getRegion(),
                 s.getLastSeenAt(),
                 s.getAcceptedAt(),
@@ -461,13 +464,13 @@ public class FriendService {
                 s.getPinnedAt());
     }
 
-    private FriendRequestDto toRequestDto(Friendship f) {
+    private FriendRequestDto toRequestDto(Friendship f, boolean online) {
         return new FriendRequestDto(
                 f.getId(), f.getRequesterId(), f.getAddresseeId(), f.getStatus(),
                 f.getPartnerNickname(), age(f.getPartnerBirthYear()), f.getPartnerGender(),
                 f.getPartnerCountry(),
                 photoUrl(f.getPartnerPhotoKey()), f.getMessage(),
-                presenceService.isOnline(f.getRequesterId()), f.getCreatedAt(),
+                online, f.getCreatedAt(),
                 f.getViewedAt() != null);
     }
 
