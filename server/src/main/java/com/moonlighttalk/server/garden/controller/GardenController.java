@@ -47,8 +47,9 @@ public class GardenController {
     }
 
     @GetMapping("/posts/{targetUserId}/comments")
-    public List<CommentDto> comments(@PathVariable String targetUserId) {
-        return gardenService.comments(targetUserId);
+    public List<CommentDto> comments(@CurrentUserId String userId,
+                                     @PathVariable String targetUserId) {
+        return gardenService.comments(userId, targetUserId);
     }
 
     @PostMapping("/posts/{targetUserId}/comments")

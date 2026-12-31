@@ -140,6 +140,11 @@ class GardenArt {
   // 관심사 코드가 2026-11-28 39종(INT001~)으로 바뀌었다 — 영화 = INT006(프로필 세션이 키만 옮김).
   static const Map<String, String> interestArt = {'INT006': interestMovie};
 
+  /// 메인 사진의 자기소개 글(시안 12-28 `93, 1928` · `93, 2000`) — 카드 왼쪽(23)에서 70.
+  static const double introLeft = 93 - 23;
+  static const double introFontSize = 48;
+  static const double introLineHeight = 68;
+
   static const String iconHeart = '$_dir/button_heart.png';
   static const Size iconHeartSize = Size(72, 67);
 

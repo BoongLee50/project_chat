@@ -475,6 +475,9 @@ class L10nJa extends L10n {
   String get gardenChatIncomingAccept => '承認する';
 
   @override
+  String get gardenIntroDetail => '詳しく見る';
+
+  @override
   String gardenPhotoLockedTitle(int count) {
     return '写真があと$count枚あります';
   }

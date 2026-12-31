@@ -146,6 +146,7 @@
   "gardenChatIncomingTitle": "会話リクエストの承認",
   "gardenChatIncomingBody": "{nickname}さんから会話リクエストが届きました。承認しますか？",
   "gardenChatIncomingAccept": "承認する",
+  "gardenIntroDetail": "詳しく見る",
   "gardenPhotoLockedTitle": "写真があと{count}枚あります",
   "gardenPhotoLockedBody": "今日新しい写真を1枚登録すると、相手の写真をすべて見られます。",
   "gardenPhotoLockedAction": "自分のポストを登録",

@@ -20,6 +20,29 @@
     </resultMap>
 
     <!--
+      `viewerId`에게 보이는 댓글만(사용자 2026-12-31 "차단한 사람의 댓글도 숨겨줘").
+      댓글 자신이나 **윗댓글(부모·조부모 — 깊이가 3까지다)** 을 쓴 사람이 나와 차단·신고로 끊겼으면 뺀다.
+      누구를 가리는지는 포스트와 같다(양쪽 방향, GardenMapper `selectFeedCandidates`) — 함께 바꿀 것.
+      목록과 개수가 이 조각을 같이 쓴다. 따로 쓰면 "댓글 3"인데 두 줄만 보이는 창이 된다.
+    -->
+    <sql id="ancestors">
+                 LEFT JOIN comments p ON p.id = c.parent_id
+                 LEFT JOIN comments g ON g.id = p.parent_id
+    </sql>
+    <sql id="visibleToViewer">
+          AND NOT EXISTS (SELECT 1 FROM blocks b
+                          WHERE (b.blocker_id = #{viewerId}
+                                 AND b.blocked_id IN (c.author_id, p.author_id, g.author_id))
+                             OR (b.blocked_id = #{viewerId}
+                                 AND b.blocker_id IN (c.author_id, p.author_id, g.author_id)))
+          AND NOT EXISTS (SELECT 1 FROM reports r
+                          WHERE (r.reporter_id = #{viewerId}
+                                 AND r.target_id IN (c.author_id, p.author_id, g.author_id))
+                             OR (r.target_id = #{viewerId}
+                                 AND r.reporter_id IN (c.author_id, p.author_id, g.author_id)))
+    </sql>
+
+    <!--
       목록에는 작성자의 **국기와 얼굴 사진**이 붙는다(기획 4-2 시안).
       얼굴 사진은 `user_profiles.photo_key`(V28에서 "얼굴 칸"으로 남긴 자리 — 목록·셀이 쓰는 그 사진).
     -->
@@ -30,7 +53,9 @@
         FROM comments c
                  JOIN users u ON u.id = c.author_id
                  LEFT JOIN user_profiles pr ON pr.user_id = c.author_id
+                 <include refid="ancestors"/>
         WHERE c.target_type = #{targetType} AND c.target_id = #{targetId}
+          <include refid="visibleToViewer"/>
         ORDER BY c.created_at
     </select>
 
@@ -39,8 +64,11 @@
     </select>
 
     <select id="countByTarget" resultType="int">
-        SELECT COUNT(*) FROM comments
-        WHERE target_type = #{targetType} AND target_id = #{targetId}
+        SELECT COUNT(*)
+        FROM comments c
+                 <include refid="ancestors"/>
+        WHERE c.target_type = #{targetType} AND c.target_id = #{targetId}
+          <include refid="visibleToViewer"/>
     </select>
 
     <!--
@@ -48,11 +76,13 @@
       Comment 엔티티를 그릇으로 재사용해 target_id와 개수(depth 칸)를 담아 온다.
     -->
     <select id="countByTargets" resultMap="CommentResultMap">
-        SELECT target_id, COUNT(*) AS depth
-        FROM comments
-        WHERE target_type = #{targetType}
-          AND target_id IN <foreach item="id" collection="targetIds" open="(" separator="," close=")">#{id}</foreach>
-        GROUP BY target_id
+        SELECT c.target_id, COUNT(*) AS depth
+        FROM comments c
+                 <include refid="ancestors"/>
+        WHERE c.target_type = #{targetType}
+          AND c.target_id IN <foreach item="id" collection="targetIds" open="(" separator="," close=")">#{id}</foreach>
+          <include refid="visibleToViewer"/>
+        GROUP BY c.target_id
     </select>
 
     <select id="selectById" resultMap="CommentResultMap">
@@ -60,6 +90,14 @@
         FROM comments c
                  JOIN users u ON u.id = c.author_id
         WHERE c.id = #{commentId}
+    </select>
+
+    <select id="selectVisibleById" resultMap="CommentResultMap">
+        SELECT c.*
+        FROM comments c
+                 <include refid="ancestors"/>
+        WHERE c.id = #{commentId}
+          <include refid="visibleToViewer"/>
     </select>
 
     <insert id="insert">

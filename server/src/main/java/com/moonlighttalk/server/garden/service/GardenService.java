@@ -49,7 +49,7 @@ import java.util.*;
  * 정렬을 SQL이 아니라 앱에서 하는 이유는 접속 상태가 DB가 아니라 프레즌스에 있기 때문이다.
  *
  * <p><b>열람 제한</b>(Plan_3 4-1) — 오늘 자기 포스트를 <b>공유까지</b> 하지 않은 무료 사용자는
- * 상대의 <b>메인 사진 1장만</b> 본다. 잘라내는 일은 반드시 <b>여기(서버)</b>에서 한다.
+ * 상대의 <b>앞 2장(메인 포함)만</b> 본다(기획서 261228, {@link #viewablePhotos}). 잘라내는 일은 반드시 <b>여기(서버)</b>에서 한다.
  * 화면에서만 가리면 API를 직접 부르는 것으로 뚫린다(함정 #18).
  */
 @Service
@@ -158,7 +158,7 @@ public class GardenService {
             // 같은 한 번의 노출이 두 번 잡혀 전환율 분모가 부풀어 오른다.
             gardenMapper.incrementStat(targetId, sessionDate, "exposures", 1);
             gardenMapper.touchExposure(userId, targetId);
-            items.add(toItem(c, score(c), boosted.contains(targetId),
+            items.add(toItem(userId, c, score(c), boosted.contains(targetId),
                     decorated.contains(targetId), canViewAllPhotos));
         }
 
@@ -289,6 +289,15 @@ public class GardenService {
         return canViewAllPhotos(userId, sessionTime.currentSessionDate());
     }
 
+    /**
+     * 공개된 사진({@code PostPhotoVisibility.publicKeys} — 메인이 첫 장) 가운데 <b>이 사람이 볼 수 있는 것</b>.
+     * 전부 볼 수 없으면 앞에서 {@code app.garden.free-view-photos}장만. 준 것이 더 적으면 나머지는 잠긴 것이다.
+     */
+    public List<String> viewablePhotos(List<String> publicKeys, boolean canViewAll) {
+        return canViewAll ? publicKeys
+                : publicKeys.stream().limit(garden.getFreeViewPhotos()).toList();
+    }
+
     private boolean canViewAllPhotos(String userId, LocalDate sessionDate) {
         if (entitlementService.hasAlbumPass(userId)) {
             return true;
@@ -330,8 +339,8 @@ public class GardenService {
     }
 
     /** 포스트 댓글 목록(트리 순서). 규칙은 {@link CommentService}가 안다. */
-    public List<CommentDto> comments(String targetUserId) {
-        return commentService.list(CommentTarget.POST, requireTodayPostId(targetUserId));
+    public List<CommentDto> comments(String userId, String targetUserId) {
+        return commentService.list(CommentTarget.POST, requireTodayPostId(targetUserId), userId);
     }
 
     /** 댓글 첨부 이미지 업로드 URL(1장). */
@@ -433,15 +442,14 @@ public class GardenService {
      * 카드 1건. <b>열람 제한은 여기서 실제로 잘라 낸다</b> — 잠긴 사진의 URL은 응답에 담기지 않는다.
      * 화면에서만 가리면 API를 직접 부르는 것으로 뚫린다(함정 #18).
      *
-     * <p>{@code PostPhotoVisibility.publicKeys}가 <b>메인을 첫 장</b>으로 주므로(②단계) 앞에서 1장만 자르면
-     * 그게 곧 "메인 사진 1장"이다.
+     * <p>몇 장까지인지는 {@link #viewablePhotos}가 정한다.
      */
-    private FeedItemDto toItem(FeedCandidate c, int score, boolean boosted,
+    private FeedItemDto toItem(String viewerId, FeedCandidate c, int score, boolean boosted,
                                 boolean decorated, boolean canViewAll) {
         // 주인이 무료로 돌아와 잠근 사진은 여기서 이미 빠진다(기획서 261011 3-1).
         List<String> keys = postPhotoVisibility.publicKeys(c.getPostId());
-        boolean locked = !canViewAll && keys.size() > 1;
-        List<String> visible = locked ? keys.subList(0, 1) : keys;
+        List<String> visible = viewablePhotos(keys, canViewAll);
+        boolean locked = visible.size() < keys.size();
 
         List<String> photoUrls = visible.stream()
                 .map(fileStorageService::issueDownloadUrl)
@@ -460,7 +468,7 @@ public class GardenService {
                 keys.size(),
                 gardenMapper.selectInterests(c.getUserId()),
                 c.getLikes(),
-                commentService.count(CommentTarget.POST, c.getPostId()),
+                commentService.count(CommentTarget.POST, c.getPostId(), viewerId),
                 c.isLikedByMe(),
                 c.getRegion(),
                 decorated,

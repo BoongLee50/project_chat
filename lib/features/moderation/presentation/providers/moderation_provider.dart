@@ -54,6 +54,8 @@ class ModerationActions {
         _ref.read(feedProvider.notifier).removeUser(targetUserId);
       }
       _ref.invalidate(dailyListProvider);
+      // 열려 있는 댓글창(포스트 · 한마디)에서 그 사람의 댓글과 거기 달린 답글이 바로 사라지게.
+      _ref.invalidate(commentsProvider);
       return null;
     } on ApiException catch (e) {
       return e;

@@ -112,7 +112,7 @@ public class PostService {
                 post.getPublishedAt() != null,
                 // 화면(3-1)에 "달빛가든에서 받은 좋아요·댓글"을 보여준다.
                 postMapper.selectLikes(userId, post.getSessionDate()),
-                commentService.count(CommentTarget.POST, post.getId()),
+                commentService.count(CommentTarget.POST, post.getId(), userId),
                 // 기획서 261207(12-12 다시 저장) 3-1: 등록·편집은 무료·유료 모두 9장, 다른 건 남에게 보이는 장수뿐.
                 maxPhotosPass,
                 Math.max(0, (unlimited ? replaceLimitPass : replaceLimitFree) - post.getReplaceCount()),
@@ -308,7 +308,7 @@ public class PostService {
     /**
      * 대표 사진 지정([메인] 버튼). 달빛가든에 이 사진이 노출된다(Plan_3 §3-1).
      *
-     * <p>③단계의 열람 제한("무료 사용자는 상대의 메인 사진 1장만")이 이 값 위에 얹히므로
+     * <p>③단계의 열람 제한("무료 사용자는 상대의 앞 2장만")이 이 값 위에 얹히므로
      * <b>남의 사진이나 지난 영업일 사진을 세울 수 없어야 한다</b> — 둘 다 확인한다.
      */
     @Transactional

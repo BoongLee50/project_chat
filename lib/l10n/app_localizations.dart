@@ -973,6 +973,12 @@ abstract class L10n {
   /// **'대화 수락'**
   String get gardenChatIncomingAccept;
 
+  /// No description provided for @gardenIntroDetail.
+  ///
+  /// In ko, this message translates to:
+  /// **'상세보기'**
+  String get gardenIntroDetail;
+
   /// No description provided for @gardenPhotoLockedTitle.
   ///
   /// In ko, this message translates to:

@@ -10,7 +10,7 @@ import '../core/network/packet.dart';
 import '../core/providers.dart';
 import '../features/auth/presentation/providers/session_provider.dart';
 
-/// 푸시를 눌러 들어왔을 때 띄울 대화 신청 id — `ChatRequestPopupHost`가 가져가며 비운다.
+/// 푸시를 눌러 들어왔을 때 띄울 대화 신청 id — `RequestPopupHost`가 가져가며 비운다.
 final pushedChatRequestProvider = StateProvider<String?>((ref) => null);
 
 /// 앱이 켜져 있는 내내 산다(`DalbittokApp`이 지켜본다).

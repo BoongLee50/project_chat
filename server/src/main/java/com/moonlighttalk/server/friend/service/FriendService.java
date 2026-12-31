@@ -324,7 +324,7 @@ public class FriendService {
                 photoUrls,
                 post.getIntro(),
                 post.getLikes(),
-                commentService.count(CommentTarget.POST, post.getPostId()),
+                commentService.count(CommentTarget.POST, post.getPostId(), userId),
                 post.getPublishedAt());
     }
 

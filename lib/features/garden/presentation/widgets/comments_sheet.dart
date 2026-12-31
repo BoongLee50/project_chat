@@ -9,6 +9,7 @@ import '../../../../core/providers.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/image_viewer.dart';
+import '../../../../shared/widgets/menu_sheet.dart';
 import '../../../../shared/widgets/person_face.dart';
 import '../../../../shared/widgets/translate_pass_button.dart';
 import '../../../auth/presentation/providers/session_provider.dart';
@@ -307,11 +308,6 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                 parentId: _replyTo?.id,
                 imageKey: _imageKey,
               );
-          // 가든 카드의 댓글 수(말풍선 옆 숫자)를 올린다 — 창 뒤에 그대로 떠 있는 카드다.
-          // 오늘의 포스트(내 글)에서 열었을 수도 있다 — 피드를 아직 안 읽었으면 깨우지 않는다.
-          if (ref.exists(feedProvider)) {
-            ref.read(feedProvider.notifier).commentAdded(widget.targetId);
-          }
         case CommentTargetKind.dailyAnswer:
           await ref
               .read(dailyApiProvider)
@@ -340,11 +336,29 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     ConfirmDialog.notice(context, message);
   }
 
-  Future<void> _onMenu(_CommentMenu action, Comment comment) async {
+  /// 댓글의 `⋯` — 화면 아래에서 올라온다(사용자 2026-12-31).
+  Future<void> _onMenu(Comment comment) async {
+    FocusScope.of(context).unfocus(); // 자판이 메뉴를 밀어 올리지 않게(함정 #88)
+    final l10n = L10n.of(context);
+    final action = await showMenuSheet(context, [
+      MenuSheetItem(
+        _CommentMenu.profile,
+        l10n.postInfoMenuProfile,
+        art: MenuArt.profile,
+      ),
+      // 🚧 대화 신청은 메뉴 그림이 아직 없다 — 아이콘으로 자리만.
+      MenuSheetItem(
+        _CommentMenu.chatRequest,
+        l10n.postInfoRequestChat,
+        icon: Icons.mail_outline_rounded,
+      ),
+    ]);
+    if (action == null || !mounted) return;
     switch (action) {
       case _CommentMenu.profile:
         final gone = await showProfileView(context, comment.authorId);
         // 글쓴이를 신고·차단했으면 이 글도 볼 수 없다 — 시트를 닫는다.
+        // 댓글 쓴 사람이면 남는다 — 그 사람의 댓글은 `ModerationActions`가 목록을 다시 읽혀 사라진다.
         if (gone && mounted && comment.authorId == widget.ownerId) {
           Navigator.of(context).pop();
         }
@@ -364,9 +378,23 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
     final comments = ref.watch(commentsProvider(_key));
     final me = ref.watch(sessionProvider).profile?.id;
 
-    // 목록이 (다시) 오면 새 줄을 번역한다.
     ref.listen(commentsProvider(_key), (_, next) {
-      if (next.hasValue) _translateVisible();
+      final list = next.valueOrNull;
+      if (list == null || next.isLoading) return;
+      // 목록이 (다시) 오면 새 줄을 번역한다.
+      _translateVisible();
+      // 고른 댓글이 사라졌으면(그 사람을 차단함) 답글 대상도 푼다.
+      final target = _replyTo;
+      if (target != null && !list.any((c) => c.id == target.id)) {
+        setState(() => _replyTo = null);
+      }
+      // 뒤에 떠 있는 가든 카드의 숫자도 지금 보이는 만큼으로.
+      // 오늘의 포스트(내 글)에서 열었을 수도 있다 — 피드를 아직 안 읽었으면 깨우지 않는다.
+      if (widget.kind == CommentTargetKind.post && ref.exists(feedProvider)) {
+        ref
+            .read(feedProvider.notifier)
+            .commentsCounted(widget.targetId, list.length);
+      }
     });
 
     final count = comments.valueOrNull?.length;
@@ -458,7 +486,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                                   selected: _replyTo?.id == c.id,
                                   showMenu: c.authorId != me,
                                   onTap: () => _select(c, list),
-                                  onMenu: (action) => _onMenu(action, c),
+                                  onMenu: () => _onMenu(c),
                                 ),
                                 if (threadEnds)
                                   const Divider(
@@ -536,7 +564,7 @@ class _CommentTile extends StatelessWidget {
   final bool showMenu;
 
   final VoidCallback onTap;
-  final ValueChanged<_CommentMenu> onMenu;
+  final VoidCallback onMenu;
 
   static const double _indentStep = 44;
 
@@ -641,7 +669,15 @@ class _CommentTile extends StatelessWidget {
           SizedBox(
             width: 40,
             child: showMenu
-                ? _MoreMenu(onSelected: onMenu)
+                ? IconButton(
+                    onPressed: onMenu,
+                    tooltip: L10n.of(context).commentsMore,
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      Icons.more_horiz_rounded,
+                      color: _Palette.ink,
+                    ),
+                  )
                 : const SizedBox.shrink(),
           ),
         ],
@@ -670,50 +706,6 @@ class _CommentTile extends StatelessWidget {
                 ),
               )
             : content,
-      ),
-    );
-  }
-}
-
-/// 줄 오른쪽 `⋯` → [프로필 보기] / [대화 신청](기획 4-2).
-class _MoreMenu extends StatelessWidget {
-  const _MoreMenu({required this.onSelected});
-
-  final ValueChanged<_CommentMenu> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = L10n.of(context);
-    const style = TextStyle(
-      color: _Palette.ink,
-      fontSize: 15,
-      fontWeight: FontWeight.w500,
-    );
-    // 구분선이 앱의 어두운 테마색을 따라가면 흰 메뉴에 검은 줄이 된다 — 시안처럼 옅게.
-    return Theme(
-      data: Theme.of(
-        context,
-      ).copyWith(dividerTheme: const DividerThemeData(color: _Palette.line)),
-      child: PopupMenuButton<_CommentMenu>(
-        tooltip: l10n.commentsMore,
-        padding: EdgeInsets.zero,
-        color: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 6,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        onSelected: onSelected,
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: _CommentMenu.profile,
-            child: Text(l10n.postInfoMenuProfile, style: style),
-          ),
-          const PopupMenuDivider(height: 1),
-          PopupMenuItem(
-            value: _CommentMenu.chatRequest,
-            child: Text(l10n.postInfoRequestChat, style: style),
-          ),
-        ],
-        icon: const Icon(Icons.more_horiz_rounded, color: _Palette.ink),
       ),
     );
   }

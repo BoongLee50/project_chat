@@ -54,24 +54,30 @@ public class CommentService {
         this.maxDepth = maxDepth;
     }
 
-    /** 대상의 댓글 목록. <b>트리 순서로 평탄화</b>해서 준다. */
-    public List<CommentDto> list(CommentTarget targetType, String targetId) {
-        return threaded(commentMapper.selectByTarget(targetType, targetId)).stream()
+    /**
+     * 대상의 댓글 목록. <b>트리 순서로 평탄화</b>해서 준다.
+     *
+     * <p>보는 사람과 차단·신고로 끊긴 사람의 댓글은 빼고, 그 밑의 답글도 함께 뺀다(사용자 2026-12-31).
+     * 지우는 것이 아니라 <b>이 사람에게만</b> 안 보인다. {@code count}·{@code countAll}도 같은 기준으로 센다.
+     */
+    public List<CommentDto> list(CommentTarget targetType, String targetId, String viewerId) {
+        return threaded(commentMapper.selectByTarget(targetType, targetId, viewerId)).stream()
                 .map(this::toDto)
                 .toList();
     }
 
-    public int count(CommentTarget targetType, String targetId) {
-        return commentMapper.countByTarget(targetType, targetId);
+    public int count(CommentTarget targetType, String targetId, String viewerId) {
+        return commentMapper.countByTarget(targetType, targetId, viewerId);
     }
 
     /** 대상 여러 건의 댓글 수를 한 번에(목록 화면의 N+1 방지). */
-    public Map<String, Integer> countAll(CommentTarget targetType, List<String> targetIds) {
+    public Map<String, Integer> countAll(CommentTarget targetType, List<String> targetIds,
+                                          String viewerId) {
         if (targetIds.isEmpty()) {
             return Map.of();
         }
         Map<String, Integer> counts = new HashMap<>();
-        for (Comment row : commentMapper.countByTargets(targetType, targetIds)) {
+        for (Comment row : commentMapper.countByTargets(targetType, targetIds, viewerId)) {
             counts.put(row.getTargetId(), row.getDepth()); // depth 칸에 개수를 담아 온다
         }
         return counts;
@@ -172,7 +178,8 @@ public class CommentService {
         if (emptyToNull(parentId) == null) {
             return 1; // 1단계 댓글은 누구나 — 새 스레드를 여는 것이다
         }
-        Comment parent = commentMapper.selectById(parentId);
+        // 나에게 숨겨진 댓글(차단·신고한 사이)도 없는 것과 같다 — 창을 연 뒤에 차단됐을 수 있다.
+        Comment parent = commentMapper.selectVisibleById(parentId, authorId);
         if (parent == null
                 || parent.getTargetType() != targetType
                 || !parent.getTargetId().equals(targetId)) {

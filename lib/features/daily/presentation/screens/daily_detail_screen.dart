@@ -298,11 +298,16 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
   }
 
   /// [프로필 보기] — 거기서 **글쓴이**를 신고·차단했으면 이 글도 볼 수 없다. 목록으로 돌아간다.
+  /// 댓글 쓴 사람이면 남는다 — 댓글 목록은 `ModerationActions`가 다시 읽히고, 여기서는 💬 수만 맞춘다.
   Future<void> _openProfile(String userId) async {
     final gone = await showProfileView(context, userId);
     if (!gone || !mounted) return;
     final author = ref.read(dailyAnswerProvider(widget.answerId)).valueOrNull;
-    if (author?.userId == userId) Navigator.of(context).pop();
+    if (author?.userId == userId) {
+      Navigator.of(context).pop();
+    } else {
+      ref.invalidate(dailyAnswerProvider(widget.answerId));
+    }
   }
 
   void _onMenu(_CommentMenu action, Comment comment) {
@@ -329,7 +334,14 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
     final comments = ref.watch(commentsProvider(_key));
     final me = ref.watch(sessionProvider).profile?.id;
     ref.listen(commentsProvider(_key), (_, next) {
-      if (next.hasValue) _translateVisible();
+      final list = next.valueOrNull;
+      if (list == null || next.isLoading) return;
+      _translateVisible();
+      // 고른 댓글이 사라졌으면(그 사람을 차단함) 답글 대상도 푼다.
+      final target = _replyTo;
+      if (target != null && !list.any((c) => c.id == target.id)) {
+        setState(() => _replyTo = null);
+      }
     });
 
     // 미색 바탕이라 상태바 글자는 어둡게. 닫으면 앱 뿌리의 기본값(밝게)으로 저절로 돌아간다.

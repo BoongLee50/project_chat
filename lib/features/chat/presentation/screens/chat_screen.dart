@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../app/open_popups.dart';
 import '../../../../core/error/api_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/providers.dart';
@@ -71,9 +72,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// 지난 프레임의 키보드 높이. 키보드가 올라오면 목록이 줄어 마지막 메시지가 가려지므로 아래로 내린다.
   double _keyboard = 0;
 
+  /// 여기 있는 동안 저절로 뜨는 신청 팝업은 기다린다(기획 답 2026-12-31, `app/request_popups.dart`).
+  late final _openPopups = ref.read(openPopupsProvider);
+
   @override
   void initState() {
     super.initState();
+    _openPopups.enterChat(widget.room.partnerId);
     _openTranslate();
   }
 
@@ -115,6 +120,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _openPopups.leaveChat(widget.room.partnerId);
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();

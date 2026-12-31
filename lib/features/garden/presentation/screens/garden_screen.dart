@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,11 +16,13 @@ import '../../../../shared/widgets/confirm_dialog.dart';
 import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/feed_item.dart';
 import '../../../daily/presentation/screens/daily_intro_screen.dart';
+import '../../../postinfo/presentation/screens/profile_view_screen.dart';
 import '../../../profile/data/models/profile_catalog.dart';
 import '../../../store/presentation/screens/prime_screen.dart';
 import '../providers/garden_provider.dart';
 import '../widgets/comments_sheet.dart';
 import '../widgets/card_frame.dart';
+import '../widgets/card_intro.dart';
 import '../widgets/chat_request_flow.dart';
 import '../widgets/garden_art.dart';
 import '../widgets/photo_lock.dart';
@@ -419,7 +423,7 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
   int _page = 0;
   String? _pageOwner;
 
-  /// 넘길 수 있는 장수 — **잠긴 장도 센다**(2번째부터 흐린 안내 장이 된다).
+  /// 넘길 수 있는 장수 — **잠긴 장도 센다**(무료는 3번째부터 흐린 안내 장이 된다).
   int _pageCount(FeedItem item) => item.totalPhotos > item.photoUrls.length
       ? item.totalPhotos
       : item.photoUrls.length;
@@ -427,7 +431,7 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
   /// 사진 넘기기 — **사진 어디를 눌러도 다음 장**, 마지막 장 다음은 **처음 장**으로 돈다.
   ///
   /// 📌 사용자 결정 2026-11-15: 기획 4-1의 "우측 탭은 다음, 좌측 탭은 이전"을 바꿨다 — 좌우를 가려 누르기 번거롭다.
-  /// 이전 장으로 가는 길은 없다(한 바퀴 돌면 된다). 잠긴 장(2번째부터)도 똑같이 한 장으로 센다.
+  /// 이전 장으로 가는 길은 없다(한 바퀴 돌면 된다). 잠긴 장(3번째부터)도 똑같이 한 장으로 센다.
   /// 2026-10-04부터 팝업 없이 **카드에서 바로** 넘긴다.
   void _nextPage(FeedItem item) {
     final count = _pageCount(item);
@@ -483,8 +487,10 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
         if (mounted) _precache(item);
       });
     }
-    // 서버가 준 것보다 뒤의 장은 **잠긴 장**이다(무료 + 오늘 내 포스트 없음 → 메인 1장만 온다).
+    // 서버가 준 것보다 뒤의 장은 **잠긴 장**이다(무료 + 오늘 내 포스트 없음 → 앞 2장만 온다).
     final locked = _page >= photos.length;
+    // 메인 사진에는 자기소개, 나머지(잠긴 장도)와 소개를 안 쓴 사람은 관심사(기획서 261228 4-1).
+    final intro = _page == 0 ? CardIntro.textOf(item.intro) : null;
     final interestArts = [
       for (final code in item.interests) ?GardenArt.interestArt[code],
     ];
@@ -556,7 +562,7 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
                       ),
                     ),
 
-                    // 잠긴 장(2번째부터)이면 안내 + [새 사진 등록하기]. 이름·좋아요 줄은 그대로 위에 남는다.
+                    // 잠긴 장(3번째부터)이면 안내 + [새 사진 등록하기]. 이름·좋아요 줄은 그대로 위에 남는다.
                     if (locked && photos.isNotEmpty) const PhotoLockGuide(),
 
                     // 상단: 이름 · 국기 · PICK · ON · NEW (+ 아래 줄에 활동 지역)
@@ -664,7 +670,7 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
                       ),
                     ),
 
-                    // 하단: 한마디(또는 관심사) + 좋아요/댓글/메시지
+                    // 하단: 자기소개(메인 사진) 또는 관심사 + 좋아요/댓글/대화 신청
                     Positioned(
                       left: 20,
                       right: 20,
@@ -672,14 +678,28 @@ class _FeedPagerState extends ConsumerState<_FeedPager> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (intro != null)
+                            Padding(
+                              // 시안의 글은 아이콘 줄(왼쪽 20)보다 조금 안쪽에서 시작한다.
+                              padding: EdgeInsets.only(
+                                left: math.max(
+                                  0,
+                                  GardenArt.introLeft *
+                                          DesignCanvas.scaleOf(context) -
+                                      20,
+                                ),
+                              ),
+                              child: CardIntro(
+                                intro: intro,
+                                onDetail: () =>
+                                    showProfileView(context, item.userId),
+                                onTap: () => _nextPage(item),
+                              ),
+                            )
                           // 관심사 — **그림이 있는 것만** 보인다(기획 수정 2026-10-04).
                           // 그림이 온 건 아직 `영화` 한 장이라 대부분의 카드는 이 줄이 비어 있다.
                           // 그림이 오면 `GardenArt.interestArt`에 한 줄 넣으면 저절로 나타난다.
-                          //
-                          // 🚫 **자기소개는 카드에 띄우지 않는다**(기획 수정 2026-10-04 — 길어질 수 있게
-                          // 바뀌어서). 전에는 관심사가 없으면 그 자리에 소개를 썼다.
-                          // 소개는 [포스트 정보]에서 본다.
-                          if (interestArts.isNotEmpty) ...[
+                          else if (interestArts.isNotEmpty) ...[
                             Wrap(
                               spacing: 6,
                               runSpacing: 6,

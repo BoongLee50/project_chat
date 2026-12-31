@@ -7,7 +7,9 @@
      슬롯 = 메인이 맨 앞, 나머지는 order_idx 오름차순(기획서 261207 3-1 · 사용자 2026-12-07)
   3. 내 화면에는 9장이 다 오고, 나머지 7장은 `locked: true`
   4. 잠긴 사진은 TOP으로 세울 수 없다(`POST_PHOTO_LOCKED`) — 세우면 공개 범위가 옮겨 가 잠금이 풀린다
-  5. 유료를 다시 쓰면 잠금이 전부 풀린다(저장하지 않고 매번 계산하므로 따로 할 일이 없다)
+  5. **보는 사람**이 무료이고 오늘 내 사진이 없으면 남의 공개 사진 중 **앞 2장**만 온다(기획서 261228 4-1, 그전엔 1장)
+     — 공개분이 2장뿐인 무료 회원의 포스트는 잠긴 사진이 없다(의도한 것, 기획 답 12-31)
+  6. 유료를 다시 쓰면 잠금이 전부 풀린다(저장하지 않고 매번 계산하므로 따로 할 일이 없다)
 
 사진은 DB에 직접 넣는다(파일 없음). 다운로드 URL에 storage key가 실리므로 **어느 사진이 나갔는지**를
 key로 가려낸다. 끝나면 이 계정의 포스트·친구 관계·패스를 지운다(가든에 빈 사진 카드가 남지 않게).
@@ -81,6 +83,22 @@ def post_info_slots():
     return slots(body['photoUrls']), body['totalPhotos']
 
 
+def free_view():
+    """무료이고 오늘 내 사진이 없는 사람이 볼 때 — ([포스트 정보], 가든 카드) 각각 (사진 번호, 전체, 잠김)."""
+    st, info = call('GET', '/users/%s/post-info' % owner, tv)
+    assert st == 200, (st, info)
+    card, cursor = None, None
+    for _ in range(40):
+        sql("DELETE FROM feed_exposures WHERE user_id = '%s'" % viewer)
+        st, page = call('GET', '/feed?gender=FEMALE&country=KR' + ('&cursor=' + cursor if cursor else ''), tv)
+        assert st == 200, (st, page)
+        card = next((i for i in page['items'] if i['userId'] == owner), None)
+        cursor = page.get('nextCursor')
+        if card or not cursor:
+            break
+    return [d and (slots(d['photoUrls']), d['totalPhotos'], d['photoLocked']) for d in (info, card)]
+
+
 def friend_slots():
     st, body = call('GET', '/friends/%s/today-post' % fid, tv)
     assert st == 200, (st, body)
@@ -90,7 +108,7 @@ def friend_slots():
 # ── 준비: 유료로 9장(order 0~8), 메인은 가운데 4번 → 슬롯 [4, 0, 1, 2, 3, 5, 6, 7, 8] ──
 reset()
 album_pass(owner, True)
-album_pass(viewer, True)  # 보는 쪽 열람 제한(무료는 메인 1장)이 안 끼게
+album_pass(viewer, True)  # 보는 쪽 열람 제한(무료는 앞 2장)이 안 끼게
 sql("INSERT INTO posts (id, user_id, session_date, published_at, content_updated_at) "
     "VALUES ('%s','%s','%s', NOW(), NOW())" % (post_id, owner, day))
 for n in range(9):
@@ -109,6 +127,17 @@ check('잠금 0장', not any(p['locked'] for p in me['photos']))
 check('maxPhotos 9', me['maxPhotos'] == 9, me['maxPhotos'])
 s, total = post_info_slots()
 check('[포스트 정보] 9장 · 메인이 첫 장', len(s) == 9 and s[0] == 4 and total == 9, (s, total))
+
+print('\n[무료로 보기] 오늘 내 사진이 없으면 앞 2장, 3번째부터 잠김')
+album_pass(viewer, False)
+info, card = free_view()
+check('[포스트 정보] [4, 0] · 전체 9 · 잠김', info == ([4, 0], 9, True), info)
+check('가든 카드도 같다', card == ([4, 0], 9, True), card)
+album_pass(owner, False)
+info, card = free_view()
+check('무료 회원의 포스트(공개 2장) → 다 보이고 잠김 없음',
+      info == ([4, 0], 2, False) and card == ([4, 0], 2, False), (info, card))
+album_pass(viewer, True)
 
 print('\n[무료 전환] 앞 두 칸 [4, 0]만 공개')
 album_pass(owner, False)

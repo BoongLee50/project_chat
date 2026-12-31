@@ -182,8 +182,8 @@ public class DailyQuestionService {
 
     // ── 댓글은 공용을 그대로 쓴다 ──────────────────────────────
 
-    public List<CommentDto> comments(String answerId) {
-        return commentService.list(CommentTarget.DAILY_ANSWER, answerId);
+    public List<CommentDto> comments(String userId, String answerId) {
+        return commentService.list(CommentTarget.DAILY_ANSWER, answerId, userId);
     }
 
     @Transactional
@@ -265,7 +265,7 @@ public class DailyQuestionService {
     private List<DailyAnswerDto> toDtos(List<DailyAnswer> rows, String viewerId) {
         List<String> ids = rows.stream().map(DailyAnswer::getId).toList();
         Map<String, Integer> commentCounts =
-                commentService.countAll(CommentTarget.DAILY_ANSWER, ids);
+                commentService.countAll(CommentTarget.DAILY_ANSWER, ids, viewerId);
 
         int year = sessionTime.nowKst().getYear();
         Set<String> on = onlineStatus.among(rows.stream().map(DailyAnswer::getUserId).toList());

@@ -477,6 +477,9 @@ class L10nKo extends L10n {
   String get gardenChatIncomingAccept => '대화 수락';
 
   @override
+  String get gardenIntroDetail => '상세보기';
+
+  @override
   String gardenPhotoLockedTitle(int count) {
     return '사진 $count장이 더 있어요';
   }

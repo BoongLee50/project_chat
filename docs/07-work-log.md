@@ -455,6 +455,16 @@ adb shell cmd locale set-app-locales com.example.project_chat --locales ko-KR
 > 다음 "싱크용 문서" 요청은 **그 이후 작업부터** 정리하면 된다.
 
 
+### 2026-12-31 [가든] — 기획서 261228 4-1: 무료 2장 · 메인 자기소개 · 신청 팝업 둘은 채팅 뒤에 · 차단한 사람의 댓글 숨김
+
+- **무료 열람 1장 → 2장**: `app.garden.free-view-photos`. 가든과 [포스트 정보]가 `GardenService.viewablePhotos` 하나로 자른다. 앱은 서버가 준 장수로만 그려서 안내창이 저절로 3번째부터 뜬다.
+- **카드 글**: 새 조각 `card_intro.dart` — 메인에 자기소개 40자 + `...`(앱 글꼴의 `…`는 가운데에 떠서 점 셋) + 「상세보기 ›」 → [프로필 보기]. 나머지 사진은 관심사, 자기소개를 안 썼으면 메인도 관심사. **판단한 것**: 「상세보기」는 짧은 글에도 붙는다 · 글 쪽을 누르면 사진처럼 다음 장 · 줄바꿈은 한 칸으로.
+- **신청 팝업**: `app/chat_request_popup.dart` → **`request_popups.dart`**(`RequestPopupHost`). [친구 수락]도 앱 전체에(소켓 `FRIEND_REQ_INCOMING`, 창은 `/chat`의 `runIncomingFriendRequestFlow` 그대로 + 한마디까지 읽은 `info`). 채팅창은 열고 닫힐 때 `openPopups`에 상대를 적는다 → 채팅 중이면 기다리고, **지금 채팅 중인 상대의 친구 신청은 채팅창 몫**이라 여기서 버린다(두 번 안 뜸). **판단한 것**: "글 쓰는 중" = 입력칸에 커서가 있음 · 종류마다 마지막 하나, 둘 다면 대화 → 친구 · 앱 전체 팝업에서 수락해도 보던 화면에 그대로.
+- **댓글 `⋯`**: `PopupMenuButton` → `showMenuSheet`. 🚧 [대화 신청]은 그림이 없어 `Icons.mail_outline_rounded`로 자리만.
+- **차단·신고한 사이의 댓글 숨김**(사용자 "숨겨줘"): `CommentMapper.xml`의 `visibleToViewer` 한 곳 — 목록·수·답글 대상이 모두 보는 사람을 받는다. 숨긴 댓글 아래 답글도 숨고, 숨은 댓글에 답글은 404 `COMMENT_PARENT_NOT_FOUND`. 차단하면 댓글 창과 한마디 상세에서 **바로** 사라지고 뒤 카드의 숫자도 준다(`commentsProvider` 무효화 → `commentsCounted`). "답글은 하나" 때문에 엉뚱한 이유가 뜨는 경우는 없다 — 답글이 숨으려면 글 주인이 숨어야 하는데 그러면 글부터 안 보인다. 📌 한마디 [인기] 순서와 Engage 점수는 전처럼 모든 댓글로 센다(사람마다 순서가 달라지지 않게).
+- **남의 파일에서 고친 것**: `/chat` `chat_screen.dart`(열고 닫힘 적기) · `friend_request_flow.dart`(`info` 인자) · 공용 `moderation_provider.dart`(댓글 무효화) · `/word` `daily_detail_screen.dart`(댓글 쓴 사람을 차단하면 답을 다시 읽음). 📌 **`/word`에게**: 답글 `⋯`는 안 건드렸다. 📌 **`/talk`에게**: `received_request_screen.dart` 주석의 "메인 1장"·"2번째부터"가 낡았다(동작은 맞다).
+- 확인: 서버 시험 전체 · analyze 0 · 앱 시험 210(새 `garden_card_intro_test`·`comment_menu_test`, `request_popups_test`에 여섯) · 로컬 8080에서 댓글 숨김 **34**(새)·사진 잠금 19(무료 열람 더함)·댓글 한 번 17·내 포스트 댓글 5·사진 댓글 12·한마디 31·친구 49·신고차단 22·대화방 34·무료 신청 20·온라인 16·새 가든 13·차단 2쪽 4·앨범 32 · 에뮬+로컬 서버: (한) 자기소개 · 2장과 3번째 안내 · 댓글 시트 · 차단하면 3 → 1, (일) 카드 · 채팅 중 온 신청 둘이 나온 뒤 차례로 · 수락 완료 · 한마디 상세에서 차단. **눈으로 안 본 것**(자동 시험만): 글 쓰는 중 기다림 · 지금 채팅 중인 상대의 신청이 한 번만 뜨는 것 · 자기소개 없는 카드 · 실기기. AWS 배포·드라이브 빌드 안 함.
+
 ### 2026-12-31 [대화방] — 기획서 261228 6장: 두 목록 큰 사진 카드 · 안 읽음 > 온라인 > 최근 접속 · 20개씩 · 안 읽은 글만
 
 - **서버**(마이그레이션 없음): 순서는 `chat/service/ChatListRules` 한 곳. 두 목록 `?offset=&limit=` → `{items,total,newIds}`(친구와 같은 모양), `offset`이 없으면 **옛 APK용** 전체 배열. `unreadText` = 상대가 보낸 안 읽은 마지막 글(사진·음성만 왔으면 비어 N만 켜진다). 접속은 `OnlineStatus`만.

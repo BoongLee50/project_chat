@@ -37,6 +37,9 @@ public class GardenProperties {
     /** [NEW] — 가입 후 이 일수 안의 사용자 포스트에 붙인다(기획서 261207 4-1 "가입 후 7일 이내"). */
     private int newUserDays = 7;
 
+    /** 오늘 내 사진이 없는 무료 사용자가 볼 수 있는 상대 사진 수 — 메인부터(기획서 261228 4-1, 그전엔 1장). */
+    private int freeViewPhotos = 2;
+
     /** Recency Point — 기준 시각은 <b>공유 시각과 사진 갱신 시각 중 나중</b>이다. */
     public static class Recency {
         private int within1h = 30;
@@ -142,6 +145,8 @@ public class GardenProperties {
     public void setBoost(Boost v) { this.boost = v; }
     public int getExposureCooldownMinutes() { return exposureCooldownMinutes; }
     public void setExposureCooldownMinutes(int v) { this.exposureCooldownMinutes = v; }
+    public int getFreeViewPhotos() { return freeViewPhotos; }
+    public void setFreeViewPhotos(int v) { this.freeViewPhotos = v; }
     public int getSessionTtlMinutes() { return sessionTtlMinutes; }
     public void setSessionTtlMinutes(int v) { this.sessionTtlMinutes = v; }
 }

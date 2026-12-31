@@ -48,21 +48,24 @@ Future<bool> runFriendRequestFlow(
 ///
 /// 돌려주는 값: 수락했으면 `true`, 거절했으면 `false`,
 /// **답하지 않았거나**(바깥·뒤로 — 거절이 아니다) 실패했으면 `null`.
+///
+/// **방금 읽은** 상대 정보가 있으면 [info]로 넘긴다(없으면 [userId]로 새로 읽는다).
 Future<bool?> runIncomingFriendRequestFlow(
   BuildContext context, {
   required String userId,
   required String friendshipId,
+  PostInfo? info,
 }) async {
   final l10n = L10n.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final navigator = Navigator.of(context);
 
   // 상대의 한마디는 방금 생겼다 — [프로필 보기]가 열려 있어 들고 있던 옛 정보를 쓰면 빈칸이 된다.
-  container.invalidate(postInfoProvider(userId));
-  final info = await _load(container, navigator, l10n, userId);
-  if (info == null || !context.mounted) return null;
+  if (info == null) container.invalidate(postInfoProvider(userId));
+  final target = info ?? await _load(container, navigator, l10n, userId);
+  if (target == null || !context.mounted) return null;
 
-  final accept = await showIncomingFriendRequestDialog(context, info: info);
+  final accept = await showIncomingFriendRequestDialog(context, info: target);
   if (accept == null) return null;
 
   final actions = container.read(friendActionsProvider);

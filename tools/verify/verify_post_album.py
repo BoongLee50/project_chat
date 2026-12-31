@@ -79,7 +79,7 @@ def save(items, tok=None):
 # ── 준비: 유료, 사진 0·1·2(order 0·1·2), 공개 안 됨 ──
 reset()
 album_pass(owner, True)
-album_pass(viewer, True)  # 보는 쪽 열람 제한(무료는 메인 1장)이 안 끼게
+album_pass(viewer, True)  # 보는 쪽 열람 제한(무료는 앞 2장)이 안 끼게
 sql("INSERT INTO posts (id, user_id, session_date, content_updated_at) VALUES ('%s','%s','%s', NOW())"
     % (post_id, owner, day))
 add_rows([0, 1, 2])

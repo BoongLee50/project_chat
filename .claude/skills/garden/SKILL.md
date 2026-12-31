@@ -23,7 +23,7 @@ disable-model-invocation: true
 | 클라 | `lib/features/garden/`(피드 `garden_screen.dart` · 댓글 `comments_sheet.dart` · `garden_art.dart`) |
 | 서버 | `server/.../garden/`(+`translate/`) · `comment/`(🏮 달빛 한마디 댓글과 공용 — `CommentTarget.DAILY_ANSWER`) |
 | 공용 | 🏮 **댓글 창 `comments_sheet.dart`는 달빛 한마디 상세도 쓴다** — 고치면 `/word` 화면도 바뀐다 · 4-3 대화 신청 창 `chat/.../chat_request_dialog.dart`(대화방과 공용) · [포스트 정보] `postinfo/` |
-| 검증 | `tools/verify/verify_feed_block_page2.py` · `verify_moderation.py` |
+| 검증 | `tools/verify/verify_feed_block_page2.py` · `verify_moderation.py` · `verify_comment_hidden.py` · `verify_post_lock.py`(무료 열람 장수) |
 | 문서 | `01` garden·comment API · `02` · `08` §0-1(#2~6·#10)·§0-2(관심사) · `09` §4-1(봇) · `13` |
 
 ## 이미 정해진 것
@@ -34,14 +34,16 @@ disable-model-invocation: true
 - 🚨 **사진 0장 포스트는 후보에서 뺀다** — `EXISTS (post_photos)`가 `selectFeedCandidates`와 `selectCandidatesByIds` **두 쿼리 모두**에 있어야 한다
 - 🚨 **차단은 캐시된 순서에도 먹어야 한다** — 순서는 진입 때 한 번 정하고 스크롤은 `selectCandidatesByIds`를 타므로
   거기서도 걸러야 한다. **첫 페이지만 보는 검사로는 못 잡는다**(`verify_feed_block_page2.py`)
-- 열람 제한(무료는 메인 1장)은 **서버가** 건다 — [포스트 정보]도 같은 판정 `canViewAllPhotos` 하나
+- 열람 제한(무료는 **앞 2장**, 기획서 261228)은 **서버가** 건다 — [포스트 정보]도 같은 함수 `GardenService.viewablePhotos` 하나. 무료 회원 포스트에 잠긴 장이 없는 것은 의도한 것
 - 필터 칩 `_kor`/`_jap`은 **UI 언어가 아니라 고른 나라**다(언어별 그림과 헷갈리지 말 것)
-- 🆕 **사진은 어디를 눌러도 다음 장, 마지막 다음은 1**(사용자 결정 2026-11-15 — 기획 4-1의 좌=이전/우=다음을 바꿈). 잠긴 장(무료+오늘 포스트 없음 → **2번째부터**, 기획대로)도 한 장으로 센다.
+- 🆕 **사진은 어디를 눌러도 다음 장, 마지막 다음은 1**(사용자 결정 2026-11-15 — 기획 4-1의 좌=이전/우=다음을 바꿈). 잠긴 장(무료+오늘 포스트 없음 → **3번째부터**, 261228)도 한 장으로 센다.
   카드 `1/9` 표기는 **포스트 카드와 같은 크기·자리**(`GardenArt.pageCountAt` = `PostArt.countAt` · 64) — 한쪽을 바꾸면 함께
 - **접속 중 `● ON` 그림은 이름 줄(국기·PICK 뒤)**(사용자 결정 2026-12-07) — 12-01 시안은 카드 오른쪽 위지만 그 자리는 `1/9`다. `NEW`는 그 뒤(2026-12-10)
-- 🆕 **[ON] = 지금 접속 중 또는 `last_seen_at` 최근 2시간 · [NEW] = 가입 7일 이내**(기획서 261207 4-1, 서버 `activeRecently`·`isNewUser`) — Online Point도 ON과 같은 판정. 확인은 `verify_garden_on_new.py`
+- 🆕 **[ON] = 지금 접속 중 또는 `last_seen_at` 최근 1시간 · [NEW] = 가입 7일 이내**(기획서 261207 4-1, 서버 `activeRecently`·`isNewUser`) — Online Point도 ON과 같은 판정. 확인은 `verify_garden_on_new.py`
 - 🆕 대화 신청은 **`runChatRequestFlow` 한 길**(가든·댓글·한마디·[프로필 보기]·[포스트 정보], 2026-12-17) — 화면마다 따로 짜지 말 것. 보낸 뒤는 **[발송 확인] 팝업**(261215 시안) · 무료 소진 [MSG NUM2]는 **안내 팝업**(`ConfirmDialog.notice`, 12-24)
-- 🆕 **[대화 요청 수락] 팝업**은 `lib/app/chat_request_popup.dart`(주메뉴 껍데기에 하나) — 앱이 떠 있으면 어디서든, 다른 팝업을 쓰는 중이면 닫힌 뒤, 여럿이면 마지막 하나만. ✅ **채팅·글 쓰는 중에도 띄운다**(기획 확정 12-24)
+- 🆕 **[대화 요청 수락]·[친구 수락] 팝업**은 `lib/app/request_popups.dart`(주메뉴 껍데기에 하나) — 앱이 떠 있으면 어디서든. **채팅 중·글 쓰는 중**(입력칸에 커서)·다른 팝업을 쓰는 중이면 끝난 뒤, 종류마다 마지막 하나, 둘 다면 대화 → 친구 차례로(기획 답 12-31 — 12-24의 "채팅 중에도"를 뒤집음). 지금 채팅 중인 상대의 친구 신청은 채팅창 몫(`openPopups.chats`)
+- 🆕 카드 글 자리: **메인 = 자기소개**(`card_intro.dart`, 40자 + `...` + 「상세보기 ›」) · 나머지 = 관심사, 자기소개가 없으면 메인도 관심사(261228)
+- 🆕 **차단·신고한 사이의 댓글은 숨긴다**(사용자 12-31, `CommentMapper.xml` `visibleToViewer`, 한마디 공통) — 댓글을 읽는 새 길을 만들면 **보는 사람을 꼭 넘길 것**
 - 🆕 댓글은 **글이나 사진 중 하나만** 있으면 등록(12-24, 서버 `CommentService.add` — 한마디와 공용) → 글 없는 댓글은 글 줄을 두지 말 것. 얼굴은 `PersonFace`
 - 댓글창·팝업이 떠 있는 동안에는 **피드를 다시 읽지 않는다**(`garden_screen.dart` `onStale`) — 사진을 고르고 오면 뒤 카드가 바뀌던 것
 - 대화 신청 한마디 **100자, 코드포인트로 센다** — Flutter `maxLength` 금지(`request_message_input.dart`)

@@ -74,8 +74,9 @@ public class DailyQuestionController {
     // ── 댓글은 포스트와 같은 규칙을 쓴다(3단계·50자·이미지 1장) ──
 
     @GetMapping("/daily-question/answers/{answerId}/comments")
-    public List<CommentDto> comments(@PathVariable String answerId) {
-        return service.comments(answerId);
+    public List<CommentDto> comments(@CurrentUserId String userId,
+                                     @PathVariable String answerId) {
+        return service.comments(userId, answerId);
     }
 
     @PostMapping("/daily-question/answers/{answerId}/comments")

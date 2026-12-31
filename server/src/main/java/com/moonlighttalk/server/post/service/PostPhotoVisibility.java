@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  *
  * <p>🚨 남에게 사진을 내주는 곳(달빛가든 카드 · [포스트 정보] · 친구 포스트)은
  * <b>반드시 {@link #publicKeys}를 거친다.</b> 잠긴 사진의 URL은 응답에 아예 담기지 않아야 한다(함정 #18).
- * 보는 사람 쪽 열람 제한("무료는 상대 메인 1장만")은 그 위에 얹힌다.
+ * 보는 사람 쪽 열람 제한("무료는 상대 앞 2장만")은 그 위에 얹힌다.
  */
 @Component
 public class PostPhotoVisibility {

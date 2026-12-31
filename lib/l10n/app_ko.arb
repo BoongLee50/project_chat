@@ -257,6 +257,7 @@
     }
   },
   "gardenChatIncomingAccept": "대화 수락",
+  "gardenIntroDetail": "상세보기",
   "gardenPhotoLockedTitle": "사진 {count}장이 더 있어요",
   "@gardenPhotoLockedTitle": {
     "placeholders": {

@@ -119,16 +119,19 @@ class FeedController extends AsyncNotifier<List<FeedItem>>
     }
   }
 
-  /// 댓글(답글 포함)을 하나 달았다 — 그 카드의 댓글 수를 올린다.
+  /// 댓글창이 목록을 (다시) 읽었다 — 그 카드의 댓글 수를 **지금 보이는 만큼**으로 맞춘다.
   ///
-  /// 서버도 댓글·답글마다 `post_stats.comments`를 1 올리므로(`GardenService.addComment`)
-  /// 다시 읽지 않고 같은 셈을 여기서 한다. 전에는 이게 없어서 **창을 닫아도 숫자가 그대로**였다.
-  void commentAdded(String userId) {
+  /// 내가 달아서 늘 수도, 댓글 쓴 사람을 차단해 줄 수도 있다. 서버의 카드 개수도 같은 셈이다
+  /// (`CommentService.count` — 나에게 보이는 것만).
+  void commentsCounted(String userId, int count) {
     final current = state.valueOrNull;
-    if (current == null) return;
+    if (current == null ||
+        !current.any((e) => e.userId == userId && e.comments != count)) {
+      return;
+    }
     state = AsyncValue.data([
       for (final e in current)
-        if (e.userId == userId) e.copyWith(comments: e.comments + 1) else e,
+        if (e.userId == userId) e.copyWith(comments: count) else e,
     ]);
   }
 

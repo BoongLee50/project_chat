@@ -36,7 +36,7 @@ class PostInfo {
   final bool online;
   final bool premium;
 
-  /// 실제로 볼 수 있는 사진. **열람 제한이 걸리면 메인 1장만 온다**(서버가 자른다).
+  /// 실제로 볼 수 있는 사진. **열람 제한이 걸리면 앞 2장(메인 포함)만 온다**(서버가 자른다).
   final List<String> photoUrls;
   final bool photoLocked;
 

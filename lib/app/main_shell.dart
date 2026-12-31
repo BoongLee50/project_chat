@@ -11,7 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../shared/widgets/confirm_dialog.dart';
 import '../shared/widgets/main_bottom_nav.dart';
 import 'chat_request_mark.dart';
-import 'chat_request_popup.dart';
+import 'request_popups.dart';
 import 'friend_request_mark.dart';
 
 /// 지금 보이는 탭 번호.
@@ -112,8 +112,8 @@ class _MainShellState extends ConsumerState<MainShell> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack();
       },
-      // 앱을 쓰는 중에 대화 신청이 오면 [대화 요청 수락] 팝업을 띄운다(기획서 261215 4-3).
-      child: ChatRequestPopupHost(
+      // 앱을 쓰는 중에 대화·친구 신청이 오면 수락 팝업을 띄운다(기획서 261228 4-3 · 5-1).
+      child: RequestPopupHost(
         child: Scaffold(
           body: SafeArea(
             // 주메뉴가 있으면 아래 여백은 주메뉴 쪽 SafeArea가 맡는다.

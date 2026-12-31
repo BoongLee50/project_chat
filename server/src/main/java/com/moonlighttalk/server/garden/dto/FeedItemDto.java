@@ -8,7 +8,7 @@ import java.util.List;
  * @param online      [ON] — 지금 접속 중이거나 최근 2시간 안에 활동했다(기획서 261207 4-1)
  * @param pick        부스팅(PICK) 마크 표시 대상 여부. <b>Plan_3에서 점수 가점은 아니다</b> —
  *                    부스트는 별도 풀로 섞이므로 이 값은 표시용이다
- * @param photoUrls   실제로 볼 수 있는 사진. <b>열람 제한이 걸리면 메인 1장만 담긴다</b>
+ * @param photoUrls   실제로 볼 수 있는 사진. <b>열람 제한이 걸리면 앞 2장(메인 포함)만 담긴다</b>
  * @param photoLocked 나머지 사진이 잠겨 있는가(오늘 내 포스트를 공유하지 않은 무료 사용자)
  * @param totalPhotos 원래 몇 장인지. 잠겨 있어도 "더 있다"를 보여줘야 안내가 말이 된다
  * @param likedByMe   내가 이미 좋아요를 눌렀는가. <b>하루 한 번</b>이라 눌린 상태를 보여준다

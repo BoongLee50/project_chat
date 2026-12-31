@@ -164,12 +164,11 @@ public class PostInfoService {
 
         // 주인이 무료로 돌아와 잠근 사진은 여기서 이미 빠진다(기획서 261011 3-1).
         List<String> keys = postPhotoVisibility.publicKeys(postId);
-        boolean locked = !gardenService.canViewAllPhotos(userId) && keys.size() > 1;
-        // 메인이 첫 장이므로(②단계) 앞에서 1장만 자르면 그게 곧 "메인 사진 1장"이다.
-        List<String> visible = locked ? keys.subList(0, 1) : keys;
+        List<String> visible =
+                gardenService.viewablePhotos(keys, gardenService.canViewAllPhotos(userId));
         return new Photos(
                 visible.stream().map(fileStorageService::issueDownloadUrl).toList(),
-                locked, keys.size(), true);
+                visible.size() < keys.size(), keys.size(), true);
     }
 
     private record Photos(List<String> urls, boolean locked, int total, boolean fromPost) {
