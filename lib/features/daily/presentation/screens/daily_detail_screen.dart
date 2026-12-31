@@ -314,7 +314,6 @@ class _DailyDetailScreenState extends ConsumerState<DailyDetailScreen> {
 
   /// 답글 `•••` — 아래에서 올라오는 메뉴(사용자 2026-12-31). 줄·글·아이콘은 가든 `comments_sheet.dart`와 한 벌이다.
   Future<void> _onMenu(Comment comment) async {
-    FocusScope.of(context).unfocus(); // 자판이 메뉴를 밀어 올리지 않게(함정 #88)
     final l10n = L10n.of(context);
     final action = await showMenuSheet(context, [
       MenuSheetItem(

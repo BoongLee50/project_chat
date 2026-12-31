@@ -36,7 +36,7 @@ class ProfilePreviewData {
   /// KR | JP
   final String? country;
 
-  /// 사진 오른쪽 위 `● ON` — 가든 카드와 같은 규칙(지금 접속 중이거나 최근 2시간, 기획서 261207 4-1).
+  /// 사진 오른쪽 위 `● ON` — 가든 카드와 같은 규칙(지금 접속 중이거나 최근 1시간, 기획서 261207 4-1).
   /// 내 미리보기는 지금 앱을 쓰고 있으니 늘 켠다.
   final bool online;
 

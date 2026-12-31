@@ -132,6 +132,7 @@ class _ReceivedRequestScreenState extends ConsumerState<ReceivedRequestScreen> {
             roomId: roomId,
             type: 'MATCH',
             partnerId: r.fromUserId,
+            partnerGender: r.partnerGender,
             partnerNickname: r.partnerNickname,
             partnerAge: r.partnerAge,
             partnerCountry: r.partnerCountry,
@@ -360,7 +361,7 @@ class _PhotoCard extends StatelessWidget {
     final total = info?.totalPhotos ?? photos.length;
     final showPage = (info?.hasTodayPost ?? false) && total > 0;
     // 넘길 수 있는 장수 — **잠긴 장도 센다**(달빛가든 카드와 같은 규칙, 기획 4-1).
-    // 서버는 열람 제한이 걸리면 메인 1장만 주고 `totalPhotos`로 원래 장수를 알린다.
+    // 서버는 열람 제한이 걸리면 앞 2장만 주고 `totalPhotos`로 원래 장수를 알린다.
     final pageCount = math.max(total, photos.length);
 
     final age = info?.age ?? request.partnerAge;
@@ -422,7 +423,7 @@ class _PhotoCard extends StatelessWidget {
                 ),
               ),
             ),
-          // 잠긴 장(2번째부터, 오늘 내 포스트가 없을 때)이면 안내 + [새 사진 등록하기].
+          // 잠긴 장(3번째부터, 오늘 내 포스트가 없을 때)이면 안내 + [새 사진 등록하기].
           if (page >= photos.length && photos.isNotEmpty)
             const PopupLockGuide(),
           // 글자는 손가락을 받지 않는다 — 사진 넘기는 탭이 그대로 지나간다.

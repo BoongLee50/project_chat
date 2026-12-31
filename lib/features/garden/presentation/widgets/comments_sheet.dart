@@ -49,6 +49,7 @@ Future<void> showCommentsSheet(
     context: context,
     backgroundColor: _Palette.sheet,
     isScrollControlled: true,
+    useSafeArea: true, // 자판이 뜨면 창이 상태바 밑까지 올라가 [X]가 안 눌렸다(12-31)
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -338,7 +339,6 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
 
   /// 댓글의 `⋯` — 화면 아래에서 올라온다(사용자 2026-12-31).
   Future<void> _onMenu(Comment comment) async {
-    FocusScope.of(context).unfocus(); // 자판이 메뉴를 밀어 올리지 않게(함정 #88)
     final l10n = L10n.of(context);
     final action = await showMenuSheet(context, [
       MenuSheetItem(

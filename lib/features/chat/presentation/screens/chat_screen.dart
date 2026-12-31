@@ -326,7 +326,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   /// [⋯] — 순서는 기획서 5장: 보기 → 신고 → 차단 → 친구 → 나가기.
   Future<void> _openManage() async {
-    FocusScope.of(context).unfocus(); // 자판이 메뉴를 밀어 올리지 않게(함정 #88)
     final l10n = L10n.of(context);
     final choice = await showMenuSheet(context, [
       MenuSheetItem(

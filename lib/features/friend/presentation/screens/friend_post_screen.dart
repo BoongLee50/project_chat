@@ -96,6 +96,7 @@ class _FriendPostScreenState extends ConsumerState<FriendPostScreen> {
             roomId: roomId!,
             type: 'FRIEND',
             partnerId: _friend.userId,
+            partnerGender: _friend.gender,
             partnerNickname: _friend.nickname,
             partnerAge: _friend.age,
             partnerCountry: _friend.country,

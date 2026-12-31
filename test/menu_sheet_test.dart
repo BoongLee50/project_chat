@@ -10,7 +10,11 @@ void main() {
     MenuSheetItem('report', '신고하기', art: MenuArt.report),
     MenuSheetItem('block', '차단하기', art: MenuArt.block),
     MenuSheetItem('unfriend', '친구 해제', art: MenuArt.unfriend),
-    MenuSheetItem('leave', '아주 길어서 한 줄에 다 들어가지 않는 메뉴 이름 하나', icon: Icons.logout),
+    MenuSheetItem(
+      'leave',
+      '아주 길어서 한 줄에 다 들어가지 않는 메뉴 이름 하나',
+      icon: Icons.logout,
+    ),
   ];
 
   Future<BuildContext> open(WidgetTester tester, Size size) async {
@@ -72,5 +76,31 @@ void main() {
     await tester.fling(find.byType(BottomSheet), const Offset(0, 900), 3000);
     await tester.pumpAndSettle();
     expect(await choice, isNull);
+  });
+
+  testWidgets('글을 쓰다 메뉴를 열고 닫아도 자판이 다시 뜨지 않는다', (tester) async {
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              ctx = c;
+              return const TextField();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    showMenuSheet(ctx, items);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    await tester.tap(find.text('프로필 보기'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 }

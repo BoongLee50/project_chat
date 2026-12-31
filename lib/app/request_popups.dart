@@ -182,6 +182,7 @@ class _RequestPopupHostState extends ConsumerState<RequestPopupHost>
               roomId: roomId,
               type: 'MATCH',
               partnerId: request.fromUserId,
+              partnerGender: request.partnerGender,
               partnerNickname: request.partnerNickname,
               partnerAge: request.partnerAge,
               partnerCountry: request.partnerCountry,

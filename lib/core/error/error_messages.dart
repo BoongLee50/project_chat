@@ -29,12 +29,11 @@ String errorMessage(L10n l10n, ApiException e) {
     'POST_PHOTO_REQUIRED' => l10n.errorPostPhotoRequired,
     'POST_PHOTO_NOT_FOUND' => l10n.errorPostPhotoNotFound,
     'POST_PHOTO_NOT_MINE' => l10n.errorPostPhotoNotMine,
-    // 장수·횟수는 설정값이라 언제든 바뀐다 — 서버가 field에 실어 보내고 ARB가 조립한다
-    // (`COMMENT_TOO_LONG`과 같은 방식). 문구에 숫자를 굳히면 설정만 바꿔도 거짓말이 된다.
-    'POST_PHOTO_LIMIT' => l10n.errorPostPhotoLimit(_count(e)),
+    // 문구는 기획서 261228 3장 그대로 — 숫자를 말하지 않는다.
+    'POST_PHOTO_LIMIT' => l10n.errorPostPhotoLimit,
     'POST_PHOTO_LOCKED' => l10n.errorPostPhotoLocked,
-    'POST_REPLACE_LIMIT' => l10n.errorPostReplaceLimit(_count(e)),
-    'POST_REPLACE_FREE_LIMIT' => l10n.errorPostReplaceFreeLimit(_count(e)),
+    'POST_REPLACE_LIMIT' ||
+    'POST_REPLACE_FREE_LIMIT' => l10n.errorPostReplaceLimit,
     'POST_NOT_PUBLISHED_TODAY' => l10n.errorPostNotPublishedToday,
 
     // ── garden ───────────────────────────────────────
@@ -65,12 +64,10 @@ String errorMessage(L10n l10n, ApiException e) {
 
     // ── chat ─────────────────────────────────────────
     'CHAT_SELF' => l10n.errorChatSelf,
-    'CHAT_TARGET_BLOCKED' => l10n.errorChatTargetBlocked,
+    // 기획서 261228 4-3-1 [MSG NUM1] — 차단·신고와 거절 1일을 **같은 말로** 막는다(거절당했다고 알리지 않는다).
+    'CHAT_TARGET_BLOCKED' ||
+    'CHAT_REQUEST_REJECTED_COOLDOWN' => l10n.errorChatTargetBlocked,
     'CHAT_REQUEST_PENDING' => l10n.errorChatRequestPending,
-    // 차단 시간은 설정값(app.chat.rejection-cooldown-hours)이라 서버가 field로 싣는다.
-    'CHAT_REQUEST_REJECTED_COOLDOWN' => l10n.errorChatRequestRejectedCooldown(
-      _count(e),
-    ),
     // 기획서 261215 4-3 [MSG NUM2] — 하루 무료 3회를 다 썼다(루나로 더 보내는 길은 없어졌다).
     'CHAT_REQUEST_FREE_EXHAUSTED' => l10n.errorChatRequestFreeExhausted,
     'CHAT_REQUEST_NOT_FOUND' => l10n.errorChatRequestNotFound,

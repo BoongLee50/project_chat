@@ -43,7 +43,12 @@ class MenuSheetItem<T> {
 Future<T?> showMenuSheet<T>(
   BuildContext context,
   List<MenuSheetItem<T>> items,
-) => showPopupSheet<T>(context, (_) => _MenuSheet<T>(items: items));
+) {
+  // 자판이 메뉴를 밀어 올리지 않게(함정 #88). `FocusScope.of(context).unfocus()`는 글 칸을 기억해 두어서
+  // 메뉴에서 연 화면을 닫고 돌아오면 자판이 저절로 다시 뜬다 — 글 칸 자신을 놓는다.
+  FocusManager.instance.primaryFocus?.unfocus();
+  return showPopupSheet<T>(context, (_) => _MenuSheet<T>(items: items));
+}
 
 class _MenuSheet<T> extends StatelessWidget {
   const _MenuSheet({required this.items});

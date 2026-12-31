@@ -1407,22 +1407,14 @@ class L10nJa extends L10n {
   String get errorPostPhotoNotMine => '自分の写真のみ削除できます。';
 
   @override
-  String errorPostPhotoLimit(int count) {
-    return '写真は最大$count枚まで登録できます。先に既存の写真を削除してください。';
-  }
+  String get errorPostPhotoLimit =>
+      '登録できるポスト写真の枚数を超えました。\n先に既存の写真を削除してから登録してください。';
 
   @override
   String get errorPostPhotoLocked => 'ロックされた写真です。ポストアルバムパスを利用すると再び使えます。';
 
   @override
-  String errorPostReplaceLimit(int count) {
-    return '今日の写真の入れ替え回数（$count回）をすべて使いました。明日またご利用ください。';
-  }
-
-  @override
-  String errorPostReplaceFreeLimit(int count) {
-    return '写真は1日$count回まで入れ替えできます。明日またご利用ください。';
-  }
+  String get errorPostReplaceLimit => '今日の写真の入れ替え回数をすべて使いました。';
 
   @override
   String get errorPostNotPublishedToday => '今日登録されたポストがありません。';
@@ -1490,7 +1482,7 @@ class L10nJa extends L10n {
   String get errorChatSelf => '自分自身には会話を申し込めません。';
 
   @override
-  String get errorChatTargetBlocked => '今はこのユーザーに会話を申し込めません。';
+  String get errorChatTargetBlocked => '現在、このユーザーに会話を申し込むことはできません。';
 
   @override
   String get errorChatRequestPending => 'すでに会話を申し込んでいます。相手の返事をお待ちください。';
@@ -1498,11 +1490,6 @@ class L10nJa extends L10n {
   @override
   String get errorChatRequestFreeExhausted =>
       '今日の無料会話リクエストをすべて使いました。プライムメンバーシップ会員は会話リクエストを制限なく自由にご利用いただけます。';
-
-  @override
-  String errorChatRequestRejectedCooldown(int hours) {
-    return '断られた相手です。$hours時間後にもう一度リクエストできます。';
-  }
 
   @override
   String get errorChatRequestNotFound => '申し込みが見つかりません。';
