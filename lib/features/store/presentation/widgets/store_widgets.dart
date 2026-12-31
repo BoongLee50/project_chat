@@ -90,6 +90,7 @@ class ShopCanvas extends StatelessWidget {
         }
 
         return Stack(
+          fit: StackFit.expand, // 짧은 화면에서 줄어도 가운데에 — 없으면 왼쪽으로 쏠린다.
           children: [
             if (background != null)
               Positioned.fill(
@@ -223,53 +224,40 @@ class ShopConfirmButton extends StatelessWidget {
   }
 }
 
-/// 상점 팝업 — 그림 틀([frame], 982폭)을 화면 가운데 그리고, 안은 **시안 화면 좌표**로 놓는다.
+/// 상점 팝업의 내용 — [showShopPopup]의 흰 시트 위에 **시안 화면 좌표**로 놓는다.
 ///
-/// 시안 좌표는 화면 기준이라 틀의 왼쪽 위([origin])를 빼서 쓴다 — 호출부는 `*좌표값.png` 숫자를 그대로 적는다.
-/// 틀이 화면보다 길면(짧은 폰) 높이에 맞춰 줄인다.
+/// 시안은 흰 카드(폭 982)가 화면 가운데지만, 팝업은 **전부 아래에서 올라온다**(사용자 2026-12-31).
+/// 카드 그림은 무늬 없는 흰 판이라 시트가 대신하고, 안의 자리·크기는 시안 그대로다.
+/// 화면이 낮으면 [PopupCanvas]가 통째로 줄인다(스크롤 없음).
 class ShopPopup extends StatelessWidget {
   const ShopPopup({
     super.key,
-    required this.frame,
-    required this.size,
-    required this.origin,
+    required this.top,
+    required this.bottom,
     required this.children,
   });
 
-  final String frame;
-  final Size size;
-  final Offset origin;
+  /// 시안에서 카드 윗변과 맨 아래 버튼의 아랫변(`*좌표값.png`의 y). 그 아래 여백은 [PopupCanvas]가 붙인다.
+  final double top;
+  final double bottom;
 
-  /// (시안 x, 시안 y) → 틀 안 위치로 바꿔 주는 함수를 받아 아이들을 만든다.
+  /// (시안 x, 시안 y) → 판 안 위치로 바꿔 주는 함수를 받아 아이들을 만든다.
   final List<Widget> Function(double Function(double) x, double Function(double) y)
   children;
 
+  static const double _left = (DesignCanvas.width - PopupCanvas.width) / 2;
+
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final byWidth = mq.size.width / DesignCanvas.width;
-    final byHeight = (mq.size.height - mq.padding.vertical - 24) / size.height;
-    final s = math.min(byWidth, byHeight);
-
-    return Center(
-      child: MediaQuery.withNoTextScaling(
-        child: SizedBox(
-          width: size.width * s,
-          height: size.height * s,
-          child: FittedBox(
-            child: SizedBox(
-              width: size.width,
-              height: size.height,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Stack(
-                  children: [
-                    ArtImage(frame, width: size.width, height: size.height, scale: 1),
-                    ...children((v) => v - origin.dx, (v) => v - origin.dy),
-                  ],
-                ),
-              ),
-            ),
+    final height = bottom - top;
+    return MediaQuery.withNoTextScaling(
+      child: PopupCanvas(
+        height: height,
+        child: FittedBox(
+          child: SizedBox(
+            width: PopupCanvas.width,
+            height: height,
+            child: Stack(children: children((v) => v - _left, (v) => v - top)),
           ),
         ),
       ),
@@ -277,13 +265,9 @@ class ShopPopup extends StatelessWidget {
   }
 }
 
-/// 팝업을 띄운다(어두운 바깥 · 바깥을 누르면 닫힘).
+/// 상점 팝업을 띄운다 — 다른 팝업과 같은 시트([showPopupSheet]). 바깥 누름·끌어내림·뒤로 가기는 `null`.
 Future<T?> showShopPopup<T>(BuildContext context, WidgetBuilder builder) =>
-    showDialog<T>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.4),
-      builder: builder,
-    );
+    showPopupSheet<T>(context, builder);
 
 /// 혜택 줄 틀 — 체크 · 굵은 제목 · 두 줄 설명. 틀 그림은 호출부가 깔고 이건 **글만** 세로 가운데에 둔다.
 ///

@@ -48,3 +48,4 @@ disable-model-invocation: true
 - 혜택이 걸린 기능의 **판정은 각 콘텐츠 서버 코드에 흩어져 있다**(열람 제한 `GardenService.canViewAllPhotos` · 번역 무제한 · 음성 무료 횟수 등) —
   혜택을 바꾸면 그 판정을 가진 세션에 알릴 것
 - 광고 제거는 **광고 자체가 아직 없다**
+- 🪟 상점 팝업도 **전부 아래에서 올라온다**(사용자 2026-12-31) — `showShopPopup` + `ShopPopup(top, bottom)`. 시안이 가운데 카드여도 자리만 시안 좌표로 옮기고 카드 그림은 쓰지 않는다

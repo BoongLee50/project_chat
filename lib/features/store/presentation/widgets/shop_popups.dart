@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/popup_parts.dart';
 import '../../data/models/store_models.dart';
 import '../providers/store_provider.dart';
 import 'store_widgets.dart';
 
 /// 상품 구매 완료 팝업(시안 `상품별 구매 확인 팝업/{포스트 부스트·포스트 앨범·자동 번역} 구매 확인`).
-/// [보유 상품 확인] → true(관리 화면으로), [나가기]·바깥 → false.
+/// [보유 상품 확인] → true(관리 화면으로), [나가기] → false, 바깥·끌어내림·뒤로 → null.
 Future<bool?> showItemPurchasedPopup(BuildContext context, ShopProduct product) =>
     showShopPopup<bool>(context, (_) => _ItemPurchased(product: product));
 
@@ -18,7 +19,7 @@ Future<bool?> showPrimePurchasedPopup(BuildContext context, PrimePlan plan) =>
 
 /// 부스트 사용 확인(기획서 261111 10-2 — "포스트 부스트 1개를 사용합니다…" → [확인]이면 사용).
 ///
-/// ⚠️ 이 팝업은 **시안이 없다** — 프라임 해지 팝업의 틀·느낌표를 빌리고, 버튼은 그림이 있는
+/// ⚠️ 이 팝업은 **시안이 없다** — 프라임 해지 팝업의 자리·느낌표를 빌리고, 버튼은 그림이 있는
 /// [사용하기 (1개)] · [아니요]로 둔다(`확인` 그림이 없다, 10 §0-7).
 Future<bool?> showBoostUseConfirm(BuildContext context) =>
     showShopPopup<bool>(context, (_) => const _BoostUseConfirm());
@@ -42,9 +43,9 @@ const _headStyle = TextStyle(
   height: 1,
 );
 
-/// 팝업 가운데 정렬 그림(틀 폭 982 기준).
+/// 팝업 가운데 정렬 그림.
 Widget _centered(String asset, Size size, double top) => Positioned(
-  left: (982 - size.width) / 2,
+  left: (PopupCanvas.width - size.width) / 2,
   top: top,
   child: ArtImage(asset, width: size.width, height: size.height, scale: 1),
 );
@@ -62,6 +63,28 @@ Widget _button(String asset, double left, double top, VoidCallback onTap) => Pos
   child: ShopArtButton(asset: asset, width: 808, height: 139, onTap: onTap),
 );
 
+/// 상품 이름 칸(시안 x 88~994)의 아이콘 + 이름. 이름이 길면(일본어 프라임) 칸 안에서 줄어든다.
+Widget _nameRow(double left, double top, String icon, Size iconSize, String name) =>
+    Positioned(
+      left: left,
+      top: top,
+      width: 962 - 184,
+      height: 166,
+      child: Row(
+        children: [
+          ArtImage(icon, width: iconSize.width, height: iconSize.height, scale: 1),
+          SizedBox(width: 320 - 184 - iconSize.width),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(name, style: _nameStyle),
+            ),
+          ),
+        ],
+      ),
+    );
+
 class _ItemPurchased extends ConsumerWidget {
   const _ItemPurchased({required this.product});
 
@@ -75,9 +98,8 @@ class _ItemPurchased extends ConsumerWidget {
     final (icon, iconSize) = kind.popupIcon;
 
     return ShopPopup(
-      frame: '$itemDir/frame_buypopup.png',
-      size: const Size(982, 1820),
-      origin: const Offset(50, 359),
+      top: 359,
+      bottom: 1963 + 139,
       children: (x, y) => [
         _centered('$shopDir/prime_sub/sub_end/icon_notice.png', const Size(164, 164), y(407)), // 같은 그림은 한 벌만
         _centeredText(l10n.lunaPurchasedTitle, _titleStyle, y(623)),
@@ -86,18 +108,7 @@ class _ItemPurchased extends ConsumerWidget {
           top: y(744),
           child: const ArtImage('$itemDir/frame_itemname.png', width: 906, height: 166, scale: 1),
         ),
-        Positioned(
-          left: x(184),
-          top: y(744),
-          height: 166,
-          child: Row(
-            children: [
-              ArtImage(icon, width: iconSize.width, height: iconSize.height, scale: 1),
-              SizedBox(width: 320 - 184 - iconSize.width),
-              Text(kind.productName(l10n, product), style: _nameStyle),
-            ],
-          ),
-        ),
+        _nameRow(x(184), y(744), icon, iconSize, kind.productName(l10n, product)),
         Positioned(
           left: x(108),
           top: y(992) - 6,
@@ -146,9 +157,8 @@ class _PrimePurchased extends StatelessWidget {
     ];
 
     return ShopPopup(
-      frame: '$itemDir/frame_primebuypopup.png',
-      size: const Size(982, 2105),
-      origin: const Offset(50, 261),
+      top: 261,
+      bottom: 2140 + 139,
       children: (x, y) => [
         _centered('$shopDir/prime_sub/sub_end/icon_notice.png', const Size(164, 164), y(315)),
         _centeredText(l10n.lunaPurchasedTitle, _titleStyle, y(529)),
@@ -157,18 +167,8 @@ class _PrimePurchased extends StatelessWidget {
           top: y(663),
           child: const ArtImage('$itemDir/frame_itemname.png', width: 906, height: 166, scale: 1),
         ),
-        Positioned(
-          left: x(184),
-          top: y(663),
-          height: 166,
-          child: Row(
-            children: [
-              const ArtImage('$itemDir/icon_prime_l.png', width: 107, height: 104, scale: 1),
-              const SizedBox(width: 320 - 184 - 107),
-              Text(l10n.primePurchasedName(plan.months), style: _nameStyle),
-            ],
-          ),
-        ),
+        _nameRow(x(184), y(663), '$itemDir/icon_prime_l.png', const Size(107, 104),
+            l10n.primePurchasedName(plan.months)),
         Positioned(
           left: x(108),
           top: y(907) - 6,
@@ -207,12 +207,11 @@ class _BoostUseConfirm extends StatelessWidget {
     const sub = '$shopDir/prime_sub/sub_end';
     // 좌표는 프라임 해지 팝업(시안 `SubEnd`)과 같은 틀.
     return ShopPopup(
-      frame: '$sub/frame_subcandelpopup.png',
-      size: const Size(993, 1218),
-      origin: const Offset(51, 863),
+      top: 863,
+      bottom: 1864 + 139,
       children: (x, y) => [
         Positioned(
-          left: (993 - 164) / 2,
+          left: (PopupCanvas.width - 164) / 2,
           top: y(916),
           child: const ArtImage('$sub/icon_notice.png', width: 164, height: 164, scale: 1),
         ),
@@ -232,8 +231,8 @@ class _BoostUseConfirm extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: 40,
-          right: 40,
+          left: 0,
+          right: 0,
           top: y(1283),
           child: Text(
             l10n.shopBoostUseBody,

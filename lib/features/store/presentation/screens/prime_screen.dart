@@ -11,6 +11,7 @@ import '../../../../shared/widgets/design_canvas.dart';
 import '../../data/models/store_models.dart';
 import '../providers/store_provider.dart';
 import '../widgets/shop_popups.dart';
+import '../widgets/store_widgets.dart';
 
 /// 프라임 멤버십 (기획서 261011 10-1 · `Scene_Shop/PrimeSub`).
 ///
@@ -82,10 +83,9 @@ class _PrimeScreenState extends ConsumerState<PrimeScreen> {
   /// [구독 관리] → 해지 팝업(`SubEnd`). [구독 해지]를 누르면 자동 갱신만 끈다 — 기간 끝까지 혜택은 그대로.
   Future<void> _openCancel(Wallet wallet) async {
     final l10n = L10n.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: 0.4),
-      builder: (_) => _CancelPopup(endDate: _date(wallet.subscriptionExpiresAt)),
+    final confirmed = await showShopPopup<bool>(
+      context,
+      (_) => _CancelPopup(endDate: _date(wallet.subscriptionExpiresAt)),
     );
     if (confirmed != true || !mounted) return;
     final error = await ref.read(storeActionsProvider).cancelSubscription();
@@ -498,32 +498,35 @@ class _PrimeCanvas extends StatelessWidget {
         final buttonTop = canvasH - bottomGap - button.height;
 
         return MediaQuery.withNoTextScaling(
-          child: FittedBox(
-            fit: BoxFit.contain,
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: DesignCanvas.width,
-              height: canvasH,
-              child: Stack(
-                children: [
-                  ...top(y),
-                  Positioned(
-                    left: 60,
-                    right: 60,
-                    top: buttonTop - _noticeToButton,
-                    child: Text(
-                      noticeText,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: _notice,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
+          // 짧은 화면에서 줄어도 가운데에 — 없으면 왼쪽으로 쏠린다.
+          child: SizedBox.expand(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: DesignCanvas.width,
+                height: canvasH,
+                child: Stack(
+                  children: [
+                    ...top(y),
+                    Positioned(
+                      left: 60,
+                      right: 60,
+                      top: buttonTop - _noticeToButton,
+                      child: Text(
+                        noticeText,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: _notice,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned(left: button.left, top: buttonTop, child: button),
-                ],
+                    Positioned(left: button.left, top: buttonTop, child: button),
+                  ],
+                ),
               ),
             ),
           ),
@@ -643,103 +646,76 @@ class _ArtButton extends StatelessWidget {
   }
 }
 
-/// 해지 팝업(시안 `SubEnd`). [구독 해지] → true, [아니요]·바깥 → false.
+/// 해지 팝업(시안 `SubEnd`). [구독 해지] → true, [아니요] → false, 바깥·끌어내림·뒤로 → null.
 class _CancelPopup extends StatelessWidget {
   const _CancelPopup({required this.endDate});
 
   final String endDate;
 
-  static const double _w = 993;
-  static const double _h = 1218;
-
   @override
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
-    final s = MediaQuery.sizeOf(context).width / DesignCanvas.width;
-    // 시안 좌표는 화면 기준이라 팝업 왼쪽 위(51, 863)를 빼서 쓴다.
-    double x(double v) => v - 51;
-    double y(double v) => v - 863;
-
-    return Center(
-      child: MediaQuery.withNoTextScaling(
-        child: SizedBox(
-          width: _w * s,
-          height: _h * s,
-          child: FittedBox(
-            child: SizedBox(
-              width: _w,
-              height: _h,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Stack(
-                  children: [
-                    const ArtImage('$_dir/sub_end/frame_subcandelpopup.png',
-                        width: _w, height: _h, scale: 1),
-                    Positioned(
-                      left: x(454),
-                      top: y(916),
-                      child: const ArtImage('$_dir/sub_end/icon_notice.png',
-                          width: 164, height: 164, scale: 1),
-                    ),
-                    Positioned(
-                      left: 30,
-                      right: 30,
-                      top: y(1147) - 6,
-                      child: Text(
-                        l10n.primeCancelTitle,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 62,
-                          fontWeight: FontWeight.w800,
-                          height: 1,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 40,
-                      right: 40,
-                      top: y(1283),
-                      child: Text(
-                        l10n.primeCancelBody(endDate),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 45,
-                          fontWeight: FontWeight.w500,
-                          height: 1.58,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: x(136),
-                      top: y(1671),
-                      child: _ArtButton(
-                        asset: '$_dir/sub_end/button_subcancel.png',
-                        width: 808,
-                        height: 139,
-                        left: 0,
-                        onTap: () => Navigator.of(context).pop(true),
-                      ),
-                    ),
-                    Positioned(
-                      left: x(136),
-                      top: y(1864),
-                      child: _ArtButton(
-                        asset: '$_dir/sub_end/button_cancel.png',
-                        width: 808,
-                        height: 139,
-                        left: 0,
-                        onTap: () => Navigator.of(context).pop(false),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return ShopPopup(
+      top: 863,
+      bottom: 1864 + 139,
+      children: (x, y) => [
+        Positioned(
+          left: x(454),
+          top: y(916),
+          child: const ArtImage('$_dir/sub_end/icon_notice.png',
+              width: 164, height: 164, scale: 1),
+        ),
+        Positioned(
+          left: 30,
+          right: 30,
+          top: y(1147) - 6,
+          child: Text(
+            l10n.primeCancelTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.black,
+              fontSize: 62,
+              fontWeight: FontWeight.w800,
+              height: 1,
             ),
           ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: y(1283),
+          child: Text(
+            l10n.primeCancelBody(endDate),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.black,
+              fontSize: 45,
+              fontWeight: FontWeight.w500,
+              height: 1.58,
+            ),
+          ),
+        ),
+        Positioned(
+          left: x(136),
+          top: y(1671),
+          child: ShopArtButton(
+            asset: '$_dir/sub_end/button_subcancel.png',
+            width: 808,
+            height: 139,
+            onTap: () => Navigator.of(context).pop(true),
+          ),
+        ),
+        Positioned(
+          left: x(136),
+          top: y(1864),
+          child: ShopArtButton(
+            asset: '$_dir/sub_end/button_cancel.png',
+            width: 808,
+            height: 139,
+            onTap: () => Navigator.of(context).pop(false),
+          ),
+        ),
+      ],
     );
   }
 }
