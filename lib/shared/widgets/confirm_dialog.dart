@@ -24,7 +24,7 @@ import 'popup_parts.dart';
 /// 버튼 이름은 기본이 `commonYes`·`commonNo`·`commonConfirm`(네·아니요·확인 / はい·いいえ·確認)이고,
 /// 상황에 맞는 말이 따로 있으면 `yesLabel` 등으로 바꿔 넣는다(예: [삭제]) — **그 문구도 ko·ja 둘 다 ARB에.**
 ///
-/// 치수는 1080 캔버스 픽셀을 [DesignCanvas.px]로 줄인다.
+/// 치수는 1080 캔버스 픽셀을 [DesignCanvas.px]로 줄이고, 다른 팝업과 같게 [popupScale]을 곱한다.
 class ConfirmDialog {
   const ConfirmDialog._();
 
@@ -161,12 +161,9 @@ class _PopupSheet extends StatelessWidget {
   final String message;
   final List<Widget> buttons;
 
-  /// 글의 좌우 여백 — 버튼(742)의 왼쪽 끝에 글 왼쪽 끝을 맞춘다.
-  static const double _side = (1080 - PopupButton.width) / 2;
-
   @override
   Widget build(BuildContext context) {
-    double px(double v) => DesignCanvas.px(context, v);
+    double px(double v) => DesignCanvas.px(context, v * popupScale);
     final media = MediaQuery.of(context);
     // 글을 치다가 뜨면 자판이 내려가는 동안에도 가리지 않게.
     final bottom = math.max(media.viewInsets.bottom, media.viewPadding.bottom);
@@ -203,7 +200,7 @@ class _PopupSheet extends StatelessWidget {
       key: ConfirmDialog.cardKey,
       width: double.infinity,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(0, px(86), 0, px(70) + bottom),
+        padding: EdgeInsets.fromLTRB(0, px(86), 0, DesignCanvas.px(context, 70) + bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -211,13 +208,18 @@ class _PopupSheet extends StatelessWidget {
             Flexible(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: SizedBox(width: px(1080 - _side * 2), child: text),
+                // 버튼과 같은 폭 — 글 왼쪽 끝이 버튼 왼쪽 끝에 맞는다.
+                child: SizedBox(width: px(PopupButton.width), child: text),
               ),
             ),
             SizedBox(height: px(80)),
             for (var i = 0; i < buttons.length; i++) ...[
               if (i > 0) SizedBox(height: px(32)),
-              buttons[i],
+              SizedBox(
+                width: px(PopupButton.width),
+                height: px(PopupButton.height),
+                child: FittedBox(child: buttons[i]),
+              ),
             ],
           ],
         ),

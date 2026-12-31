@@ -179,6 +179,7 @@
   - 🆕 **얼굴 + 메시지 팝업은 `PersonPopup`**(2026-12-17, `lib/shared/widgets/person_popup.dart`) — 친구 신청·수락 · 대화 신청·대화 요청 수락이 함께 쓴다. 따로 그리지 말 것.
     `PersonPopup.compose(...)` → 쓴 글(빈 글자일 수 있음), 닫으면 `null` · `PersonPopup.incoming(...)` → [수락] `true` / 흰 버튼 `false` / **바깥·뒤로는 `null`(거절로 다루지 말 것)**. 상대는 `PopupPerson(nickname, age, region: ProfileCatalog.regionLabel(…), photoUrl, female)`, 글자는 부르는 쪽이 ARB(ko·ja)에서.
   - 🔁 (사용자 2026-12-24 "모두 바꿔줘") **확인·신고·신청 팝업은 전부 아래에서 올라오는 시트**다. 🚨 (사용자 2026-12-31) **예외 없이 전부** — 신고·차단 같은 `⋯` 메뉴와 상점 팝업도 아래에서 올라온다. 시안이 가운데에 그려져 있어도 아래로(아직 안 바뀐 곳은 09 §0) — `popup_parts.dart`의 **`showPopupSheet`**로 띄우고, 자리가 정해진 내용은 **`PopupCanvas(height: 내용높이, keepVisible: 자판 위에 남길 아랫변)`**, 버튼은 `PopupButton.black/.white`. 카드 `PopupFrame`은 없앴다. 바깥 누름·끌어내림은 `null`(거절 아님). **`⋯` 같은 메뉴는 `menu_sheet.dart`의 `showMenuSheet`**(줄 = `MenuSheetItem(값, 글자, art: MenuArt.…)`, 그림이 없는 줄은 `icon:`) — `PopupMenuButton`을 새로 쓰지 말 것. 신고·차단의 **완료 팝업은 각 `show`가 띄우니** 부른 화면은 닫기만 한다.
+  - 📐 (사용자 2026-12-31) **팝업은 시안보다 20% 작게** — `popup_parts.dart`의 `popupScale` 하나로 정하고 공용 조각(`PopupCanvas`·`ConfirmDialog`)이 곱한다. 새 팝업도 **시안 픽셀 그대로** 놓을 것(직접 줄이면 두 번 줄어든다).
   - 🚨 **접속 표시(`online`)는 서버 `OnlineStatus` 하나로만** 정한다(접속 중 또는 1시간 안 활동). 목록은 `among(ids)`로 한 번에. `PresenceService.isOnline`은 푸시를 보낼지 정할 때만 쓴다.
   - 🆕 큰 글씨 한국어가 낱말 중간에서 줄이 바뀌면 **`keepKoreanWords(글)`**(`core/util/korean_wrap.dart`) — 보여 주는 글에만(저장·전송 금지).
   - 🚨 **새로 "묻는/알리는" 팝업을 만들 때 `showDialog`·`AlertDialog`로 따로 그리지 말 것.** 기획이 따로 그림을 준 특별한 팝업(상점 구매 완료, 신청 한마디 입력 등)만 예외.

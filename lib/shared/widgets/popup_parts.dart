@@ -27,6 +27,11 @@ abstract final class PopupColors {
   static const barrier = Color(0x66000000);
 }
 
+/// 팝업 안의 것(글자·버튼·그림·간격)을 시안보다 줄이는 비율 — 가운데 카드일 때의 크기 그대로 화면 폭 전체의
+/// 시트에 올리니 너무 커 보였다(사용자 2026-12-31 "20% 정도 줄여줘"). 모든 팝업이 이 값 하나를 쓴다:
+/// 자리가 정해진 것은 [PopupCanvas]가, 글을 따라가는 것은 [ConfirmDialog]가 곱한다.
+const double popupScale = 0.8;
+
 /// 팝업은 상점까지 모두 **아래에서 올라오는 흰 시트**로 띄운다(수정사항 2026-12-24 · 사용자 "모두 바꿔줘" · 2026-12-31 "전부").
 ///
 /// 폭 전체 · 둥근 윗모서리 80 — [거주 지역]·[프로필 사진 추가]와 같은 모양. 바깥을 누르거나 아래로 끌어내리면
@@ -49,7 +54,7 @@ Future<T?> showPopupSheet<T>(BuildContext context, WidgetBuilder builder) =>
 
 /// [showPopupSheet] 안에서 **자리가 정해진 내용**(942 폭)을 올리는 판.
 ///
-/// 화면이 낮으면 통째로 줄인다(스크롤은 두지 않는다 — 고정 화면 규칙). 자판이 올라오면
+/// 시안 픽셀로 놓으면 [popupScale]만큼 줄여 그린다. 화면이 낮으면 통째로 더 줄인다(스크롤은 두지 않는다 — 고정 화면 규칙). 자판이 올라오면
 /// [keepVisible]까지(보내기 버튼 아랫변)는 자판 위에 보이게 올리고, 그 아래는 자판 뒤로 숨긴다.
 class PopupCanvas extends StatelessWidget {
   const PopupCanvas({
@@ -61,7 +66,7 @@ class PopupCanvas extends StatelessWidget {
 
   static const double width = 942;
 
-  /// 내용 높이(시안 픽셀). 아래 여백 70과 제스처 막대 자리는 따로 붙는다.
+  /// 내용 높이(시안 픽셀, 줄이기 전). 아래 여백 70과 제스처 막대 자리는 따로 붙는다.
   final double height;
   final double keepVisible;
   final Widget child;
@@ -73,7 +78,7 @@ class PopupCanvas extends StatelessWidget {
     final base = px(70) + MediaQuery.viewPaddingOf(context).bottom;
     return LayoutBuilder(
       builder: (context, box) {
-        var k = math.min(1.0, (box.maxHeight - base) / px(height));
+        var k = math.min(popupScale, (box.maxHeight - base) / px(height));
         if (keyboard > 0) {
           k = math.min(k, (box.maxHeight - keyboard - px(30)) / px(keepVisible));
         }

@@ -3,13 +3,15 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/design_canvas.dart';
+import '../../../../shared/widgets/popup_parts.dart';
 
 /// [프로필 사진 추가] — 아래에서 올라오는 창
 /// (`그래픽 소스\로그인 화면\7. 프로필 사진 등록 화면\2. 로그인_사진 업로드 방식 선택`, 2026-11-28).
 ///
 /// 두 줄: [앨범에서 선택하기] · [지금 촬영하기]. 줄 바탕(942×251)·동그란 아이콘·`>`·닫기 `X`는 그림,
 /// 제목·설명은 글자다. 고른 쪽을 [ImageSource]로 돌려준다(닫으면 null).
-/// 좌표는 시안(창 윗변 y≈1604)에서 창 윗변 기준으로 옮겼다.
+/// 좌표는 시안(창 윗변 y≈1604)에서 창 윗변 기준으로 옮겼다. 줄 **너비**는 시안 그대로 두고, 글자·아이콘·높이는
+/// 다른 팝업과 같게 [popupScale]만큼 줄인다(사용자 2026-12-31).
 abstract final class PhotoPickSheet {
   static const _dir = 'assets/images/scene_login/step7';
   static const _chevron = 'assets/images/scene_login/terms/icon_preview.png';
@@ -44,35 +46,37 @@ class _Sheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = L10n.of(context);
     final s = DesignCanvas.scaleOf(context);
+    final k = s * popupScale;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
 
     return SizedBox(
       // 창 윗변(1604) → 둘째 줄 아랫변(2171+251=2422) + 시안 아래 여백(≈120).
-      height: (2422 - 1604 + 120) * s + safeBottom,
+      height: (2422 - 1604 + 120) * k + safeBottom,
       child: Stack(
         children: [
           Positioned(
             left: 95 * s,
-            top: 74 * s,
+            top: 74 * k,
             child: Text(
               title ?? l10n.onboardingPhotoSheetTitle,
               style: TextStyle(
                 color: PhotoPickSheet._titleInk,
-                fontSize: 72 * s,
+                fontSize: 72 * k,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
           Positioned(
             right: (1080 - 871 - 177) * s,
-            top: 20 * s,
+            top: 20 * k,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).pop(),
-              child: const ArtImage(
+              child: ArtImage(
                 '${PhotoPickSheet._dir}/button_refusal.png',
                 width: 177,
                 height: 176,
+                scale: k,
               ),
             ),
           ),
@@ -112,11 +116,12 @@ class _Sheet extends StatelessWidget {
     required String sub,
     required ImageSource source,
   }) {
+    final k = s * popupScale;
     return Positioned(
       left: 65 * s,
-      top: top * s,
+      top: top * k,
       width: 942 * s,
-      height: 251 * s,
+      height: 251 * k,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).pop(source),
@@ -125,10 +130,11 @@ class _Sheet extends StatelessWidget {
             ArtImage(
               '${PhotoPickSheet._dir}/button_profile_selectphoto.png',
               width: 942,
-              height: 251,
+              height: 251 * popupScale,
+              fit: BoxFit.fill,
             ),
             Positioned(
-              left: (116 - 65) * s,
+              left: (116 - 65) * k,
               top: 0,
               bottom: 0,
               child: Center(
@@ -136,11 +142,12 @@ class _Sheet extends StatelessWidget {
                   icon,
                   width: iconSize.width,
                   height: iconSize.height,
+                  scale: k,
                 ),
               ),
             ),
             Positioned(
-              left: (323 - 65) * s,
+              left: (323 - 65) * k,
               right: 110 * s,
               top: 0,
               bottom: 0,
@@ -156,12 +163,12 @@ class _Sheet extends StatelessWidget {
                       maxLines: 1,
                       style: TextStyle(
                         color: PhotoPickSheet._rowInk,
-                        fontSize: 58 * s,
+                        fontSize: 58 * k,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  SizedBox(height: 10 * s),
+                  SizedBox(height: 10 * k),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -170,7 +177,7 @@ class _Sheet extends StatelessWidget {
                       maxLines: 1,
                       style: TextStyle(
                         color: PhotoPickSheet._rowSub,
-                        fontSize: 44 * s,
+                        fontSize: 44 * k,
                       ),
                     ),
                   ),
@@ -181,8 +188,13 @@ class _Sheet extends StatelessWidget {
               left: (943 - 65) * s,
               top: 0,
               bottom: 0,
-              child: const Center(
-                child: ArtImage(PhotoPickSheet._chevron, width: 40, height: 67),
+              child: Center(
+                child: ArtImage(
+                  PhotoPickSheet._chevron,
+                  width: 40,
+                  height: 67,
+                  scale: k,
+                ),
               ),
             ),
           ],
